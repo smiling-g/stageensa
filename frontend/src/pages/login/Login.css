@@ -1,0 +1,397 @@
+/* ===== Page de connexion (réutilise les jetons de Home.css) ===== */
+.home.auth {
+  background: #fff9f6;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+.auth__main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 780px) {
+  .auth__main {
+    grid-template-columns: minmax(400px, 1.1fr) 1fr;
+  }
+}
+
+/* --- Côté formulaire --- */
+.auth__form-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1.5rem 3rem;
+}
+.auth__wrap {
+  width: 100%;
+  max-width: 470px;
+}
+.auth__wrap h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.auth__sub {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+/* Sélecteur de profil */
+.roles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.35rem;
+  margin-top: 1.6rem;
+  padding: 0.35rem;
+  background: #fff;
+  border: 1px solid #ecdcdc;
+  border-radius: 14px;
+}
+@media (min-width: 520px) {
+  .roles {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.roles__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.62rem 0.4rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #5a4a4e;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.roles__btn:hover {
+  background: #fbeeee;
+}
+.roles__btn.is-active {
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 8px 16px rgba(185, 31, 31, 0.3);
+}
+.roles__icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.auth__hint {
+  margin: 0.9rem 0 1rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+  min-height: 1.3em;
+  animation: auth-fade 0.4s ease;
+}
+
+/* Carte du formulaire */
+.auth__card {
+  padding: 1.5rem;
+  background: #fff;
+  border: 1px solid #f0e2e2;
+  border-radius: 18px;
+  box-shadow: 0 18px 40px rgba(120, 20, 20, 0.12);
+}
+.auth__alert {
+  margin-bottom: 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #f2c2c2;
+  border-radius: 10px;
+  background: #fdecec;
+  color: #8d1418;
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+.field {
+  margin-bottom: 1.1rem;
+}
+.field label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.field__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.field__box {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.85rem;
+  border: 1.5px solid #e6d4d6;
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field__box:focus-within {
+  border-color: var(--red);
+  box-shadow: 0 0 0 4px rgba(185, 31, 31, 0.14);
+}
+.field.has-error .field__box {
+  border-color: #d33a3a;
+}
+.field__icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--muted);
+}
+.field__box:focus-within .field__icon {
+  color: var(--red);
+}
+.field__box input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.85rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+.field__box input::placeholder {
+  color: #b9a5a8;
+}
+.field__toggle {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.field__toggle:hover {
+  background: #f7e8e8;
+  color: var(--red);
+}
+.field__error {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #c22b2b;
+}
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.2rem;
+  font-size: 0.86rem;
+  color: #4a3a3e;
+  cursor: pointer;
+}
+.remember input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--red);
+}
+.auth__link {
+  color: var(--red);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.auth__link:hover {
+  text-decoration: underline;
+}
+
+/* Bouton principal */
+.submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.95rem 1rem;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #c62a2a 0%, var(--red) 100%);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(185, 31, 31, 0.35);
+  transition: transform 0.15s, box-shadow 0.2s, filter 0.2s;
+}
+.submit:hover:not(:disabled) {
+  filter: brightness(0.94);
+  box-shadow: 0 14px 26px rgba(185, 31, 31, 0.42);
+}
+.submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.submit:disabled {
+  opacity: 0.85;
+  cursor: progress;
+}
+.submit__arrow {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s;
+}
+.submit:hover .submit__arrow {
+  transform: translateX(4px);
+}
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: auth-spin 0.7s linear infinite;
+}
+.auth__foot {
+  margin: 1.2rem 0 0;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.auth__foot .auth__link {
+  font-size: 0.88rem;
+}
+
+/* --- Côté visuel : une image par profil --- */
+.auth__visual {
+  position: relative;
+  display: none;
+  overflow: hidden;
+  min-height: 640px;
+  background: #fff;
+}
+@media (min-width: 780px) {
+  .auth__visual {
+    display: block;
+  }
+}
+.slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.7s ease, visibility 0s linear 0.7s;
+}
+.slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.7s ease;
+}
+.slide__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scale(1.05);
+  transition: transform 1.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.slide.is-active .slide__img {
+  transform: none;
+}
+.slide--cover .slide__img {
+  object-fit: cover;
+}
+.slide--contain .slide__img {
+  object-fit: contain;
+  padding: 1.5rem 1.5rem 150px;
+}
+
+.slide__copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 2.5rem 2.4rem;
+  text-align: center;
+  color: var(--ink);
+}
+.slide--cover .slide__copy--bottom {
+  padding-top: 3.5rem;
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0));
+}
+.slide__copy--tr {
+  left: auto;
+  top: 0;
+  bottom: auto;
+  width: 48%;
+  padding: 3rem 2.5rem 0 0;
+  text-align: left;
+}
+.slide__bar {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 0.9rem;
+  border-radius: 4px;
+  background: var(--red);
+}
+.slide__copy--tr .slide__bar {
+  margin-left: 0;
+}
+.slide__copy h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.3vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.slide__copy p {
+  margin: 0.5rem 0 0;
+  font-size: 0.98rem;
+  color: #5a4a4e;
+}
+.slide.is-active .slide__copy > * {
+  animation: auth-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+}
+
+/* Focus : pas de cadre jaune sur les champs (le halo rouge du cadre suffit) */
+.auth .field__box input:focus-visible {
+  outline: none;
+}
+.auth :focus-visible {
+  outline: 3px solid rgba(185, 31, 31, 0.45);
+  outline-offset: 2px;
+}
+
+@keyframes auth-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes auth-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes auth-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide.is-active .slide__copy > *,
+  .auth__hint,
+  .spinner {
+    animation: none;
+  }
+  .slide,
+  .slide__img {
+    transition: none;
+  }
+  .roles__btn,
+  .field__box,
+  .submit,
+  .submit__arrow {
+    transition: none;
+  }
+}

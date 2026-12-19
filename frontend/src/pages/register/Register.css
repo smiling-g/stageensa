@@ -1,0 +1,349 @@
+/* ===== Inscription : compléments aux styles de Login.css ===== */
+.register .auth__wrap--wide {
+  max-width: 520px;
+}
+.register .roles--two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.field__hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.section-label {
+  margin: 0.2rem 0 0.8rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+.section-label:not(:first-child) {
+  margin-top: 1.3rem;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 0.9rem;
+}
+@media (min-width: 520px) {
+  .grid2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* force du mot de passe */
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: -0.5rem 0 1.1rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.meter__bars {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.meter__bars i {
+  width: 34px;
+  height: 5px;
+  border-radius: 4px;
+  background: #eddcdc;
+  transition: background-color 0.3s;
+}
+.meter[data-level="1"] .meter__bars i.on { background: #d33a3a; }
+.meter[data-level="2"] .meter__bars i.on { background: #e8892b; }
+.meter[data-level="3"] .meter__bars i.on { background: #d3b020; }
+.meter[data-level="4"] .meter__bars i.on { background: #2f9e5b; }
+
+/* vérification étudiant en direct */
+.verify {
+  display: flex;
+  gap: 0.8rem;
+  margin: -0.3rem 0 1.2rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  animation: auth-fade 0.35s ease;
+}
+.verify--loading {
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px dashed #dcc3c5;
+  color: var(--muted);
+}
+.verify--ok {
+  align-items: flex-start;
+  border: 1px solid #cde8d7;
+  background: #f3fbf6;
+}
+.verify__badge {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 50%;
+  background: #2f9e5b;
+  color: #fff;
+}
+.verify__body strong {
+  display: block;
+  font-size: 0.95rem;
+}
+.verify__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.45rem 0 0.4rem;
+}
+.verify__chips span {
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #d6e9dd;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #1f6b41;
+}
+.verify__chips .chip-red {
+  background: #fdeaea;
+  border-color: #f3c2c2;
+  color: var(--red);
+}
+.verify__body small {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+.spinner--dark {
+  width: 15px;
+  height: 15px;
+  border: 2px solid #ecd9db;
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: auth-spin 0.7s linear infinite;
+}
+
+/* note de validation (entreprise) */
+.note {
+  display: flex;
+  gap: 0.7rem;
+  margin-bottom: 1.2rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 12px;
+  background: #fff4f1;
+  border: 1px solid #f4d6cf;
+}
+.note__icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--red);
+}
+.note p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #5a4a4e;
+}
+
+/* conditions */
+.terms {
+  margin-bottom: 0.4rem;
+  align-items: flex-start;
+}
+.terms.has-error {
+  color: #c22b2b;
+}
+.terms__error {
+  margin: 0 0 0.9rem;
+}
+.register .terms + .submit,
+.register .terms__error + .submit {
+  margin-top: 0.8rem;
+}
+
+/* écran de succès */
+.done {
+  padding: 1.2rem 0.5rem 0.4rem;
+  text-align: center;
+}
+.done__check {
+  width: 86px;
+  height: 86px;
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.done__check circle {
+  stroke: #cde8d7;
+  fill: #f3fbf6;
+}
+.done__check path {
+  stroke: #2f9e5b;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: draw 0.6s 0.25s ease forwards;
+}
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+.done h2 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.done p {
+  margin: 0 auto 1.5rem;
+  max-width: 38ch;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #5a4a4e;
+}
+.done__btn {
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .done__check path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .verify,
+  .spinner--dark {
+    animation: none;
+  }
+}
+
+/* ===== Liste déroulante personnalisée ===== */
+.dd {
+  position: relative;
+}
+.dd__trigger {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 0.85rem;
+  text-align: left;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+.dd__trigger.is-open {
+  border-color: var(--red);
+  box-shadow: 0 0 0 4px rgba(185, 31, 31, 0.14);
+}
+.dd__trigger.is-open .field__icon {
+  color: var(--red);
+}
+.register .dd__trigger:focus-visible {
+  outline: none;
+}
+.dd__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dd__value.is-placeholder {
+  color: #b9a5a8;
+}
+.dd__chev {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s;
+}
+.dd__trigger.is-open .dd__chev {
+  transform: rotate(180deg);
+  stroke: var(--red);
+}
+
+.dd__list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 250px;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #efdede;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(60, 0, 8, 0.2);
+  animation: dd-in 0.16s ease-out;
+  scrollbar-width: thin;
+  scrollbar-color: #e3c9cb transparent;
+}
+@keyframes dd-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.dd__opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 9px;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  color: var(--ink);
+  cursor: pointer;
+}
+.dd__opt.is-active {
+  background: #fbeeee;
+}
+.dd__opt.is-selected {
+  color: var(--red);
+  font-weight: 700;
+}
+.dd__opt.is-other {
+  margin-top: 0.3rem;
+  border-top: 1px solid #f3e3e3;
+  border-radius: 0 0 9px 9px;
+  padding-top: 0.75rem;
+  color: var(--muted);
+  font-style: italic;
+}
+.dd__opt.is-other.is-selected {
+  color: var(--red);
+}
+.dd__tick {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* champ « Autre » qui apparaît */
+.reveal {
+  animation: reveal-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes reveal-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dd__list,
+  .reveal {
+    animation: none;
+  }
+  .dd__chev {
+    transition: none;
+  }
+}
