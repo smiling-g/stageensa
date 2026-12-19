@@ -1,0 +1,370 @@
+@startuml
+title StageENSA - Diagramme de classes (D2)
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 40
+skinparam ranksep 60
+
+' ================= ENUMERATIONS =================
+enum Role {
+  ETUDIANT
+  ENTREPRISE
+  ENSEIGNANT
+  COORDINATEUR
+}
+enum StatutCompteEntreprise {
+  EN_ATTENTE
+  VALIDE
+  REFUSE
+}
+enum TypeOffre {
+  STAGE_INITIATION
+  STAGE_ETE
+  PFE
+}
+enum StatutOffre {
+  BROUILLON
+  EN_ATTENTE
+  PUBLIEE
+  CLOTUREE
+  REFUSEE
+}
+enum StatutCandidature {
+  SOUMISE
+  EN_EXAMEN
+  ENTRETIEN
+  ACCEPTEE
+  REFUSEE
+  RETIREE
+  ANNULEE
+  EXPIREE
+}
+enum StatutConvention {
+  BROUILLON
+  A_VALIDER
+  VALIDEE
+  SIGNEE
+  REFUSEE
+  ANNULEE
+}
+enum TypePiece {
+  CV
+  LETTRE_MOTIVATION
+}
+enum RoleJury {
+  PRESIDENT
+  ENCADRANT
+  EXAMINATEUR
+}
+enum Mention {
+  PASSABLE
+  ASSEZ_BIEN
+  BIEN
+  TRES_BIEN
+}
+enum Decision {
+  VALIDE
+  REFUSE
+}
+
+' ================= UTILISATEURS =================
+abstract class Utilisateur {
+  - id : Long
+  - email : String
+  - motDePasse : String
+  - role : Role
+  - actif : boolean
+  - dateCreation : LocalDateTime
+  + authentifier(email, mdp) : boolean
+  + activer() : void
+  + desactiver() : void
+}
+class Etudiant {
+  - numeroEtudiant : String
+  - nom : String
+  - prenom : String
+  - anneeEtude : int
+  - cheminCv : String
+  - liensProfessionnels : String
+  + postuler(offre : Offre) : Candidature
+  + retirerCandidature(c : Candidature) : void
+  + confirmer(c : Candidature) : Convention
+  + deposerRapportAvancement(conv : Convention) : RapportAvancement
+  + deposerRapportFinal(conv : Convention) : RapportFinal
+}
+class Enseignant {
+  - nom : String
+  - prenom : String
+  + commenter(r : RapportAvancement, texte : String) : Commentaire
+  + saisirNote(m : MembreJury, note : double) : void
+}
+class Entreprise {
+  - raisonSociale : String
+  - secteur : String
+  - ville : String
+  - responsable : String
+  - statutCompte : StatutCompteEntreprise
+  + publierOffre() : Offre
+  + accepter(c : Candidature) : void
+  + refuser(c : Candidature, motif : String) : void
+  + planifierEntretien(c : Candidature, date : LocalDateTime) : Entretien
+  + completerConvention(conv : Convention) : void
+  + evaluerStagiaire(conv : Convention) : EvaluationTuteur
+}
+class Coordinateur {
+  - nom : String
+  - prenom : String
+  + validerCompteEntreprise(e : Entreprise) : void
+  + validerOffre(o : Offre) : void
+  + validerConvention(c : Convention) : void
+  + affecterEncadrant(c : Convention, e : Enseignant) : Affectation
+  + constituerJury(s : Soutenance) : Jury
+  + planifierSoutenance(c : Convention) : Soutenance
+}
+class TuteurEntreprise {
+  - id : Long
+  - nom : String
+  - prenom : String
+  - email : String
+  - telephone : String
+  - fonction : String
+}
+
+Utilisateur <|-- Etudiant
+Utilisateur <|-- Enseignant
+Utilisateur <|-- Entreprise
+Utilisateur <|-- Coordinateur
+Entreprise "1" *-- "0..*" TuteurEntreprise : emploie
+
+' ================= ORGANISATION ACADEMIQUE =================
+class Filiere {
+  - id : Long
+  - code : String
+  - nom : String
+  - nombreAnnees : int
+}
+class AnneeUniversitaire {
+  - id : Long
+  - libelle : String
+  - dateDebut : LocalDate
+  - dateFin : LocalDate
+  - cloturee : boolean
+}
+class Salle {
+  - id : Long
+  - nom : String
+  - capacite : int
+}
+class Competence {
+  - id : Long
+  - nom : String
+}
+
+Etudiant "*" -- "1" Filiere : appartient à
+Etudiant "*" -- "1" AnneeUniversitaire : inscrit en
+Coordinateur "*" -- "1" Filiere : responsable de
+Etudiant "*" -- "*" Competence : possède
+
+' ================= OFFRES =================
+class Offre {
+  - id : Long
+  - titre : String
+  - description : String
+  - type : TypeOffre
+  - dureeMois : int
+  - dateDebut : LocalDate
+  - dateFin : LocalDate
+  - lieu : String
+  - nombrePlaces : int
+  - dateLimite : LocalDate
+  - statut : StatutOffre
+  - motifRefus : String
+  + soumettre() : void
+  + valider() : void
+  + refuser(motif : String) : void
+  + corriger() : void
+  + cloturer() : void
+  + estVisible() : boolean
+}
+
+Entreprise "1" -- "0..*" Offre : publie
+Offre "*" -- "*" Competence : exige
+Offre "*" -- "*" Filiere : s'adresse à
+Offre "*" -- "1" AnneeUniversitaire : pour
+
+' ================= CANDIDATURES =================
+class Candidature {
+  - id : Long
+  - dateCandidature : LocalDateTime
+  - message : String
+  - statut : StatutCandidature
+  - motifRefus : String
+  - dateAcceptation : LocalDateTime
+  - dateConfirmation : LocalDateTime
+  + mettreEnExamen() : void
+  + accepter() : void
+  + refuser(motif : String) : void
+  + retirer() : void
+  + confirmer() : Convention
+  + annuler() : void
+}
+class PieceJointe {
+  - id : Long
+  - type : TypePiece
+  - nomFichier : String
+  - chemin : String
+}
+class Entretien {
+  - id : Long
+  - dateHeure : LocalDateTime
+  - lieu : String
+  - lienVisio : String
+}
+
+Etudiant "1" -- "0..*" Candidature : dépose
+Offre "1" -- "0..*" Candidature : reçoit
+Candidature "1" *-- "1..*" PieceJointe : contient
+Candidature "1" -- "0..*" Entretien : planifie
+
+' ================= CONVENTIONS =================
+class Convention {
+  - id : Long
+  - numero : String
+  - dateDebut : LocalDate
+  - dateFin : LocalDate
+  - sujet : String
+  - missions : String
+  - gratificationMensuelle : BigDecimal
+  - statut : StatutConvention
+  - motifRefus : String
+  - cheminPdf : String
+  - cheminVersionSignee : String
+  - noteFinale : double
+  - admis : boolean
+  - mention : Mention
+  + completer() : void
+  + soumettre() : void
+  + valider() : void
+  + refuser(motif : String) : void
+  + signer() : void
+  + annuler() : void
+  + genererPdf() : void
+  + calculerNoteFinale() : double
+}
+class Avenant {
+  - id : Long
+  - dateAvenant : LocalDate
+  - motif : String
+  - modification : String
+}
+
+Candidature "1" -- "0..1" Convention : donne lieu à
+Convention "*" -- "0..1" TuteurEntreprise : tuteur désigné
+Convention "*" -- "1" AnneeUniversitaire : pour
+Convention "1" *-- "0..*" Avenant : modifiée par
+
+' ================= SUIVI =================
+class Affectation {
+  - id : Long
+  - dateAffectation : LocalDate
+}
+class RapportAvancement {
+  - id : Long
+  - titre : String
+  - cheminFichier : String
+  - dateDepot : LocalDateTime
+}
+class Commentaire {
+  - id : Long
+  - contenu : String
+  - dateHeure : LocalDateTime
+}
+class EvaluationTuteur {
+  - id : Long
+  - dateEvaluation : LocalDate
+  - appreciation : String
+  + calculerMoyenne() : double
+}
+class CritereEvaluation {
+  - id : Long
+  - libelle : String
+}
+class NoteCritere {
+  - id : Long
+  - note : int
+}
+
+Convention "1" -- "0..1" Affectation : encadrée par
+Affectation "*" -- "1" Enseignant : encadrant
+Convention "1" *-- "0..*" RapportAvancement
+RapportAvancement "1" *-- "0..*" Commentaire
+Commentaire "*" -- "1" Utilisateur : auteur
+Convention "1" -- "0..1" EvaluationTuteur
+EvaluationTuteur "1" *-- "1..*" NoteCritere
+NoteCritere "*" -- "1" CritereEvaluation
+
+' ================= SOUTENANCES =================
+class RapportFinal {
+  - id : Long
+  - cheminPdf : String
+  - tailleOctets : long
+  - dateDepot : LocalDateTime
+}
+class Soutenance {
+  - id : Long
+  - dateHeure : LocalDateTime
+  - dureeMinutes : int
+  + planifier() : void
+  + verifierConflits() : boolean
+  + calculerMoyenneJury() : double
+}
+class Jury {
+  - id : Long
+  - dateConstitution : LocalDate
+}
+class MembreJury {
+  - id : Long
+  - role : RoleJury
+  - note : double
+}
+class ProcesVerbal {
+  - id : Long
+  - dateValidation : LocalDateTime
+  - cheminPdf : String
+  - valide : boolean
+  + valider() : void
+}
+
+Convention "1" -- "0..1" RapportFinal : rapport final
+Convention "1" -- "0..1" Soutenance : soutenance (PFE)
+Soutenance "*" -- "1" Salle : se déroule dans
+Soutenance "1" *-- "1" Jury
+Jury "1" *-- "3" MembreJury
+MembreJury "*" -- "1" Enseignant : est
+Soutenance "1" -- "0..1" ProcesVerbal
+
+' ================= TRANSVERSAL =================
+class Notification {
+  - id : Long
+  - message : String
+  - type : String
+  - dateCreation : LocalDateTime
+  - lue : boolean
+}
+class Parametre {
+  - cle : String
+  - valeur : String
+  - description : String
+}
+class HistoriqueValidation {
+  - id : Long
+  - typeEntite : String
+  - idEntite : Long
+  - decision : Decision
+  - motif : String
+  - dateHeure : LocalDateTime
+}
+
+Utilisateur "1" -- "0..*" Notification : reçoit
+Utilisateur "1" -- "0..*" HistoriqueValidation : auteur
+@enduml
