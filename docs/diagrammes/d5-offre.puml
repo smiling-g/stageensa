@@ -1,0 +1,35 @@
+@startuml
+title D5 - Cycle de vie d'une Offre
+
+[*] --> BROUILLON : création (F2.1)
+
+BROUILLON --> BROUILLON : modifier()\n[tous les champs modifiables (F2.2)]
+
+BROUILLON --> [*] : supprimer()\n[aucune candidature (RG14)]
+
+BROUILLON --> EN_ATTENTE : soumettre()\n[compte entreprise validé (RG3)\nau moins une filière concernée (RG7)\ndurée conforme au type (RG8)\ndate limite valide (RG10)]
+
+EN_ATTENTE --> PUBLIEE : valider() par le coordinateur\n/ notifier l'entreprise (RG44)\n/ historiser la décision (RG45)
+
+EN_ATTENTE --> REFUSEE : refuser(motif) par le coordinateur\n[motif obligatoire]\n/ notifier et historiser (RG44, RG45)
+
+REFUSEE --> BROUILLON : corriger() par l'entreprise
+
+PUBLIEE --> PUBLIEE : modifier()\n[description et date limite seulement (RG12)\nnouvelle date limite valide (RG10)]
+
+PUBLIEE --> CLOTUREE : cloturer() automatique (Système)\n[date limite dépassée\nou places confirmées = nombre de places (RG13)]\n/ notifier l'entreprise (RG44)
+
+PUBLIEE --> CLOTUREE : supprimer() demandé par l'entreprise\n[au moins une candidature reçue (RG14)]
+
+CLOTUREE --> [*]
+
+note right of PUBLIEE
+  Visible des étudiants seulement
+  si la date limite n'est pas dépassée (RG11)
+end note
+
+note bottom of BROUILLON
+  Les durées par type d'offre sont lues
+  dans la table de paramètres (RG46)
+end note
+@enduml

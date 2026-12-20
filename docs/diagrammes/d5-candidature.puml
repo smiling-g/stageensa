@@ -1,0 +1,41 @@
+@startuml
+title D5 - Cycle de vie d'une Candidature
+
+[*] --> SOUMISE : postuler() par l'étudiant\n[offre PUBLIEE et date limite non dépassée (RG11)\nune seule candidature par offre (RG15)\noffre de sa filière, PFE réservé à la dernière année (RG16)\nmoins de 5 candidatures actives : SOUMISE, EN_EXAMEN, ENTRETIEN (RG17)\nCV et lettre de motivation joints (F3.1)]
+
+SOUMISE --> EN_EXAMEN : mettreEnExamen() par l'entreprise
+
+EN_EXAMEN --> ENTRETIEN : planifierEntretien(date, lieu ou lien visio) par l'entreprise\n[date dans le futur (RG21)\nlieu ou lien visio renseigné (F3.4)]\n/ notifier l'étudiant (RG21, RG44)
+
+ENTRETIEN --> REFUSEE : refuser(motif) par l'entreprise\n[motif obligatoire, visible de l'étudiant (RG19)]\n/ notifier et historiser (RG44, RG45)
+
+ENTRETIEN --> ACCEPTEE : accepter() par l'entreprise\n[acceptées < nombre de places (RG20)]\n/ enregistrer la date d'acceptation\n/ notifier et historiser (RG44, RG45)
+
+SOUMISE --> RETIREE : retirer() par l'étudiant\n[pas encore ACCEPTEE (RG18)]
+EN_EXAMEN --> RETIREE : retirer() par l'étudiant\n[pas encore ACCEPTEE (RG18)]
+ENTRETIEN --> RETIREE : retirer() par l'étudiant\n[pas encore ACCEPTEE (RG18)]
+
+state ACCEPTEE {
+  state "Non confirmée" as NonConfirmee
+  state "Confirmée" as Confirmee
+  [*] --> NonConfirmee
+  NonConfirmee --> Confirmee : confirmer() par l'étudiant\n[dans les 7 jours après l'acceptation (RG22)\nun seul stage confirmé par type et par année (RG23)]\n/ créer la convention (RG24, F4.1)\n/ vérifier la clôture de l'offre (RG13)
+  Confirmee --> [*]
+}
+
+NonConfirmee --> ANNULEE : annuler() automatique\n[une autre candidature acceptée du même étudiant est confirmée (RG22)]\n/ libérer la place
+NonConfirmee --> EXPIREE : expirer() automatique (Système)\n[7 jours sans confirmation (RG22)]\n/ libérer la place\n/ notifier l'étudiant (RG44)
+
+REFUSEE --> [*]
+RETIREE --> [*]
+ANNULEE --> [*]
+EXPIREE --> [*]
+
+note bottom of ACCEPTEE
+  Pas de statut CONFIRMEE dans l'énumération (RG18) :
+  une candidature confirmée reste ACCEPTEE
+  et porte une date de confirmation.
+  Le délai de 7 jours et le maximum de 5 viennent
+  de la table de paramètres (RG46).
+end note
+@enduml

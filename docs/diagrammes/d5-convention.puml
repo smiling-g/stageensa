@@ -1,0 +1,35 @@
+@startuml
+title D5 - Cycle de vie d'une Convention
+
+[*] --> BROUILLON : création automatique à la confirmation\nde la candidature (RG24, F4.1)\n/ pré-remplir l'étudiant, l'entreprise et la période (RG25)
+
+BROUILLON : J-7 avant la date de début, non signée\n/ alerter le coordinateur (Système, RG28)
+A_VALIDER : J-7 avant la date de début, non signée\n/ alerter le coordinateur (Système, RG28)
+VALIDEE : J-7 avant la date de début, non signée\n/ alerter le coordinateur (Système, RG28)
+
+BROUILLON --> BROUILLON : completer() par l'entreprise (F4.2)\n[tuteur, sujet, missions\ngratification éventuelle : montant mensuel > 0 (RG25)]
+
+BROUILLON --> A_VALIDER : soumettre() par l'entreprise\n[tuteur, sujet, missions renseignés (RG25)\nsi gratification : montant mensuel > 0 (RG25)]\n/ notifier le coordinateur (RG44)
+
+A_VALIDER --> VALIDEE : valider() par le coordinateur\n[avant la date de début du stage (RG27)]\n/ générer le PDF et attribuer le numéro CONV-ANNEE-NNNN (RG30, F4.4)\n/ notifier et historiser (RG44, RG45)
+
+A_VALIDER --> REFUSEE : refuser(motif) par le coordinateur\n[motif obligatoire (RG26)]\n/ notifier et historiser (RG44, RG45)
+
+VALIDEE --> SIGNEE : déposer la version signée par l'étudiant (F4.5)\n[avant la date de début du stage (RG27)]\n/ notifier (RG44)
+
+SIGNEE --> SIGNEE : ajouterAvenant(motif, modification)\n[SIGNEE n'est plus modifiable directement (RG29)]
+
+BROUILLON --> ANNULEE : annuler()
+A_VALIDER --> ANNULEE : annuler()
+VALIDEE --> ANNULEE : annuler()
+
+REFUSEE --> [*]
+ANNULEE --> [*]
+SIGNEE --> [*]
+
+note right of SIGNEE
+  Un stage ne peut pas commencer sans convention SIGNEE (RG27).
+  Une convention SIGNEE a un encadrant et un tuteur (RG31).
+  Le délai d'alerte de 7 jours vient de la table de paramètres (RG46).
+end note
+@enduml
