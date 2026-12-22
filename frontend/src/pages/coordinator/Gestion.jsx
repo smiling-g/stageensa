@@ -97,7 +97,6 @@ export function ListeEcole() {
     const r = await action(() => api.envoyer("/api/comptes/liste-ecole", { fichier }), "Import terminé.");
     if (r) (setRapport(r), etat.recharger());
   };
-  const principal = role === "COORDINATEUR" ? Math.min(...(etat.data || []).filter((u) => !u.filiere).map((u) => u.id)) : null;
   const lignes = (etat.data || []).filter((r) => [r.nom, r.prenom, r.email, r.numeroEtudiant, r.filiere].join(" ").toLowerCase().includes(q.toLowerCase()));
   return (
     <>

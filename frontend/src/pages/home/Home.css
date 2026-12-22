@@ -735,3 +735,16 @@
     transform: none;
   }
 }
+/* Nom de la plateforme sur une seule ligne */
+.home .brand__text strong {
+  white-space: nowrap;
+}
+/* Écrans moyens : liens du menu un peu plus serrés pour que tout tienne sur une ligne */
+@media (min-width: 901px) and (max-width: 1150px) {
+  .home .nav__links {
+    gap: 0.9rem;
+  }
+  .home .nav__links a {
+    white-space: nowrap;
+  }
+}

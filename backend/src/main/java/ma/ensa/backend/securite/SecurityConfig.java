@@ -52,7 +52,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/moi").authenticated()
                         .requestMatchers("/api/health", "/api/auth/**", "/error").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/referentiel/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/referentiel/**", "/api/statistiques-publiques").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/comptes/**", "/api/taches/**", "/api/journal/**", "/api/annees/**", "/api/exports/**").hasRole("COORDINATEUR")
                         .requestMatchers(HttpMethod.PUT, "/api/parametres/**").hasRole("COORDINATEUR")

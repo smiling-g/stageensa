@@ -98,7 +98,7 @@ public class EmailService {
     /** E-mail générique : un titre, un texte, un bouton. */
     public void envoyer(String a, String sujet, String salutation, String texte, String bouton, String lien) {
         String html = gabarit(sujet, salutation, texte, bouton, lien);
-        Runnable envoi = () -> envoyerMaintenant(a, "Stage-NI-ENSAKH · " + sujet, html, texte, lien);
+        Runnable envoi = () -> envoyerMaintenant(a, "NIStage ENSAKH · " + sujet, html, texte, lien);
         // Après la validation de la transaction : pas d'e-mail pour une action annulée
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -143,7 +143,7 @@ public class EmailService {
                 <div style="background:#f8f2f0;padding:32px 12px;font-family:Arial,Helvetica,sans-serif;color:#2b0b12">
                   <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #f0e2e2">
                     <div style="background:#7a1018;padding:20px 28px;color:#ffffff">
-                      <strong style="font-size:18px">Stage-NI-ENSAKH</strong><br>
+                      <strong style="font-size:18px">NIStage ENSAKH</strong><br>
                       <span style="font-size:12px;opacity:.8">ENSA Khouribga · stages et PFE</span>
                     </div>
                     <div style="padding:28px">

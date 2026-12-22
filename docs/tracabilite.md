@@ -51,7 +51,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | RG41 | Note PFE = 60 % jury + 40 % tuteur ; autre stage = tuteur | `NoteFinaleService.calculer()` + paramètres | ✅ |
 | RG42 | Admis si ≥ 10 ; mentions | `NoteFinaleService` + paramètres (seuil d'admission et seuils des mentions) | ✅ |
 | RG43 | Notes verrouillées après PV validé ; modification sur demande motivée | `ProcesVerbal.valide` ; déverrouillage motivé par le coordinateur (historisé) | ✅ |
-| RG44 | Changement d'état important : notification + e-mail | `NotificationService.notifier()` (dans l'application) ; e-mail | ✅ dans l'application · 👤 e-mail |
+| RG44 | Changement d'état important : notification + e-mail | `NotificationService.notifier()` (dans l'application) + `EmailService` (e-mail, événements importants) | ✅ |
 | RG45 | Validation/refus historisés (qui, quand, motif) | `HistoriqueService.enregistrer()` (offres, candidatures, conventions, PV, comptes entreprises, activation) | ✅ |
 | RG46 | Valeurs chiffrées dans une table de paramètres | `Parametre`, `ParametreService` (valeurs par défaut au démarrage) ; `PUT /api/parametres/{cle}` réservé au coordinateur | ✅ |
 | RG47 | Taux de placement = conventions SIGNEE / étudiants de la filière, par année | requête JPQL `COUNT … GROUP BY` dans `TableauDeBordService` ; test `ReglesMetierTest` | ✅ |
@@ -73,7 +73,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | F4.1 à F4.5 | Conventions : création auto, complément, validation, PDF, version signée | ✅ J2 (back) |
 | F5.1 à F5.4 | Affectation (charge des enseignants), rapports, commentaires, évaluation | ✅ J3 (back) |
 | F6.1 à F6.5 | Rapport final, jury, planification sans conflit, notification, notes + mention | ✅ J3 (back) |
-| F7.1 | Notifications application + e-mail | ✅ application (`/api/notifications`, cloche) + e-mail à chaque notification (`EmailService`, Spring Mail, SMTP Resend, envoi après validation de la transaction) |
+| F7.1 | Notifications application + e-mail | ✅ application (`/api/notifications`, cloche) + e-mail pour les événements importants (`EmailService`, Spring Mail, SMTP Resend, envoi après validation de la transaction) |
 | F7.2 | Tableau de bord étudiant | ✅ |
 | F7.3 | Tableau de bord coordinateur (SQL d'agrégation, graphiques) | ✅ (graphiques : courbe, anneau, barres) |
 | F7.4 | Export CSV | ✅ `/api/exports/{etudiants-sans-stage,conventions,soutenances}` (CSV « ; » + BOM pour Excel, filtré par filière RG6 et par année), boutons du tableau de bord ; `ReglesMetierTest` |
@@ -84,15 +84,15 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | Exigence | Statut |
 |---|---|
 | Interface complète pour les 4 profils (modules 1 à 7) | ✅ React, testée dans le navigateur |
-| Entités, repositories, services, contrôleurs REST, gestion des erreurs | ✅ en cours |
-| RG et cycles de vie dans la couche service | ✅ en cours |
+| Entités, repositories, services, contrôleurs REST, gestion des erreurs | ✅ |
+| RG et cycles de vie dans la couche service | ✅ |
 | Sécurité : authentification, rôles, accès aux données | ✅ Spring Security + JWT |
 | Tâches planifiées : clôture des offres, expiration des acceptations, rappels | ✅ chaque nuit à 2 h + `POST /api/taches/executer` |
 | PDF : **convention ET procès-verbal** | ✅ |
 | E-mails de notification | ✅ `EmailService` (Spring Mail) ; désactivé en démo locale |
 | Tableau de bord coordinateur par requêtes SQL d'agrégation (filière, secteur, ville) | ✅ |
 | Données de démo : ≥ 30 étudiants, 10 entreprises, 25 offres, 60 candidatures | ✅ profil local : 39 étudiants, 11 entreprises (dont 10 validées), 28 offres, 63 candidatures |
-| Tests (JUnit 5 / Mockito recommandés) + tests Postman | ✅ 16 tests JUnit 5 / Mockito (RG1, RG6, RG15 à RG17, RG41, RG42, RG47, RG48, F7.5) |
+| Tests (JUnit 5 / Mockito recommandés) + tests Postman | ✅ 33 tests JUnit 5 / Mockito (RG1, RG5, RG6, RG11, RG15 à RG17, RG41, RG42, RG47, RG48, F1.6, F2.4, F7.1, F7.4, F7.5, mot de passe oublié, favoris, compatibilité) |
 | README (installation et exécution) | 👤 |
 | Diagrammes D1, D3 (S1, S2, S3), D4 | 👤 |
 | Diagrammes D2, D5 | ✅ (D2 à mettre à jour à la fin : entités `Fichier` et `EtudiantReference`, champs ajoutés, `JournalAction`) |
@@ -117,7 +117,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 
 - 22/12/2026 (jours 1 à 3) : relecture du sujet règle par règle. Corrigé : RG6 (un enseignant ne voit que les conventions de ses étudiants encadrés ou de ses jurys), RG30 (format des numéros des données de démo), RG38 (le rapport final n'exige plus la fin du stage, seule la soutenance a lieu après), RG46 (seuils des mentions passés en paramètres).
 - 22/12/2026 (jour 4) : relecture complète du sujet (objectifs, acteurs, concepts, F1 à F7, RG1 à RG48, travail demandé, technologies, livrables). Module 1 complet côté back. Ajouté pendant la vérification : endpoint des paramètres pour le coordinateur (RG46). Reste prévu : tableaux de bord, journal, notifications consultables, clôture d'année, données de démo, tests (J5) ; interface (J6) ; e-mails, CSV, README, D1, D3, D4 (Nouhaila) ; mise à jour du D2.
-- 22/12/2026 (jours 5 et 6) : relecture complète du sujet. Module 7 fait (sauf e-mail et CSV : Nouhaila), RG47 et RG48 complets, données de démo conformes, 16 tests, interface des 4 profils testée dans le navigateur. Corrigé pendant la vérification : une 10e entreprise validée dans la démo, liste des soutenances à planifier limitée aux stages terminés ou avec rapport final (RG38), jeton périmé envoyé à la connexion. Nom affiché : Stage-NI-ENSAKH (NI = Nouhaila et Ichraq). Ajouts visuels hors sujet : animations (sans changement de règle).
+- 22/12/2026 (jours 5 et 6) : relecture complète du sujet. Module 7 fait (sauf e-mail et CSV : Nouhaila), RG47 et RG48 complets, données de démo conformes, 16 tests, interface des 4 profils testée dans le navigateur. Corrigé pendant la vérification : une 10e entreprise validée dans la démo, liste des soutenances à planifier limitée aux stages terminés ou avec rapport final (RG38), jeton périmé envoyé à la connexion. Nom affiché : NIStage ENSAKH (NI = Nouhaila et Ichraq). Ajouts visuels hors sujet : animations (sans changement de règle).
 
 ## Valeurs ajoutées (hors cahier des charges, aucune règle modifiée)
 
@@ -136,3 +136,4 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | Hypothèse F1.6 : comptes entreprises validés par le coordinateur général seul (une entreprise n'a pas de filière, RG7) ; les coordinateurs de filière consultent | `CompteService.coordinateurGeneral`, `NotificationService.notifierCoordinateurGeneral` | `ReglesMetierTest` |
 | Création des comptes coordinateurs réservée au coordinateur général | `CompteService.creerCoordinateur` | `ReglesMetierTest` |
 | F7.1 : e-mail seulement pour les événements importants (18 types), les autres restent dans la cloche | `EmailService.IMPORTANTS` | `MotDePasseEtFiltreTest` |
+| Statistiques réelles sur la page d'accueil (au lieu de chiffres fixes) | `/api/statistiques-publiques` | navigateur |

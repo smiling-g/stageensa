@@ -82,4 +82,14 @@ class FonctionnalitesBonusTest {
         BusinessException e = assertThrows(BusinessException.class, () -> favoris.ajouter(brouillon.getId()));
         assertTrue(e.getMessage().contains("RG11"));
     }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private ma.ensa.backend.tableaudebord.StatistiquesPubliquesController statistiques;
+
+    @Test
+    void statistiquesPubliquesReelles() {
+        var m = statistiques.statistiques();
+        assertEquals(java.util.List.of("etudiants", "entreprises", "offres", "conventions"), java.util.List.copyOf(m.keySet()));
+        assertTrue(m.get("etudiants") >= 30);
+    }
 }
