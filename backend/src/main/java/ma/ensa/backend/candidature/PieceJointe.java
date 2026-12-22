@@ -20,7 +20,8 @@ public class PieceJointe {
 
     private String nomFichier;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.ALL)
+    // PERSIST seulement : le CV du profil peut être réutilisé, il ne doit pas être supprimé avec la pièce
+    @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.PERSIST)
     private Fichier fichier;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

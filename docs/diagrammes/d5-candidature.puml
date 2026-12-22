@@ -7,6 +7,8 @@ SOUMISE --> EN_EXAMEN : mettreEnExamen() par l'entreprise
 
 EN_EXAMEN --> ENTRETIEN : planifierEntretien(date, lieu ou lien visio) par l'entreprise\n[date dans le futur (RG21)\nlieu ou lien visio renseigné (F3.4)]\n/ notifier l'étudiant (RG21, RG44)
 
+EN_EXAMEN --> REFUSEE : refuser(motif) par l'entreprise\n[motif obligatoire (RG19)]\n[adaptation de RG18 : refus possible sans entretien]\n/ notifier et historiser (RG44, RG45)
+
 ENTRETIEN --> REFUSEE : refuser(motif) par l'entreprise\n[motif obligatoire, visible de l'étudiant (RG19)]\n/ notifier et historiser (RG44, RG45)
 
 ENTRETIEN --> ACCEPTEE : accepter() par l'entreprise\n[acceptées < nombre de places (RG20)]\n/ enregistrer la date d'acceptation\n/ notifier et historiser (RG44, RG45)
