@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
+import { getSession } from "./services/api";
 import Home from "./pages/home/Home";
 import Login from "./pages/login/Login";
 import { MotDePasseOublie, ReinitialiserMotDePasse } from "./pages/login/MotDePasse";
@@ -40,6 +41,13 @@ function Introuvable() {
   );
 }
 
+// Connexion et inscription réservées aux visiteurs : un utilisateur déjà connecté est renvoyé vers son espace.
+// Pour changer de compte, il faut d'abord se déconnecter.
+function VisiteurSeulement({ children }) {
+  const session = getSession();
+  return session ? <Navigate to={`/espace/${session.role}`} replace /> : children;
+}
+
 const communs = (
   <>
     <Route path="notifications" element={<Notifications />} />
@@ -52,11 +60,11 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<VisiteurSeulement><Login /></VisiteurSeulement>} />
         <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
         <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/register/:role" element={<Register />} />
+        <Route path="/register" element={<VisiteurSeulement><Register /></VisiteurSeulement>} />
+        <Route path="/register/:role" element={<VisiteurSeulement><Register /></VisiteurSeulement>} />
 
         <Route path="/espace/etudiant" element={<EspaceLayout role="etudiant" />}>
           <Route index element={<TableauEtudiant />} />

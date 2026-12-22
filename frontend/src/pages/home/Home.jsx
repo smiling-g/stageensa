@@ -206,6 +206,7 @@ function Wires({ boxRef }) {
 /* ---------- Carte acteur (se retourne au survol / au toucher) ---------- */
 
 function ActorCard({ actor, pos }) {
+  const session = getSession();
   return (
     <div className={`slot ${pos}`} data-node="actor" tabIndex={0}>
       <div className="flip">
@@ -227,10 +228,17 @@ function ActorCard({ actor, pos }) {
           </div>
           <p>{actor.text}</p>
           <div className="back__actions">
-            <a className="btn btn--white" href={`/login?role=${actor.id}`}>
-              Se connecter
-            </a>
-            {actor.canRegister && (
+            {session ? (
+              // Déjà connecté : pas de nouvelle connexion, on retourne à son espace
+              <a className="btn btn--white" href={`/espace/${session.role}`}>
+                Mon espace
+              </a>
+            ) : (
+              <a className="btn btn--white" href={`/login?role=${actor.id}`}>
+                Se connecter
+              </a>
+            )}
+            {actor.canRegister && !session && (
               <a className="btn btn--line" href={`/register/${actor.id}`}>
                 Créer un compte
               </a>
