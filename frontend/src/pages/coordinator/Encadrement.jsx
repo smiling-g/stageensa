@@ -15,7 +15,7 @@ export default function Encadrement() {
   const ens = charges.data || [];
   return (
     <>
-      <EnTete titre="Encadrement pédagogique" sous="Chaque stage signé a exactement un encadrant (RG31) ; un enseignant encadre au plus 8 étudiants par année (RG32)." />
+      <EnTete titre="Encadrement pédagogique" sous="Chaque stage signé a exactement un encadrant (RG31) ; un enseignant encadre au plus 8 étudiants par année universitaire, tous niveaux et filières confondus (RG32)." />
       <div className="es-grid3" style={{ gridTemplateColumns: "2fr 1fr" }}>
         <div>
           <div className="co-toolbar">
