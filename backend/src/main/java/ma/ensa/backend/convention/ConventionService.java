@@ -18,6 +18,7 @@ import ma.ensa.backend.convention.dto.AvenantRequest;
 import ma.ensa.backend.convention.dto.ConventionRequest;
 import ma.ensa.backend.convention.dto.ConventionResponse;
 import ma.ensa.backend.securite.UtilisateurCourant;
+import ma.ensa.backend.soutenance.SoutenanceRepository;
 import ma.ensa.backend.suivi.AffectationRepository;
 import ma.ensa.backend.transversal.Decision;
 import ma.ensa.backend.transversal.HistoriqueService;
@@ -48,11 +49,13 @@ public class ConventionService {
     private final NotificationService notificationService;
     private final ParametreService parametreService;
     private final AffectationRepository affectationRepository;
+    private final SoutenanceRepository soutenanceRepository;
 
     public ConventionService(ConventionRepository conventionRepository, TuteurEntrepriseRepository tuteurRepository,
             ConventionPdfService pdfService, UtilisateurCourant utilisateurCourant,
             HistoriqueService historiqueService, NotificationService notificationService,
-            ParametreService parametreService, AffectationRepository affectationRepository) {
+            ParametreService parametreService, AffectationRepository affectationRepository,
+            SoutenanceRepository soutenanceRepository) {
         this.conventionRepository = conventionRepository;
         this.tuteurRepository = tuteurRepository;
         this.pdfService = pdfService;
@@ -61,6 +64,7 @@ public class ConventionService {
         this.notificationService = notificationService;
         this.parametreService = parametreService;
         this.affectationRepository = affectationRepository;
+        this.soutenanceRepository = soutenanceRepository;
     }
 
     // ===================== Système =====================
@@ -326,7 +330,7 @@ public class ConventionService {
         return c;
     }
 
-    // Étudiant concerné, entreprise, coordinateur de la filière ou enseignant (l'encadrant, contrôlé avec le module Suivi)
+    // RG6 : étudiant concerné, entreprise, coordinateur de la filière, encadrant ou membre du jury
     private Convention conventionVisible(Long id) {
         Utilisateur u = utilisateurCourant.get();
         Convention c = trouver(id);
@@ -334,7 +338,8 @@ public class ConventionService {
         boolean autorise = (u instanceof Etudiant e && e.getId().equals(cand.getEtudiant().getId()))
                 || (u instanceof Entreprise en && en.getId().equals(cand.getOffre().getEntreprise().getId()))
                 || (u instanceof Coordinateur co && concerneFiliere(co, c))
-                || u instanceof Enseignant;
+                || (u instanceof Enseignant && (affectationRepository.existsByConventionIdAndEnseignantId(c.getId(), u.getId())
+                        || soutenanceRepository.estMembreDuJury(c.getId(), u.getId())));
         if (!autorise) throw new AccesRefuseException("Accès refusé à cette convention (RG6)");
         return c;
     }
