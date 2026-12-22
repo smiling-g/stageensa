@@ -18,9 +18,11 @@ import ma.ensa.backend.convention.dto.AvenantRequest;
 import ma.ensa.backend.convention.dto.ConventionRequest;
 import ma.ensa.backend.convention.dto.ConventionResponse;
 import ma.ensa.backend.securite.UtilisateurCourant;
+import ma.ensa.backend.suivi.AffectationRepository;
 import ma.ensa.backend.transversal.Decision;
 import ma.ensa.backend.transversal.HistoriqueService;
 import ma.ensa.backend.transversal.NotificationService;
+import ma.ensa.backend.transversal.ParametreService;
 import ma.ensa.backend.utilisateur.Coordinateur;
 import ma.ensa.backend.utilisateur.Enseignant;
 import ma.ensa.backend.utilisateur.Entreprise;
@@ -44,16 +46,21 @@ public class ConventionService {
     private final UtilisateurCourant utilisateurCourant;
     private final HistoriqueService historiqueService;
     private final NotificationService notificationService;
+    private final ParametreService parametreService;
+    private final AffectationRepository affectationRepository;
 
     public ConventionService(ConventionRepository conventionRepository, TuteurEntrepriseRepository tuteurRepository,
             ConventionPdfService pdfService, UtilisateurCourant utilisateurCourant,
-            HistoriqueService historiqueService, NotificationService notificationService) {
+            HistoriqueService historiqueService, NotificationService notificationService,
+            ParametreService parametreService, AffectationRepository affectationRepository) {
         this.conventionRepository = conventionRepository;
         this.tuteurRepository = tuteurRepository;
         this.pdfService = pdfService;
         this.utilisateurCourant = utilisateurCourant;
         this.historiqueService = historiqueService;
         this.notificationService = notificationService;
+        this.parametreService = parametreService;
+        this.affectationRepository = affectationRepository;
     }
 
     // ===================== Système =====================
@@ -206,8 +213,11 @@ public class ConventionService {
         if (LocalDate.now().isAfter(c.getDateDebut())) {
             throw new BusinessException("La convention signée doit être déposée avant la date de début du stage (RG27)");
         }
-        // RG31 : un tuteur désigné (l'encadrant pédagogique est vérifié avec le module Suivi)
+        // RG31 : exactement un tuteur et un encadrant pédagogique avant la signature
         if (c.getTuteur() == null) throw new BusinessException("Un tuteur en entreprise doit être désigné (RG31)");
+        if (!affectationRepository.existsByConventionId(c.getId())) {
+            throw new BusinessException("Le coordinateur doit d'abord affecter un encadrant pédagogique (RG31)");
+        }
         c.setVersionSignee(Fichiers.pdf(fichier, "Convention signée", TAILLE_MAX_SIGNEE));
         c.setStatut(StatutConvention.SIGNEE);
         notificationService.notifierCoordinateurs(etudiant.getFiliere(), "CONVENTION_SIGNEE",
@@ -269,6 +279,29 @@ public class ConventionService {
         Convention c = conventionVisible(id);
         if (c.getVersionSignee() == null) throw new ResourceNotFoundException("Aucune version signée déposée");
         return Fichiers.charger(c.getVersionSignee());
+    }
+
+    // ===================== Système (scheduler) =====================
+
+    /** RG28 : convention non signée à J-7 du début du stage : étudiant, entreprise et coordinateurs alertés (une fois). */
+    @Transactional
+    public int alerterNonSignees() {
+        LocalDate limite = LocalDate.now().plusDays(parametreService.entier(ParametreService.ALERTE_CONVENTION_JOURS));
+        int n = 0;
+        for (StatutConvention st : List.of(StatutConvention.BROUILLON, StatutConvention.A_VALIDER, StatutConvention.VALIDEE)) {
+            for (Convention c : conventionRepository.findByStatutOrderByIdAsc(st)) {
+                if (c.isAlerteEnvoyee() || c.getDateDebut() == null || c.getDateDebut().isAfter(limite)) continue;
+                var etudiant = c.getCandidature().getEtudiant();
+                String msg = "La convention de " + etudiant.getNomComplet() + " (stage du " + c.getDateDebut()
+                        + ") n'est pas encore signée (RG28).";
+                notificationService.notifier(etudiant, "CONVENTION_NON_SIGNEE", msg);
+                notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_NON_SIGNEE", msg);
+                notificationService.notifierCoordinateurs(etudiant.getFiliere(), "CONVENTION_NON_SIGNEE", msg);
+                c.setAlerteEnvoyee(true);
+                n++;
+            }
+        }
+        return n;
     }
 
     // ===================== Outils internes =====================

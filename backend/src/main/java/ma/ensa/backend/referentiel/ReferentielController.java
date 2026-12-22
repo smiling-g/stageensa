@@ -21,12 +21,14 @@ public class ReferentielController {
     private final FiliereRepository filiereRepository;
     private final CompetenceRepository competenceRepository;
     private final AnneeUniversitaireRepository anneeRepository;
+    private final SalleRepository salleRepository;
 
     public ReferentielController(FiliereRepository filiereRepository, CompetenceRepository competenceRepository,
-            AnneeUniversitaireRepository anneeRepository) {
+            AnneeUniversitaireRepository anneeRepository, SalleRepository salleRepository) {
         this.filiereRepository = filiereRepository;
         this.competenceRepository = competenceRepository;
         this.anneeRepository = anneeRepository;
+        this.salleRepository = salleRepository;
     }
 
     @GetMapping("/filieres")
@@ -42,5 +44,14 @@ public class ReferentielController {
     @GetMapping("/annees")
     public List<AnneeDto> annees() {
         return anneeRepository.findAll(Sort.by(Sort.Direction.DESC, "dateDebut")).stream().map(AnneeDto::de).toList();
+    }
+
+    @GetMapping("/salles")
+    public List<SalleDto> salles() {
+        return salleRepository.findAll(Sort.by("nom")).stream()
+                .map(s -> new SalleDto(s.getId(), s.getNom(), s.getCapacite())).toList();
+    }
+
+    public record SalleDto(Long id, String nom, int capacite) {
     }
 }
