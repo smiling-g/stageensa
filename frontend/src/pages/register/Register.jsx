@@ -367,7 +367,7 @@ export default function Register() {
             ) : (
               <>
                 <h1>Créer un compte</h1>
-                <p className="auth__sub">Rejoignez la plateforme StageEnsa • ENSA Khouribga</p>
+                <p className="auth__sub">Rejoignez la plateforme Stage-NI-ENSAKH • ENSA Khouribga</p>
 
                 <div className="roles roles--two" role="tablist" aria-label="Type de compte">
                   {ROLES.map((r) => (

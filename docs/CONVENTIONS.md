@@ -1,4 +1,4 @@
-# Conventions de code : StageENSA
+# Conventions de code : Stage-NI-ENSAKH
 
 Ces règles servent à ce que le code d'Ichraq et celui de Nouhaila se ressemblent et ne se marchent pas dessus. Elles sont **proposées par Claude et validées par le binôme** (ce ne sont pas des règles du prof). Toute modification se discute à deux, puis se met à jour dans ce fichier.
 

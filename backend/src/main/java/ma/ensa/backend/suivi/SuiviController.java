@@ -21,6 +21,7 @@ import ma.ensa.backend.convention.dto.ConventionResponse;
 import ma.ensa.backend.suivi.dto.SuiviDtos.AffectationRequest;
 import ma.ensa.backend.suivi.dto.SuiviDtos.AffectationResponse;
 import ma.ensa.backend.suivi.dto.SuiviDtos.ChargeEnseignant;
+import ma.ensa.backend.suivi.dto.SuiviDtos.StageEncadrement;
 import ma.ensa.backend.suivi.dto.SuiviDtos.CommentaireRequest;
 import ma.ensa.backend.suivi.dto.SuiviDtos.CritereDto;
 import ma.ensa.backend.suivi.dto.SuiviDtos.EvaluationRequest;
@@ -42,6 +43,11 @@ public class SuiviController {
     @PostMapping("/affectations")
     public AffectationResponse affecter(@Valid @RequestBody AffectationRequest req) {
         return suiviService.affecter(req.conventionId(), req.enseignantId());
+    }
+
+    @GetMapping("/encadrement")
+    public List<StageEncadrement> encadrement() {
+        return suiviService.encadrement();
     }
 
     @GetMapping("/charge-enseignants")

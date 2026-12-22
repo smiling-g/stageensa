@@ -71,6 +71,7 @@ public class CandidatureService {
     public CandidatureResponse postuler(Long offreId, String message, MultipartFile cv, MultipartFile lettre) {
         Etudiant etudiant = utilisateurCourant.etudiant();
         Offre offre = offreService.trouver(offreId);
+        offre.getAnneeUniversitaire().verifierOuverte(); // RG48
         // RG11 : seulement une offre visible
         if (!offre.estVisible()) {
             throw new BusinessException("Cette offre n'est pas ouverte aux candidatures (RG11)");
@@ -108,6 +109,7 @@ public class CandidatureService {
         candidatureRepository.save(c);
         notificationService.notifier(offre.getEntreprise(), "NOUVELLE_CANDIDATURE",
                 etudiant.getNomComplet() + " a postulé à votre offre « " + offre.getTitre() + " ».");
+        historiqueService.tracer(etudiant, "Candidature", "Candidature n° " + c.getId() + " à l'offre « " + offre.getTitre() + " »");
         return reponse(c);
     }
 
@@ -123,6 +125,7 @@ public class CandidatureService {
     @Transactional
     public CandidatureResponse retirer(Long id) {
         Candidature c = candidatureDeLEtudiant(id);
+        c.getOffre().getAnneeUniversitaire().verifierOuverte(); // RG48
         if (!ACTIVES.contains(c.getStatut())) {
             throw new BusinessException("Une candidature " + c.getStatut() + " ne peut plus être retirée (RG18)");
         }
@@ -137,6 +140,7 @@ public class CandidatureService {
     @Transactional
     public CandidatureResponse confirmer(Long id) {
         Candidature c = candidatureDeLEtudiant(id);
+        c.getOffre().getAnneeUniversitaire().verifierOuverte(); // RG48
         if (c.getStatut() != StatutCandidature.ACCEPTEE || c.estConfirmee()) {
             throw new BusinessException("Seule une candidature ACCEPTEE et non encore confirmée peut être confirmée (RG18)");
         }
@@ -172,6 +176,7 @@ public class CandidatureService {
         notificationService.notifier(offre.getEntreprise(), "CANDIDATURE_CONFIRMEE",
                 c.getEtudiant().getNomComplet() + " a confirmé votre offre « " + offre.getTitre()
                         + " ». Complétez la convention de stage.");
+        historiqueService.tracer(c.getEtudiant(), "Confirmation de stage", "Candidature n° " + c.getId() + " confirmée : convention créée (RG22, RG24)");
         return reponse(c);
     }
 
@@ -192,6 +197,7 @@ public class CandidatureService {
     @Transactional
     public CandidatureResponse mettreEnExamen(Long id) {
         Candidature c = candidatureDeLEntreprise(id);
+        c.getOffre().getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierStatut(c, "mise en examen", StatutCandidature.SOUMISE);
         c.setStatut(StatutCandidature.EN_EXAMEN);
         return reponse(c);
@@ -201,6 +207,7 @@ public class CandidatureService {
     @Transactional
     public CandidatureResponse planifierEntretien(Long id, EntretienRequest req) {
         Candidature c = candidatureDeLEntreprise(id);
+        c.getOffre().getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierStatut(c, "planifiée en entretien", StatutCandidature.EN_EXAMEN, StatutCandidature.ENTRETIEN);
         if (!req.dateHeure().isAfter(LocalDateTime.now())) {
             throw new BusinessException("La date de l'entretien doit être dans le futur (RG21)");
@@ -225,6 +232,7 @@ public class CandidatureService {
     @Transactional
     public CandidatureResponse accepter(Long id) {
         Candidature c = candidatureDeLEntreprise(id);
+        c.getOffre().getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierStatut(c, "acceptée", StatutCandidature.ENTRETIEN);
         Offre offre = c.getOffre();
         if (candidatureRepository.countByOffreIdAndStatut(offre.getId(), StatutCandidature.ACCEPTEE) >= offre.getNombrePlaces()) {
@@ -243,6 +251,7 @@ public class CandidatureService {
     @Transactional
     public CandidatureResponse refuser(Long id, String motif) {
         Candidature c = candidatureDeLEntreprise(id);
+        c.getOffre().getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierStatut(c, "refusée", StatutCandidature.EN_EXAMEN, StatutCandidature.ENTRETIEN);
         if (vide(motif)) {
             throw new BusinessException("Le motif du refus est obligatoire (RG19)");

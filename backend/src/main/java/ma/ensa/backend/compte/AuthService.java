@@ -35,9 +35,13 @@ public class AuthService {
     private final JwtService jwtService;
     private final NotificationService notificationService;
 
+    private final ma.ensa.backend.transversal.HistoriqueService historiqueService;
+
     public AuthService(UtilisateurRepository utilisateurRepository, EtudiantReferenceRepository referenceRepository,
             AnneeUniversitaireRepository anneeRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            ma.ensa.backend.transversal.HistoriqueService historiqueService) {
+        this.historiqueService = historiqueService;
         this.utilisateurRepository = utilisateurRepository;
         this.referenceRepository = referenceRepository;
         this.anneeRepository = anneeRepository;
@@ -83,6 +87,7 @@ public class AuthService {
         e.setAnneeUniversitaire(r.getAnneeUniversitaire() != null ? r.getAnneeUniversitaire()
                 : anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElse(null));
         e.setMotDePasse(passwordEncoder.encode(req.motDePasse()));
+        historiqueService.tracer(e, "Inscription étudiant", e.getNomComplet() + " (" + e.getNumeroEtudiant() + ")");
         return UtilisateurResponse.de(utilisateurRepository.save(e));
     }
 
@@ -97,6 +102,7 @@ public class AuthService {
         utilisateurRepository.save(en);
         notificationService.notifierCoordinateurs(null, "ENTREPRISE_A_VALIDER",
                 "Nouvelle entreprise à valider : " + en.getRaisonSociale() + " (" + en.getVille() + ").");
+        historiqueService.tracer(en, "Inscription entreprise", en.getRaisonSociale() + " : en attente de validation (RG3)");
         return UtilisateurResponse.de(en);
     }
 

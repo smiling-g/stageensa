@@ -317,9 +317,10 @@ export default function Home() {
       <footer className="footer" id="apropos">
         <Logo height={30} />
         <p>
-          © {new Date().getFullYear()} StageEnsa — École Nationale des Sciences
+          © {new Date().getFullYear()} Stage-NI-ENSAKH — École Nationale des Sciences
           Appliquées de Khouribga, Université Sultan Moulay Slimane.
         </p>
+        <p className="footer__ni">« NI » : les initiales de Nouhaila et Ichraq, qui ont conçu la plateforme.</p>
       </footer>
     </div>
   );

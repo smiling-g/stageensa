@@ -26,6 +26,14 @@ public class AnneeUniversitaire {
     // RG48 : une année clôturée est archivée, en lecture seule
     private boolean cloturee;
 
+    /** RG48 : refuse toute modification des données d'une année clôturée (archivée, lecture seule). */
+    public void verifierOuverte() {
+        if (cloturee) {
+            throw new ma.ensa.backend.commun.BusinessException("L'année universitaire " + libelle
+                    + " est clôturée : ses données sont archivées et en lecture seule (RG48)");
+        }
+    }
+
     public AnneeUniversitaire(String libelle, LocalDate dateDebut, LocalDate dateFin) {
         this.libelle = libelle;
         this.dateDebut = dateDebut;

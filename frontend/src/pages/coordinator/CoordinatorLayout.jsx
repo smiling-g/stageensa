@@ -105,10 +105,10 @@ export default function CoordinatorLayout() {
 
       {/* ===== Barre latérale ===== */}
       <aside className={`co-side ${menuOpen ? "is-open" : ""}`}>
-        <Link to="/" className="co-brand" aria-label="StageEnsa, accueil">
+        <Link to="/" className="co-brand" aria-label="Stage-NI-ENSAKH, accueil">
           <Logo height={38} />
           <span>
-            <strong>StageEnsa</strong>
+            <strong>Stage-NI-ENSAKH</strong>
             <small>Espace Coordinateur</small>
           </span>
         </Link>

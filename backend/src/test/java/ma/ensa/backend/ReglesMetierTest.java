@@ -1,0 +1,154 @@
+package ma.ensa.backend;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.persistence.EntityManager;
+import ma.ensa.backend.candidature.CandidatureService;
+import ma.ensa.backend.commun.AccesRefuseException;
+import ma.ensa.backend.commun.BusinessException;
+import ma.ensa.backend.commun.NonAuthentifieException;
+import ma.ensa.backend.compte.AuthService;
+import ma.ensa.backend.compte.dto.CompteDtos.ConnexionRequest;
+import ma.ensa.backend.offre.Offre;
+import ma.ensa.backend.securite.JwtService;
+import ma.ensa.backend.tableaudebord.TableauDeBordService;
+import ma.ensa.backend.transversal.JournalController;
+import ma.ensa.backend.utilisateur.Utilisateur;
+import ma.ensa.backend.utilisateur.UtilisateurRepository;
+
+/**
+ * Tests d'intégration sur le jeu de démonstration (profil local, base H2 en mémoire).
+ * Chaque test est annulé à la fin (@Transactional) : la base reste identique pour le test suivant.
+ */
+@SpringBootTest
+@ActiveProfiles("local")
+@Transactional
+class ReglesMetierTest {
+
+    @Autowired private CandidatureService candidatureService;
+    @Autowired private TableauDeBordService tableauDeBord;
+    @Autowired private JournalController journal;
+    @Autowired private AuthService authService;
+    @Autowired private UtilisateurRepository utilisateurRepository;
+    @Autowired private JwtService jwtService;
+    @Autowired private EntityManager em;
+
+    private static final MockMultipartFile CV = new MockMultipartFile("cv", "cv.pdf", "application/pdf", "%PDF-1.4\n%%EOF\n".getBytes());
+    private static final MockMultipartFile LETTRE = new MockMultipartFile("lettre", "lettre.pdf", "application/pdf", "%PDF-1.4\n%%EOF\n".getBytes());
+
+    /** Simule la connexion : même jeton JWT que l'application (F1.4). */
+    private void connecter(String email) {
+        Utilisateur u = utilisateurRepository.findByEmailIgnoreCase(email).orElseThrow();
+        var jwt = jwtService.decoder().decode(jwtService.creer(u));
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
+    }
+
+    @AfterEach
+    void deconnecter() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private Long offre(String titre) {
+        return em.createQuery("select o.id from Offre o where o.titre = :t", Long.class).setParameter("t", titre).getSingleResult();
+    }
+
+    private void postuler(String titre) {
+        candidatureService.postuler(offre(titre), "Motivation", CV, LETTRE);
+    }
+
+    private static void refusAvecRegle(String regle, Runnable action) {
+        BusinessException e = assertThrows(BusinessException.class, action::run);
+        assertTrue(e.getMessage().contains(regle), e.getMessage());
+    }
+
+    @Test
+    void rg15_uneSeuleCandidatureParOffre() {
+        connecter("sara.alaoui@usms.ac.ma");
+        refusAvecRegle("RG15", () -> postuler("PFE Détection de fraude par Machine Learning"));
+    }
+
+    @Test
+    void rg16_pfeReserveALaDerniereAnnee_etALaFiliere() {
+        connecter("yassine.elidrissi@usms.ac.ma"); // IID, 4e année
+        refusAvecRegle("RG16", () -> postuler("PFE Application web de gestion RH"));
+        refusAvecRegle("RG16", () -> postuler("Stage d'été Administration réseaux")); // offre GRT
+    }
+
+    @Test
+    void rg17_auPlusCinqCandidaturesActives() {
+        connecter("sara.alaoui@usms.ac.ma"); // 2 candidatures actives au départ
+        postuler("Stage d'été Data Engineering");
+        postuler("Stage d'été Développement mobile");
+        postuler("Stage d'été Analyse financière automatisée");
+        refusAvecRegle("RG17", () -> postuler("Stage d'initiation découverte du site minier"));
+    }
+
+    @Test
+    void rg48_anneeClotureeEnLectureSeule() {
+        connecter("sara.alaoui@usms.ac.ma");
+        refusAvecRegle("RG48", () -> postuler("PFE Portail de suivi des commandes")); // offre de 2025-2026
+        Offre archivee = em.find(Offre.class, offre("PFE Portail de suivi des commandes"));
+        assertTrue(archivee.getAnneeUniversitaire().isCloturee());
+    }
+
+    @Test
+    void rg47_tauxDePlacement_signeesSurEtudiantsDeLaFiliere() {
+        connecter("coordinateur@ensa.ma");
+        var tableau = tableauDeBord.coordinateur(null);
+        assertEquals(5, tableau.placementParFiliere().size());
+        for (var f : tableau.placementParFiliere()) {
+            long signees = em.createQuery("""
+                    select count(distinct c.candidature.etudiant.id) from Convention c
+                    where c.statut = ma.ensa.backend.convention.StatutConvention.SIGNEE
+                    and c.anneeUniversitaire.id = :a and c.candidature.etudiant.filiere.code = :f""", Long.class)
+                    .setParameter("a", tableau.anneeId()).setParameter("f", f.code()).getSingleResult();
+            long total = em.createQuery("select count(e) from Etudiant e where e.anneeUniversitaire.id = :a and e.filiere.code = :f", Long.class)
+                    .setParameter("a", tableau.anneeId()).setParameter("f", f.code()).getSingleResult();
+            assertEquals(signees, f.signees(), f.code());
+            assertEquals(total, f.total(), f.code());
+            assertEquals(total == 0 ? 0 : Math.round(1000.0 * signees / total) / 10.0, f.taux(), 0.001, f.code());
+        }
+    }
+
+    @Test
+    void rg6_coordinateurDeFiliereNeVoitQueSaFiliere() {
+        connecter("coord.ginf@ensa.ma");
+        var tableau = tableauDeBord.coordinateur(null);
+        assertEquals(List.of("GINF"), tableau.placementParFiliere().stream().map(f -> f.code()).toList());
+    }
+
+    @Test
+    void rg6_etudiantSansAccesAuJournalNiAuTableauCoordinateur() {
+        connecter("sara.alaoui@usms.ac.ma");
+        assertThrows(AccesRefuseException.class, () -> journal.journal(null));
+        assertThrows(AccesRefuseException.class, () -> tableauDeBord.coordinateur(null));
+    }
+
+    @Test
+    void f75_lesActionsImportantesSontJournalisees() {
+        connecter("sara.alaoui@usms.ac.ma");
+        postuler("Stage d'été Data Engineering");
+        connecter("coordinateur@ensa.ma");
+        var lignes = journal.journal("Data Engineering");
+        assertTrue(lignes.stream().anyMatch(l -> l.action().equals("Candidature") && l.auteur().equals("Sara Alaoui")));
+    }
+
+    @Test
+    void rg1_motDePasseHacheEtIdentifiantsIncorrectsRefuses() {
+        Utilisateur u = utilisateurRepository.findByEmailIgnoreCase("sara.alaoui@usms.ac.ma").orElseThrow();
+        assertTrue(u.getMotDePasse().startsWith("$2"), "BCrypt");
+        assertThrows(NonAuthentifieException.class, () -> authService.connexion(new ConnexionRequest("sara.alaoui@usms.ac.ma", "mauvais", null)));
+    }
+}

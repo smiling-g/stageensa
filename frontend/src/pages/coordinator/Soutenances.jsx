@@ -1,0 +1,112 @@
+// F6.2 à F6.5 : jury de 3 enseignants dont l'encadrant (RG39), conflits de salle et de jury sur 45 min (RG40),
+// procès-verbal et verrouillage des notes (RG43).
+import { useState } from "react";
+import { useOutletContext } from "react-router-dom";
+import { api } from "../../services/api";
+import { CarteSoutenance } from "../etudiant/Suivi";
+import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Motif, Statut, Tableau, fmtDate, useApi, useToast } from "../espace/ui";
+
+export default function Soutenances() {
+  const { lectureSeule, rafraichir } = useOutletContext();
+  const soutenances = useApi("/api/soutenances");
+  const stages = useApi("/api/suivi/encadrement");
+  const [planif, setPlanif] = useState(null);
+  const [salle, setSalle] = useState(false);
+  const [deverrou, setDeverrou] = useState(null);
+  const { action, montrer, element } = useToast();
+  const planifiees = new Set((soutenances.data || []).map((s) => s.conventionId));
+  // RG38 : PFE signé, stage terminé ou rapport final déposé, pas encore de soutenance
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const aPlanifier = (stages.data || []).filter((s) => s.type === "PFE" && s.statut === "SIGNEE" && !planifiees.has(s.conventionId) && (s.dateFin <= aujourdhui || s.rapportFinalDepose));
+  const recharger = () => (soutenances.recharger(), rafraichir());
+
+  return (
+    <>
+      <EnTete titre="Soutenances" sous="Seuls les PFE sont soutenus (RG37), après la fin du stage et le dépôt du rapport final (RG38).">
+        {!lectureSeule && <Bouton onClick={() => setSalle(true)}>Ajouter une salle</Bouton>}
+      </EnTete>
+      <Carte titre="PFE à planifier" extra={<span className="co-count">{aPlanifier.length}</span>}>
+        <Tableau
+          colonnes={[
+            { label: "Étudiant", cell: (s) => <><strong>{s.etudiant}</strong><small>{s.filiere} · {s.entreprise}</small></> },
+            { label: "Sujet", cell: (s) => <span className="co-clamp">{s.sujet}</span> },
+            { label: "Fin du stage", cell: (s) => <>{fmtDate(s.dateFin)}<small>{s.rapportFinalDepose ? "rapport final déposé" : "rapport final manquant (RG38)"}</small></> },
+            { label: "Encadrant", cell: (s) => s.enseignant || <em>à affecter</em> },
+            { label: "", cell: (s) => !lectureSeule && <Bouton variante="primary" icone="calendar" onClick={() => setPlanif(s)}>Planifier</Bouton> },
+          ]}
+          lignes={aPlanifier.map((s) => ({ ...s, id: s.conventionId }))}
+          vide="Aucun PFE signé en attente de soutenance."
+        />
+      </Carte>
+      <div className="es-section">
+        <Chargement etat={soutenances}>
+          {(liste) =>
+            !liste.length ? <Carte><p className="co-empty co-empty--big">Aucune soutenance planifiée.</p></Carte> : (
+              <div className="es-cards">
+                {liste.map((s) => {
+                  const complet = s.jury.every((m) => m.note != null);
+                  return (
+                    <Carte key={s.id} titre={s.etudiant} extra={<Statut s={s.pvValide ? "VALIDEE" : "EN_ATTENTE"} label={s.pvValide ? "PV validé" : complet ? "PV à valider" : "Notes en attente"} />}>
+                      <p className="es-muted">{s.sujet} · {s.entreprise} · {s.filiere}</p>
+                      <CarteSoutenance s={s} montrer={montrer} />
+                      <div className="es-muted">{s.jury.map((m) => `${m.enseignant} : ${m.note ?? "—"}`).join(" · ")}</div>
+                      {!lectureSeule && (
+                        <div className="es-actions">
+                          {!s.pvValide && <Bouton variante="primary" icone="check" disabled={!complet} title={complet ? "" : "Les 3 notes et l'évaluation du tuteur sont nécessaires"}
+                            onClick={async () => (await action(() => api.post(`/api/soutenances/${s.id}/pv/valider`), "PV validé : notes verrouillées, note finale calculée.", true)) && recharger()}>Valider le PV</Bouton>}
+                          {s.pvValide && <Bouton onClick={() => setDeverrou(s)}>Déverrouiller les notes</Bouton>}
+                        </div>
+                      )}
+                    </Carte>
+                  );
+                })}
+              </div>
+            )
+          }
+        </Chargement>
+      </div>
+      {planif && <FormPlanifier stage={planif} onFermer={() => setPlanif(null)} onValider={async (corps) => (await action(() => api.post("/api/soutenances", corps), "Soutenance planifiée : l'étudiant et le jury sont notifiés (F6.4).")) && (setPlanif(null), recharger())} />}
+      {salle && <FormSalle onFermer={() => setSalle(false)} onValider={async (corps) => (await action(() => api.post("/api/soutenances/salles", corps), "Salle ajoutée.")) && setSalle(false)} />}
+      {deverrou && (
+        <Fenetre titre={`Déverrouiller les notes de ${deverrou.etudiant}`} onFermer={() => setDeverrou(null)}>
+          <p className="es-alert">Toute modification après le PV nécessite une demande motivée (RG43). Le motif est historisé.</p>
+          <Motif libelle="Motif de la demande" bouton="Déverrouiller" onAnnuler={() => setDeverrou(null)}
+            onValider={async (motif) => (await action(() => api.post(`/api/soutenances/${deverrou.id}/pv/deverrouiller`, { motif }), "Notes déverrouillées.")) && (setDeverrou(null), recharger())} />
+        </Fenetre>
+      )}
+      {element}
+    </>
+  );
+}
+
+function FormPlanifier({ stage, onFermer, onValider }) {
+  const salles = useApi("/api/referentiel/salles");
+  const ens = useApi("/api/suivi/charge-enseignants");
+  const [f, setF] = useState({ dateHeure: "", salleId: "", presidentId: "", examinateurId: "" });
+  const autres = (ens.data || []).filter((e) => e.id !== stage.enseignantId);
+  return (
+    <Fenetre titre={`Planifier la soutenance de ${stage.etudiant}`} onFermer={onFermer}
+      pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" onClick={() => onValider({ conventionId: stage.conventionId, dateHeure: f.dateHeure ? f.dateHeure + ":00" : null, salleId: Number(f.salleId) || null, presidentId: Number(f.presidentId) || null, examinateurId: Number(f.examinateurId) || null })}>Planifier</Bouton></>}>
+      <p className="es-muted">Créneau de 45 minutes (paramètre RG40) : salle et jury doivent être libres.</p>
+      <div className="es-form">
+        <Champ label="Date et heure" large><input type="datetime-local" value={f.dateHeure} onChange={(e) => setF({ ...f, dateHeure: e.target.value })} /></Champ>
+        <Champ label="Salle" large><select value={f.salleId} onChange={(e) => setF({ ...f, salleId: e.target.value })}><option value="">Choisir…</option>{(salles.data || []).map((s) => <option key={s.id} value={s.id}>{s.nom} ({s.capacite} places)</option>)}</select></Champ>
+        <Champ label="Encadrant (membre de droit, RG39)" large><input disabled value={stage.enseignant || "Aucun encadrant : affectez-en un d'abord"} /></Champ>
+        <Champ label="Président"><select value={f.presidentId} onChange={(e) => setF({ ...f, presidentId: e.target.value })}><option value="">Choisir…</option>{autres.map((e) => <option key={e.id} value={e.id}>{e.nomComplet}</option>)}</select></Champ>
+        <Champ label="Examinateur"><select value={f.examinateurId} onChange={(e) => setF({ ...f, examinateurId: e.target.value })}><option value="">Choisir…</option>{autres.map((e) => <option key={e.id} value={e.id}>{e.nomComplet}</option>)}</select></Champ>
+      </div>
+    </Fenetre>
+  );
+}
+
+function FormSalle({ onFermer, onValider }) {
+  const [f, setF] = useState({ nom: "", capacite: 30 });
+  return (
+    <Fenetre titre="Nouvelle salle" onFermer={onFermer} pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" onClick={() => onValider({ ...f, capacite: Number(f.capacite) })}>Ajouter</Bouton></>}>
+      <div className="es-form">
+        <Champ label="Nom"><input value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} /></Champ>
+        <Champ label="Capacité"><input type="number" min={1} value={f.capacite} onChange={(e) => setF({ ...f, capacite: e.target.value })} /></Champ>
+      </div>
+    </Fenetre>
+  );
+}

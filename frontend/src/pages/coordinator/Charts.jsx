@@ -29,13 +29,13 @@ function smoothPath(pts) {
   return d;
 }
 
-export function LineChart({ labels, values, unit = "%", id = "lc" }) {
+export function LineChart({ labels, values, unit = "%", id = "lc", max = 100 }) {
   const W = 640, H = 230, L = 38, R = 14, T = 16, B = 30;
   const [hover, setHover] = useState(null);
   const ready = useReady(values.join());
 
   const x = (i) => L + (i * (W - L - R)) / (values.length - 1);
-  const y = (v) => T + (1 - v / 100) * (H - T - B);
+  const y = (v) => T + (1 - v / max) * (H - T - B);
   const pts = values.map((v, i) => [x(i), y(v)]);
   const line = smoothPath(pts);
   const area = `${line} L${x(values.length - 1)},${H - B} L${x(0)},${H - B} Z`;
@@ -50,7 +50,7 @@ export function LineChart({ labels, values, unit = "%", id = "lc" }) {
         </linearGradient>
       </defs>
 
-      {[0, 25, 50, 75, 100].map((g) => (
+      {[0, 0.25, 0.5, 0.75, 1].map((k) => Math.round(k * max)).map((g) => (
         <g key={g}>
           <line x1={L} x2={W - R} y1={y(g)} y2={y(g)} className="lc__grid" />
           <text x={L - 8} y={y(g) + 4} className="lc__ylabel" textAnchor="end">
@@ -98,7 +98,7 @@ export function LineChart({ labels, values, unit = "%", id = "lc" }) {
 /* ---------- Anneau (répartition) ---------- */
 export const PALETTE = ["#b91f1f", "#e04b4b", "#f29a9a", "#6f0f14", "#c9a9ab", "#2a0d12"];
 
-export function Donut({ items }) {
+export function Donut({ items, cap = "entreprises" }) {
   const total = items.reduce((s, i) => s + i.value, 0);
   const ready = useReady(items.map((i) => i.value).join());
   let offset = 0;
@@ -129,7 +129,7 @@ export function Donut({ items }) {
           {total}
         </text>
         <text x="21" y="25.5" textAnchor="middle" className="donut__cap">
-          entreprises
+          {cap}
         </text>
       </svg>
       <ul className="donut__legend">
