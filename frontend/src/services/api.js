@@ -47,7 +47,7 @@ async function requete(methode, chemin, { corps, formulaire, brut } = {}) {
   const session = getSession();
   const headers = {};
   // Pas de jeton sur les routes publiques d'authentification : un ancien jeton invalide ferait échouer la connexion
-  const publique = chemin.startsWith("/api/auth/") && chemin !== "/api/auth/moi";
+  const publique = (chemin.startsWith("/api/auth/") && chemin !== "/api/auth/moi") || chemin === "/api/statistiques-publiques";
   if (session?.token && !publique) headers.Authorization = `Bearer ${session.token}`;
   let body;
   if (formulaire) body = formulaire;

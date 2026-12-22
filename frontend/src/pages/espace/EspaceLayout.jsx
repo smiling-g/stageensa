@@ -132,6 +132,8 @@ export default function EspaceLayout({ role }) {
   };
 
   const annee = useMemo(() => annees.find((a) => a.id === anneeId) || null, [annees, anneeId]);
+  // Déconnexion après confirmation
+  const [confirmerSortie, setConfirmerSortie] = useState(false);
 
   if (!autorise) return <Navigate to={`/login?role=${role}`} replace />;
 
@@ -144,8 +146,6 @@ export default function EspaceLayout({ role }) {
         : role === "entreprise" ? (moi?.statutCompte === "VALIDE" ? "Compte validé" : "Compte en attente de validation")
           : "Enseignant";
 
-  // Déconnexion après confirmation
-  const [confirmerSortie, setConfirmerSortie] = useState(false);
   const deconnexion = () => {
     logout();
     navigate(`/login?role=${role}`);
@@ -155,10 +155,10 @@ export default function EspaceLayout({ role }) {
     <div className={`coord ${sombre ? "es-sombre" : ""}`}>
       <div className={`co-overlay ${menu ? "is-on" : ""}`} onClick={() => setMenu(false)} />
       <aside className={`co-side ${menu ? "is-open" : ""}`}>
-        <Link to="/" className="co-brand" aria-label="Stage-NI-ENSAKH, accueil">
+        <Link to="/" className="co-brand" aria-label="NIStage ENSAKH, accueil">
           <Logo height={38} />
           <span>
-            <strong>Stage-NI-ENSAKH</strong>
+            <strong>NIStage ENSAKH</strong>
             <small>{TITRES[role]}</small>
           </span>
         </Link>

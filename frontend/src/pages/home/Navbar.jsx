@@ -16,10 +16,10 @@ export default function Navbar({ base = "" }) {
   return (
     <header className="nav">
       <div className="nav__inner">
-        <a className="brand" href={`${base}#accueil`} aria-label="Stage-NI-ENSAKH, accueil">
+        <a className="brand" href={`${base}#accueil`} aria-label="NIStage ENSAKH, accueil">
           <Logo height={40} />
           <span className="brand__text">
-            <strong>Stage-NI-ENSAKH</strong>
+            <strong>NIStage ENSAKH</strong>
             <small>ENSA KHOURIBGA</small>
           </span>
         </a>

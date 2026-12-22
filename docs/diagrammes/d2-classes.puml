@@ -1,5 +1,5 @@
 @startuml
-title Stage-NI-ENSAKH - Diagramme de classes (D2)
+title NIStage ENSAKH - Diagramme de classes (D2)
 hide empty members
 skinparam classAttributeIconSize 0
 skinparam nodesep 40

@@ -3,7 +3,7 @@ import Logo from "./Logo";
 import Navbar from "./Navbar";
 import { ICONS } from "./icons";
 import "./Home.css";
-import { getSession } from "../../services/api";
+import { api, getSession } from "../../services/api";
 
 /* ---------- Données ---------- */
 
@@ -48,11 +48,12 @@ const FLOW = [
   { title: "Soutenance & Note Finale", sub: "Jury & Attribution" },
 ];
 
+// Chiffres réels lus dans la base (/api/statistiques-publiques)
 const STATS = [
-  { value: 300, suffix: "+", label: "Étudiants actifs" },
-  { value: 100, suffix: "+", label: "Entreprises partenaires" },
-  { value: 500, suffix: "+", label: "Conventions validées" },
-  { value: 100, suffix: "%", label: "Process dématérialisé" },
+  { cle: "etudiants", label: "Étudiants inscrits" },
+  { cle: "entreprises", label: "Entreprises partenaires" },
+  { cle: "offres", label: "Offres publiées" },
+  { cle: "conventions", label: "Conventions validées" },
 ];
 
 /* ---------- Compteur animé ---------- */
@@ -112,12 +113,16 @@ function Counter({ to, suffix, run }) {
 
 function Stats() {
   const [ref, seen] = useInView();
+  const [chiffres, setChiffres] = useState(null);
+  useEffect(() => {
+    api.get("/api/statistiques-publiques").then(setChiffres).catch(() => setChiffres({}));
+  }, []);
   return (
     <ul className={`stats ${seen ? "is-seen" : ""}`} id="statistiques" ref={ref}>
       {STATS.map((s, i) => (
         <li key={s.label} style={{ "--i": i }}>
           <strong className="stat__value">
-            <Counter to={s.value} suffix={s.suffix} run={seen} />
+            <Counter to={chiffres?.[s.cle] ?? 0} suffix="" run={seen && chiffres !== null} />
           </strong>
           <span className="stat__label">{s.label}</span>
         </li>
@@ -318,7 +323,7 @@ export default function Home() {
       <footer className="footer" id="apropos">
         <Logo height={30} />
         <p>
-          © {new Date().getFullYear()} Stage-NI-ENSAKH — École Nationale des Sciences
+          © {new Date().getFullYear()} NIStage ENSAKH — École Nationale des Sciences
           Appliquées de Khouribga, Université Sultan Moulay Slimane.
         </p>
         <p className="footer__ni">« NI » : les initiales de Nouhaila et Ichraq, qui ont conçu la plateforme.</p>

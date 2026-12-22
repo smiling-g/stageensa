@@ -80,7 +80,7 @@ public class ConventionPdfService {
         section(doc, "Article 5 — Engagements");
         doc.add(new Paragraph("L'entreprise s'engage à confier au stagiaire des missions en rapport avec sa formation "
                 + "et à désigner un tuteur. L'étudiant(e) s'engage à respecter le règlement intérieur de l'entreprise "
-                + "et à déposer des rapports d'avancement réguliers sur la plateforme Stage-NI-ENSAKH. "
+                + "et à déposer des rapports d'avancement réguliers sur la plateforme NIStage ENSAKH. "
                 + "Toute modification de la présente convention après signature fait l'objet d'un avenant.\n\n", NORMAL));
 
         Paragraph validation = new Paragraph("Convention validée par le coordinateur le " + LocalDate.now().format(DATE) + ".\n\n", NORMAL);

@@ -122,7 +122,7 @@ export default function Login() {
         <section className="auth__form-side">
           <div className="auth__wrap">
             <h1>Connexion à la plateforme</h1>
-            <p className="auth__sub">Accédez à votre espace Stage-NI-ENSAKH • ENSA Khouribga</p>
+            <p className="auth__sub">Accédez à votre espace NIStage ENSAKH • ENSA Khouribga</p>
 
             <div className="roles" role="tablist" aria-label="Type de compte">
               {ROLES.map((r) => (
