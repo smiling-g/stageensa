@@ -7,44 +7,44 @@ avec le jeu de données de démonstration.
 % =====================================================================
 \section{Pages publiques}
 
-\capture{19-accueil.png}{Page d'accueil de la plateforme}{0.92}
+\capture{19-accueil.jpg}{Page d'accueil de la plateforme}{0.92}
 La page d'accueil présente la plateforme, ses quatre profils et le parcours d'un stage ; les chiffres
 affichés en bas de page sont lus en direct dans la base. L'inscription d'un étudiant est vérifiée contre la
 liste officielle de l'école (\F{1.1}, \rg{4}) ; celle d'une entreprise attend la validation du coordinateur
 général (\F{1.2}, \rg{3}).
 
-\capture{23-connexion.png}{Connexion par profil (F1.4)}{0.8}
+\capture{23-connexion.jpg}{Connexion par profil (F1.4)}{0.8}
 
 % =====================================================================
 \section{Espace étudiant}
 
-\capture{26-catalogue-offres.png}{Catalogue des offres : recherche, filtres et pagination (F2.4)}{0.92}
+\capture{26-catalogue-offres.jpg}{Catalogue des offres : recherche, filtres et pagination (F2.4)}{0.92}
 Le catalogue (\F{2.4}) n'affiche que les offres publiées dont la date limite n'est pas dépassée
 (\rg{11}). Il propose une recherche par mot-clé, des filtres (type, ville, entreprise, compétence), une
 pagination côté serveur, la date de clôture et un taux de compatibilité avec les compétences de l'étudiant.
 
-\capture{28-mes-candidatures.png}{Suivi des candidatures et confirmation dans le délai (F3.2, F3.6, RG22)}{0.92}
+\capture{28-mes-candidatures.jpg}{Suivi des candidatures et confirmation dans le délai (F3.2, F3.6, RG22)}{0.92}
 L'étudiant suit chacune de ses candidatures (\F{3.2}). Une candidature acceptée affiche un compte à rebours
 jusqu'à la fin du délai de confirmation (\rg{22}) ; la confirmation annule les autres acceptations et crée
 la convention (\F{3.6}, \rg{24}).
 
-\capture{29-regle-refusee.png}{Une règle de gestion refuse l'action et l'explique (ici RG16 : offre d'une autre filière)}{0.85}
+\capture{29-regle-refusee.jpg}{Une règle de gestion refuse l'action et l'explique (ici RG16 : offre d'une autre filière)}{0.85}
 Toute action contraire à une règle de gestion est refusée par le serveur ; l'interface affiche le message en
 indiquant la règle concernée.
 
 % =====================================================================
 \section{Espace entreprise}
 
-\capture{36-candidatures-recues.png}{Candidatures reçues : examen, entretien, acceptation ou refus motivé (F3.3)}{0.92}
+\capture{36-candidatures-recues.jpg}{Candidatures reçues : examen, entretien, acceptation ou refus motivé (F3.3)}{0.92}
 L'entreprise traite les candidatures reçues (\F{3.3}) : mise en examen, entretien (\rg{21}), acceptation
 dans la limite des places (\rg{20}) ou refus avec un motif visible de l'étudiant (\rg{19}).
 
-\capture{38-convention-entreprise.png}{Complément de la convention par l'entreprise (F4.2, RG25)}{0.85}
+\capture{38-convention-entreprise.jpg}{Complément de la convention par l'entreprise (F4.2, RG25)}{0.85}
 
 % =====================================================================
 \section{Espace enseignant}
 
-\capture{40-enseignant-rapports.png}{Rapports d'un étudiant encadré et commentaires horodatés (F5.3, RG35)}{0.92}
+\capture{40-enseignant-rapports.jpg}{Rapports d'un étudiant encadré et commentaires horodatés (F5.3, RG35)}{0.92}
 L'enseignant ne voit que les étudiants qu'il encadre (\rg{6}). Il consulte leurs rapports d'avancement et
 les commente ; un commentaire est horodaté et ne peut pas être supprimé (\rg{35}). Il saisit aussi sa note
 de jury pour les soutenances auxquelles il participe (\F{6.5}).
@@ -52,23 +52,23 @@ de jury pour les soutenances auxquelles il participe (\F{6.5}).
 % =====================================================================
 \section{Espace coordinateur}
 
-\capture{42-tableau-coordinateur.png}{Tableau de bord du coordinateur (F7.3)}{0.95}
+\capture{42-tableau-coordinateur.jpg}{Tableau de bord du coordinateur (F7.3)}{0.95}
 Le tableau de bord (\F{7.3}) regroupe les validations en attente, le taux de placement par filière
 (\rg{47}), les candidatures par mois, la répartition des offres et la charge des encadrants. Les chiffres
 sont calculés par des requêtes d'agrégation (section~\ref{sec:code-agregation}) pour l'année choisie.
 
-\capture{43-export-csv-excel.png}{Export CSV des conventions, ouvert dans Excel (F7.4)}{0.95}
+\capture{43-export-csv-excel.jpg}{Export CSV des conventions, ouvert dans Excel (F7.4)}{0.95}
 
-\capture{46-validation-convention.png}{Validation d'une convention par le coordinateur (F4.3)}{0.92}
+\capture{46-validation-convention.jpg}{Validation d'une convention par le coordinateur (F4.3)}{0.92}
 
 \begin{figure}[H]\centering
 \IfFileExists{images/13-convention-exemple.pdf}{\fbox{\includegraphics[page=1,width=0.62\linewidth]{13-convention-exemple.pdf}}}{\captureAFaire{13-convention-exemple.pdf}}
 \caption{Convention générée en PDF à la validation, avec son numéro unique (F4.4, RG30)}
 \end{figure}
 
-\capture{48-conflit-soutenance.png}{Planification d'une soutenance : conflit de salle détecté (F6.3, RG40)}{0.85}
+\capture{48-conflit-soutenance.jpg}{Planification d'une soutenance : conflit de salle détecté (F6.3, RG40)}{0.85}
 
-\capture{49-pv-valide.png}{Procès-verbal validé : notes verrouillées et note finale calculée (F6.5, RG41--RG43)}{0.92}
+\capture{49-pv-valide.jpg}{Procès-verbal validé : notes verrouillées et note finale calculée (F6.5, RG41--RG43)}{0.92}
 
 \begin{figure}[H]\centering
 \IfFileExists{images/14-pv-soutenance-exemple.pdf}{\fbox{\includegraphics[page=1,width=0.62\linewidth]{14-pv-soutenance-exemple.pdf}}}{\captureAFaire{14-pv-soutenance-exemple.pdf}}
@@ -84,14 +84,14 @@ universitaires (une année clôturée reste consultable, \rg{48}) et le journal 
 Chaque changement d'état important crée une notification dans l'application (\rg{44}) ; les événements
 importants sont aussi envoyés par e-mail, une fois la transaction validée.
 
-\captureAFaire{56-email-notification.png --- un e-mail de notification reçu (ex. « Compte entreprise à valider »)}
+\captureAFaire{56-email-notification.jpg --- un e-mail de notification reçu (ex. « Compte entreprise à valider »)}
 
 \begin{figure}[H]\centering
-\IfFileExists{images/57a-email-mot-de-passe-oublie.png}{\includegraphics[width=0.8\linewidth]{57a-email-mot-de-passe-oublie.png}}{\captureAFaire{57a}}
+\IfFileExists{images/57a-email-mot-de-passe-oublie.jpg}{\includegraphics[width=0.8\linewidth]{57a-email-mot-de-passe-oublie.jpg}}{\captureAFaire{57a}}
 \caption{E-mail envoyé par la plateforme (réinitialisation du mot de passe)}
 \end{figure}
 
-\captureAFaire{58-resend-emails.png --- liste des e-mails envoyés, dans le tableau de bord du service d'envoi}
+\captureAFaire{58-resend-emails.jpg --- liste des e-mails envoyés, dans le tableau de bord du service d'envoi}
 
 % =====================================================================
 \section{Extraits de code significatifs}
