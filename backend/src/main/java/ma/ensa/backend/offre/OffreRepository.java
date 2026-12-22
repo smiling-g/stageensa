@@ -10,4 +10,6 @@ public interface OffreRepository extends JpaRepository<Offre, Long>, JpaSpecific
     List<Offre> findByEntrepriseIdOrderByDateCreationDesc(Long entrepriseId);
 
     List<Offre> findByStatutOrderByDateCreationAsc(StatutOffre statut);
+
+    boolean existsByEntrepriseId(Long entrepriseId);
 }

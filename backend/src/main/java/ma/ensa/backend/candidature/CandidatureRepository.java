@@ -43,4 +43,7 @@ public interface CandidatureRepository extends JpaRepository<Candidature, Long> 
               and c.offre.type = :type and c.offre.anneeUniversitaire.id = :anneeId
             """)
     boolean existeConfirmee(Long etudiantId, TypeOffre type, Long anneeId);
+
+    // RG5 : un compte lié à des candidatures ne se supprime pas
+    boolean existsByEtudiantId(Long etudiantId);
 }

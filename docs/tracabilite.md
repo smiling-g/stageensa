@@ -2,18 +2,18 @@
 
 Sert de liste de contrôle pendant le développement, puis de **tableau de traçabilité des RG** pour le rapport (partie 3).
 Statut : ✅ fait et testé · 🔜 prévu (jour indiqué) · 👤 Nouhaila (plan B : Ichraq/Claude si pas fait au 30/12).
-Mis à jour le 22/12/2026, après le Jour 3.
+Mis à jour le 22/12/2026, après le Jour 4.
 
 ## Règles de gestion
 
 | RG | Règle (résumé) | Où dans le code | Statut |
 |---|---|---|---|
-| RG1 | E-mail unique, mot de passe BCrypt | `Utilisateur.email` (unique) ; hachage BCrypt à l'inscription | ✅ unique · 🔜 J4 BCrypt |
+| RG1 | E-mail unique, mot de passe BCrypt | `Utilisateur.email` (unique) ; `BCryptPasswordEncoder` (`SecurityConfig`) à l'inscription, à la création et au changement de mot de passe | ✅ |
 | RG2 | Un seul rôle par compte | `Utilisateur.role` + héritage JOINED (une sous-classe par rôle) | ✅ |
 | RG3 | Entreprise non validée : connexion oui, publication non | `OffreService.soumettre()` | ✅ |
 | RG4 | Étudiant rattaché à filière + année ; numéro unique | `Etudiant.numeroEtudiant` (unique), `filiere`, `anneeEtude` | ✅ |
-| RG5 | Compte désactivé ne se connecte plus ; compte lié : désactivation, jamais suppression | `UtilisateurCourant.get()` (actif) ; service des comptes | ✅ partiel · 🔜 J4 |
-| RG6 | Chacun n'accède qu'à ses données | `UtilisateurCourant` + contrôles de propriété dans chaque service ; JWT | ✅ offres à soutenances · 🔜 J4 (JWT) |
+| RG5 | Compte désactivé ne se connecte plus ; compte lié : désactivation, jamais suppression | `AuthService.connexion()` et `UtilisateurCourant.get()` (actif, vérifié à chaque requête) ; `CompteService.supprimer()` | ✅ |
+| RG6 | Chacun n'accède qu'à ses données | JWT (`SecurityConfig`, `UtilisateurCourant`) + contrôles de propriété dans chaque service ; comptes filtrés par filière | ✅ |
 | RG7 | Une entreprise par offre ; au moins une filière | `Offre.entreprise` ; `OffreService.soumettre()` | ✅ |
 | RG8 | Durée selon le type (1-2, 2-3, 4-6 mois) | `OffreService.soumettre()` + paramètres `offre.duree_*` | ✅ |
 | RG9 | Cycle de l'offre, refus motivé, correction | `OffreService` : `soumettre`, `valider`, `refuser`, `corriger`, `cloturer` | ✅ |
@@ -52,8 +52,8 @@ Mis à jour le 22/12/2026, après le Jour 3.
 | RG42 | Admis si ≥ 10 ; mentions | `NoteFinaleService` + paramètres (seuil d'admission et seuils des mentions) | ✅ |
 | RG43 | Notes verrouillées après PV validé ; modification sur demande motivée | `ProcesVerbal.valide` ; déverrouillage motivé par le coordinateur (historisé) | ✅ |
 | RG44 | Changement d'état important : notification + e-mail | `NotificationService.notifier()` (dans l'application) ; e-mail | ✅ dans l'application · 👤 e-mail |
-| RG45 | Validation/refus historisés (qui, quand, motif) | `HistoriqueService.enregistrer()` | ✅ offres à soutenances · 🔜 J4 (JWT) |
-| RG46 | Valeurs chiffrées dans une table de paramètres | `Parametre`, `ParametreService` (valeurs par défaut au démarrage) ; écran coordinateur | ✅ · 🔜 J5 endpoint |
+| RG45 | Validation/refus historisés (qui, quand, motif) | `HistoriqueService.enregistrer()` (offres, candidatures, conventions, PV, comptes entreprises, activation) | ✅ |
+| RG46 | Valeurs chiffrées dans une table de paramètres | `Parametre`, `ParametreService` (valeurs par défaut au démarrage) ; `PUT /api/parametres/{cle}` réservé au coordinateur | ✅ |
 | RG47 | Taux de placement = conventions SIGNEE / étudiants de la filière, par année | requête d'agrégation du tableau de bord | 🔜 J5 |
 | RG48 | Année clôturée : archivée, lecture seule | `AnneeUniversitaire.cloturee` ; contrôle dans les services ; clôture par le coordinateur | ✅ offres · 🔜 J5 |
 
@@ -61,13 +61,13 @@ Mis à jour le 22/12/2026, après le Jour 3.
 
 | F | Fonctionnalité | Statut |
 |---|---|---|
-| F1.1 | Inscription étudiant (vérifiée contre la liste de l'école) | 🔜 J4 |
-| F1.2 | Inscription entreprise (en attente) | 🔜 J4 |
-| F1.3 | Comptes enseignants créés par le coordinateur (+ coordinateurs, choix de conception) | 🔜 J4 |
-| F1.4 | Authentification JWT, 4 rôles | 🔜 J4 |
-| F1.5 | Profil ; étudiant : CV PDF, compétences, liens | 🔜 J4 |
-| F1.6 | Validation / refus des comptes entreprise | 🔜 J4 |
-| F1.7 | Activation / désactivation d'un compte | 🔜 J4 |
+| F1.1 | Inscription étudiant (vérifiée contre la liste de l'école, importée en CSV) | ✅ J4 (back) |
+| F1.2 | Inscription entreprise (en attente) | ✅ J4 (back) |
+| F1.3 | Comptes enseignants créés par le coordinateur (+ coordinateurs, choix de conception) | ✅ J4 (back) |
+| F1.4 | Authentification JWT, 4 rôles | ✅ J4 (back) |
+| F1.5 | Profil ; étudiant : CV PDF, compétences, liens | ✅ J4 (back) |
+| F1.6 | Validation / refus des comptes entreprise | ✅ J4 (back) |
+| F1.7 | Activation / désactivation d'un compte | ✅ J4 (back) |
 | F2.1 à F2.4 | Offres : création, brouillon/soumission, validation, catalogue filtré paginé | ✅ J1 (back) |
 | F3.1 à F3.6 | Candidatures, suivi, traitement, entretien, retrait, confirmation | ✅ J2 (back) |
 | F4.1 à F4.5 | Conventions : création auto, complément, validation, PDF, version signée | ✅ J2 (back) |
@@ -86,16 +86,16 @@ Mis à jour le 22/12/2026, après le Jour 3.
 | Interface complète pour les 4 profils (modules 1 à 7) | 🔜 J6 |
 | Entités, repositories, services, contrôleurs REST, gestion des erreurs | ✅ en cours |
 | RG et cycles de vie dans la couche service | ✅ en cours |
-| Sécurité : authentification, rôles, accès aux données | 🔜 J4 |
+| Sécurité : authentification, rôles, accès aux données | ✅ Spring Security + JWT |
 | Tâches planifiées : clôture des offres, expiration des acceptations, rappels | ✅ chaque nuit à 2 h + `POST /api/taches/executer` |
 | PDF : **convention ET procès-verbal** | ✅ |
 | E-mails de notification | 👤 |
 | Tableau de bord coordinateur par requêtes SQL d'agrégation (filière, secteur, ville) | 🔜 J5 |
 | Données de démo : ≥ 30 étudiants, 10 entreprises, 25 offres, 60 candidatures | 🔜 J5 |
-| Tests (JUnit 5 / Mockito recommandés) + tests Postman | 🔜 J5 |
+| Tests (JUnit 5 / Mockito recommandés) + tests Postman | ✅ 2 tests JUnit · 🔜 J5 (tests des règles) |
 | README (installation et exécution) | 👤 |
 | Diagrammes D1, D3 (S1, S2, S3), D4 | 👤 |
-| Diagrammes D2, D5 | ✅ (D2 à mettre à jour à la fin : entité `Fichier`, champs ajoutés) |
+| Diagrammes D2, D5 | ✅ (D2 à mettre à jour à la fin : entités `Fichier` et `EtudiantReference`, champs ajoutés) |
 | Rapport (7 parties, dont ce tableau de traçabilité) | Ichraq, 31/12 → 04/01 |
 
 ## Choix de conception à justifier dans le rapport
@@ -109,7 +109,11 @@ Mis à jour le 22/12/2026, après le Jour 3.
 - Le tuteur n'a pas de compte (le sujet prévoit 4 profils) : il commente les rapports et évalue le stage par le compte de son entreprise (RG35, F5.4).
 - Une candidature acceptée doit toujours être confirmée, même si c'est la seule : la convention naît de la confirmation (RG24), et sans confirmation l'acceptation expire après 7 jours (RG22).
 - Petits contrôles logiques ajoutés : les notes du jury se saisissent à partir du début de la soutenance ; l'alerte RG28 va au coordinateur, et aussi à l'étudiant et à l'entreprise ; un stage dont la convention n'est pas SIGNEE au début ne peut plus être signé (RG27).
+- Liste de l'école (`EtudiantReference`) : le coordinateur l'importe en CSV ; un étudiant ne s'inscrit que si son numéro et son e-mail y figurent. Numéro, filière et année d'étude (F1.1, RG4) viennent donc de l'école et ne sont pas saisis à la main.
+- Sécurité : jeton JWT signé (HMAC-SHA256) sans session ; clé `JWT_SECRET`, premier coordinateur `COORDINATEUR_EMAIL` / `COORDINATEUR_MOT_DE_PASSE`, tous en variables d'environnement. Le compte est relu à chaque requête : une désactivation agit tout de suite (RG5).
+- Le D2 est à compléter à la fin avec les entités `Fichier` et `EtudiantReference`.
 
 ## Vérification de fin de journée
 
 - 22/12/2026 (jours 1 à 3) : relecture du sujet règle par règle. Corrigé : RG6 (un enseignant ne voit que les conventions de ses étudiants encadrés ou de ses jurys), RG30 (format des numéros des données de démo), RG38 (le rapport final n'exige plus la fin du stage, seule la soutenance a lieu après), RG46 (seuils des mentions passés en paramètres).
+- 22/12/2026 (jour 4) : relecture complète du sujet (objectifs, acteurs, concepts, F1 à F7, RG1 à RG48, travail demandé, technologies, livrables). Module 1 complet côté back. Ajouté pendant la vérification : endpoint des paramètres pour le coordinateur (RG46). Reste prévu : tableaux de bord, journal, notifications consultables, clôture d'année, données de démo, tests (J5) ; interface (J6) ; e-mails, CSV, README, D1, D3, D4 (Nouhaila) ; mise à jour du D2.
