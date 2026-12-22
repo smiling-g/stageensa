@@ -1,0 +1,33 @@
+\chapter{Valeurs ajoutées}\label{chap:va}
+
+Au-delà des fonctionnalités F1 à F7 demandées par le sujet, nous avons ajouté plusieurs fonctionnalités qui
+améliorent l'usage réel de la plateforme.
+
+\section{Fonctionnalités réalisées}
+\begin{itemize}
+  \item \textbf{Mot de passe oublié} : lien de réinitialisation envoyé par e-mail, valable 30 minutes et à
+        usage unique ; seule une empreinte SHA-256 du jeton est stockée, et la réponse est identique que
+        l'adresse existe ou non.
+  \item \textbf{E-mails réels} : envoi par un service SMTP (Resend) depuis un domaine vérifié, uniquement
+        pour les événements importants, après validation de la transaction.
+  \item \textbf{Liste officielle de l'école} : importée en CSV par le coordinateur ; elle garantit qu'un
+        étudiant ne peut pas choisir librement sa filière ou son année.
+  \item \textbf{Coordinateur général et coordinateurs de filière} : le premier voit toutes les filières,
+        valide les entreprises et crée les coordinateurs ; les seconds sont limités à leur filière.
+  \item \textbf{Taux de compatibilité} entre les compétences de l'étudiant et celles demandées par l'offre,
+        et \textbf{favoris}.
+  \item \textbf{Exports CSV} (étudiants sans stage, conventions, soutenances), lisibles dans Excel.
+  \item \textbf{Statistiques publiques} réelles sur la page d'accueil.
+  \item \textbf{Comptes à rebours} sur les échéances (clôture d'une offre, délai de confirmation).
+  \item \textbf{Mode sombre} et interface adaptée aux petits écrans.
+  \item \textbf{Déploiement en ligne} du front, de l'API et de la base, avec redéploiement automatique.
+\end{itemize}
+
+\section{Valeur ajoutée de Nouhaila}
+
+\aCompleterNouhaila{%
+Décrire la valeur ajoutée choisie (par exemple un assistant basé sur un LLM : aide à la rédaction d'une
+offre, résumé d'une candidature, recommandation d'offres, ou une autre idée). Pour chacune :
+le besoin auquel elle répond, son fonctionnement (schéma simple si utile), les choix techniques, une ou deux
+captures d'écran, ses limites et les précautions prises (données personnelles, clé d'API jamais dans le
+code).}

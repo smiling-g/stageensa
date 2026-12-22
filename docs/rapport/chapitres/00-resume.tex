@@ -1,0 +1,17 @@
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+\nomPlateforme{} est une application web qui centralise tout le cycle de vie d'un stage à l'ENSA Khouribga :
+publication des offres par les entreprises, candidatures des étudiants, entretiens, établissement et
+validation de la convention (générée en PDF), encadrement et rapports d'avancement, évaluation par le
+tuteur, dépôt du rapport final, planification des soutenances sans conflit, calcul de la note finale et
+procès-verbal. Quatre profils l'utilisent (étudiant, entreprise, enseignant, coordinateur), auxquels
+s'ajoute un acteur technique, le système, qui exécute les tâches automatiques.
+
+L'application repose sur un back-end \textbf{Spring Boot} (Spring Security avec JWT, Spring Data JPA,
+Bean Validation, Spring Mail, Spring Scheduler, OpenPDF), une base \textbf{PostgreSQL} et un front-end
+\textbf{React}. Les 48 règles de gestion du cahier des charges sont implémentées dans la couche service
+et vérifiées par des tests JUnit~5 et Mockito. L'application est déployée en ligne sur Vercel.
+
+\medskip
+\textbf{Mots-clés :} JEE, Spring Boot, React, PostgreSQL, JWT, règles de gestion, gestion des stages, PFE.

@@ -1,0 +1,55 @@
+\begin{longtable}{@{}p{1.1cm} p{5.6cm} p{8.6cm}@{}}
+\toprule
+\textbf{RG} & \textbf{Règle (résumé)} & \textbf{Implémentation} \\
+\midrule\endhead
+RG1 & E-mail unique, mot de passe BCrypt & \code{Utilisateur.email} (unique) ; \code{BCryptPasswordEncoder} (\code{SecurityConfig}) à l'inscription, à la création et au changement de mot de passe \\
+RG2 & Un seul rôle par compte & \code{Utilisateur.role} + héritage JOINED (une sous-classe par rôle) \\
+RG3 & Entreprise non validée : connexion oui, publication non & \code{OffreService.soumettre()} \\
+RG4 & Étudiant rattaché à filière + année ; numéro unique & \code{Etudiant.numeroEtudiant} (unique), \code{filiere}, \code{anneeEtude} \\
+RG5 & Compte désactivé ne se connecte plus ; compte lié : désactivation, jamais suppression & \code{AuthService.connexion()} et \code{UtilisateurCourant.get()} (actif, vérifié à chaque requête) ; \code{CompteService.supprimer()} \\
+RG6 & Chacun n'accède qu'à ses données & JWT (\code{SecurityConfig}, \code{UtilisateurCourant}) + contrôles de propriété dans chaque service ; comptes filtrés par filière \\
+RG7 & Une entreprise par offre ; au moins une filière & \code{Offre.entreprise} ; \code{OffreService.soumettre()} \\
+RG8 & Durée selon le type (1-2, 2-3, 4-6 mois) & \code{OffreService.soumettre()} + paramètres \code{offre.duree\_*} \\
+RG9 & Cycle de l'offre, refus motivé, correction & \code{OffreService} : \code{soumettre}, \code{valider}, \code{refuser}, \code{corriger}, \code{cloturer} \\
+RG10 & Date limite > aujourd'hui et < date de début & \code{OffreService.verifierDateLimite()} \\
+RG11 & Visible si PUBLIEE et date limite non dépassée & \code{Offre.estVisible()}, \code{OffreSpecifications.visibles()} \\
+RG12 & Offre publiée : seules description et date limite changent & \code{OffreService.modifier()} \\
+RG13 & Clôture auto (date limite dépassée ou places pourvues) & \code{OffreService.cloturerOffresEchues()} + \code{TachesPlanifiees} ; places : à la confirmation \\
+RG14 & Offre avec candidature : clôturée, pas supprimée & \code{OffreService.supprimer()} \\
+RG15 & Une seule candidature par offre & contrainte unique \code{candidature(etudiant\_id, offre\_id)} + service \\
+RG16 & Offre de sa filière ; PFE = dernière année & \code{CandidatureService.postuler()}, \code{Etudiant.estEnDerniereAnnee()} \\
+RG17 & 5 candidatures actives max & \code{CandidatureService.postuler()} + paramètre \\
+RG18 & Cycle de la candidature, retrait avant ACCEPTEE & \code{CandidatureService} \\
+RG19 & Refus motivé, visible de l'étudiant & \code{CandidatureService.refuser()} (dès EN\_EXAMEN, RG18 adaptée) \\
+RG20 & Pas plus d'acceptations que de places & \code{CandidatureService.accepter()} \\
+RG21 & Entretien dans le futur ; étudiant notifié & \code{CandidatureService.planifierEntretien()} \\
+RG22 & Confirmer sous 7 jours ; annulation des autres ; expiration & \code{CandidatureService.confirmer()} + \code{TachesPlanifiees} \\
+RG23 & Un stage confirmé par type et par année & \code{CandidatureService.confirmer()} \\
+RG24 & Convention créée à la confirmation (1-1) & \code{ConventionService.creerDepuis()} ; \code{Convention.candidature} unique \\
+RG25 & Contenu obligatoire ; gratification > 0 si prévue & \code{ConventionService.completer()/soumettre()} \\
+RG26 & Cycle de la convention, refus motivé, annulation & \code{ConventionService} \\
+RG27 & VALIDEE avant la date de début & \code{ConventionService.valider()} \\
+RG28 & Alerte J-7 si non signée & \code{ConventionService.alerterNonSignees()} + \code{TachesPlanifiees} \\
+RG29 & SIGNEE non modifiable : avenant & \code{ConventionService.ajouterAvenant()} \\
+RG30 & PDF depuis la version validée, numéro CONV-ANNEE-NNNN & \code{ConventionService.valider()} + générateur PDF (OpenPDF) \\
+RG31 & Convention SIGNEE : exactement un encadrant et un tuteur & tuteur et encadrant exigés à la signature ; \code{Affectation.convention} unique \\
+RG32 & 8 étudiants max par enseignant et par année & \code{SuiviService.affecter()} + paramètre \\
+RG33 & Rapport tous les 15 jours ; alerte si retard & \code{SuiviService.rappelerRapportsEnRetard()} + \code{TachesPlanifiees} \\
+RG34 & Dépôt entre début et fin + 15 jours & \code{SuiviService.deposerRapport()} \\
+RG35 & Commentaire horodaté, non supprimable & \code{Commentaire.dateHeure} (non modifiable), aucun endpoint de suppression \\
+RG36 & Évaluation après la fin, une seule, critères 0-20 & \code{EvaluationTuteur.convention} unique + service \\
+RG37 & Soutenance seulement pour les PFE & \code{SoutenanceService.planifier()} \\
+RG38 & Rapport final (PDF $\leq$ 20 Mo) déposé avant de programmer la soutenance ; soutenance après la fin du stage & \code{SoutenanceService} + paramètre \\
+RG39 & Jury : 3 enseignants distincts dont l'encadrant & \code{SoutenanceService.planifier()} \\
+RG40 & Pas de conflit de salle ni d'enseignant, créneau de 45 min & \code{SoutenanceService.verifierConflits()} + paramètre \\
+RG41 & Note PFE = 60 \% jury + 40 \% tuteur ; autre stage = tuteur & \code{NoteFinaleService.calculer()} + paramètres \\
+RG42 & Admis si $\geq$ 10 ; mentions & \code{NoteFinaleService} + paramètres (seuil d'admission et seuils des mentions) \\
+RG43 & Notes verrouillées après PV validé ; modification sur demande motivée & \code{ProcesVerbal.valide} ; déverrouillage motivé par le coordinateur (historisé) \\
+RG44 & Changement d'état important : notification + e-mail & \code{NotificationService.notifier()} (dans l'application) + \code{EmailService} (e-mail, événements importants) \\
+RG45 & Validation/refus historisés (qui, quand, motif) & \code{HistoriqueService.enregistrer()} (offres, candidatures, conventions, PV, comptes entreprises, activation) \\
+RG46 & Valeurs chiffrées dans une table de paramètres & \code{Parametre}, \code{ParametreService} (valeurs par défaut au démarrage) ; \code{PUT /api/parametres/\{cle\}} réservé au coordinateur \\
+RG47 & Taux de placement = conventions SIGNEE / étudiants de la filière, par année & requête JPQL \code{COUNT \ldots{} GROUP BY} dans \code{TableauDeBordService} ; test \code{ReglesMetierTest} \\
+RG48 & Année clôturée : archivée, lecture seule & \code{AnneeUniversitaire.cloturee} ; contrôle dans les services ; \code{verifierOuverte()} dans toutes les méthodes qui modifient ; clôture par le coordinateur général (\code{POST /api/annees/\{id\}/cloturer}) ; sélecteur d'année en lecture seule dans l'interface ; test \\
+\bottomrule
+\caption{Traçabilité des règles de gestion (statut : toutes implémentées)}\label{tab:tracabilite}
+\end{longtable}

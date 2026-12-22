@@ -1,0 +1,38 @@
+\chapter{Guide d'installation et de lancement}\label{annexe:installation}
+
+\aCompleterNouhaila{%
+Compléter ce guide à partir du README : prérequis détaillés, captures éventuelles, déploiement sur Vercel
+(variables d'environnement à définir, sans jamais écrire leurs valeurs), accès à Swagger et import de la
+collection Postman.}
+
+\section*{Prérequis}
+Java 21, Node.js 20 ou plus récent, Git. Maven n'a pas besoin d'être installé : le projet fournit
+\code{mvnw}.
+
+\section*{Lancement local (base H2 en mémoire et données de démonstration)}
+\begin{lstlisting}[language=bash]
+git clone https://github.com/smiling-g/stageensa.git
+cd stageensa/backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local -Dspring-boot.run.arguments=--server.port=8081
+
+# dans un second terminal
+cd stageensa/frontend
+npm install
+npm run dev          # http://localhost:5173
+\end{lstlisting}
+Le profil \code{local} crée la base en mémoire et le jeu de démonstration (39 étudiants, 10 entreprises
+validées, offres, conventions, soutenances). Les comptes de démonstration utilisent le mot de passe défini
+par la propriété \code{stageensa.demo.mot-de-passe} du profil local.
+
+\section*{Lancement des tests}
+\begin{lstlisting}[language=bash]
+cd stageensa/backend
+./mvnw test          # 33 tests
+\end{lstlisting}
+
+\section*{Variables d'environnement (version en ligne)}
+La version en ligne lit sa configuration dans des variables d'environnement, définies dans Vercel et jamais
+écrites dans le dépôt : \code{DB\_URL}, \code{DB\_USER}, \code{DB\_PASSWORD}, \code{JWT\_SECRET},
+\code{COORDINATEUR\_EMAIL}, \code{COORDINATEUR\_MOT\_DE\_PASSE}, \code{CORS\_ORIGINES}, \code{MAIL\_ACTIF},
+\code{MAIL\_HOST}, \code{MAIL\_PORT}, \code{MAIL\_USERNAME}, \code{MAIL\_PASSWORD}, \code{MAIL\_EXPEDITEUR},
+\code{SITE\_URL}.

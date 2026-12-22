@@ -1,0 +1,176 @@
+% =====================================================================
+%  Rapport technique — NIStage ENSAKH (mini-projet JEE, ENSA Khouribga)
+%  Compilation : latexmk -pdf rapport.tex   (MiKTeX, TeX Live ou Overleaf)
+%  Repères avant le rendu (à faire disparaître) :
+%     \aCompleterNouhaila{...}  partie rédigée par Nouhaila
+%     \captureAFaire{...}       capture à ajouter dans images/
+%  grep -rn "aCompleterNouhaila\|captureAFaire" docs/rapport
+% =====================================================================
+\documentclass[11pt,a4paper,oneside]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.3cm,headheight=14pt]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable,skins}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{csquotes}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Identité ----------
+\newcommand{\nomPlateforme}{NIStage ENSAKH}
+\newcommand{\etudiantA}{Ichraq \textsc{Alouani}}      % à vérifier
+\newcommand{\etudiantB}{Nouhaila \textsc{Boutaleb}}   % à vérifier
+\newcommand{\encadrant}{Pr.~Noreddine \textsc{Gherabi}}
+\newcommand{\anneeUniv}{2026--2027}
+
+% ---------- Couleurs ----------
+\definecolor{rouge}{HTML}{8B1A1A}
+\definecolor{rougeclair}{HTML}{F7ECEC}
+\definecolor{orangeN}{HTML}{C25E00}
+\definecolor{gris}{HTML}{5F5F5F}
+\definecolor{codefond}{HTML}{FAF7F7}
+
+\graphicspath{{images/}{../diagrammes/}}
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\parskip}{4pt}
+\captionsetup{font=small,labelfont={bf,color=rouge}}
+
+% ---------- Titres ----------
+\titleformat{\chapter}[display]{\normalfont\bfseries\color{rouge}}{\large\MakeUppercase{\chaptertitlename}~\thechapter}{4pt}{\huge}
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{rouge}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.7em}{}
+
+% ---------- En-têtes ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gris}\nomPlateforme}
+\fancyhead[R]{\small\color{gris}\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Code ----------
+\lstdefinestyle{java}{
+  language=Java, basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{codefond},
+  keywordstyle=\color{rouge}\bfseries, commentstyle=\color{gris}\itshape, stringstyle=\color{orangeN},
+  frame=leftline, rulecolor=\color{rouge}, framerule=2pt, xleftmargin=8pt, breaklines=true,
+  columns=fullflexible, keepspaces=true, showstringspaces=false, tabsize=4,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c c}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {É}{{\'E}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {≥}{{$\geq$}}1
+}
+\lstset{style=java,inputencoding=utf8,extendedchars=true,literate=
+  {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ù}{{\`u}}1 {û}{{\^u}}1 {ô}{{\^o}}1
+  {î}{{\^i}}1 {ï}{{\"i}}1 {ç}{{\c c}}1 {É}{{\'E}}1 {À}{{\`A}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1
+  {’}{{'}}1 {—}{{--}}1 {→}{{$\to$}}1}
+
+% ---------- Repères de travail ----------
+\newtcolorbox{boiteN}{enhanced,breakable,colback=orangeN!7,colframe=orangeN,boxrule=0.8pt,arc=2pt,
+  fonttitle=\bfseries,title={À compléter par Nouhaila}}
+\newcommand{\aCompleterNouhaila}[1]{\begin{boiteN}#1\end{boiteN}}
+\newcommand{\captureAFaire}[1]{%
+  \begin{tcolorbox}[colback=black!4,colframe=black!35,boxrule=0.6pt,arc=2pt,halign=center,valign=center,height=3.2cm]
+  {\color{gris}\bfseries Capture à ajouter}\\[3pt]{\small\color{gris}#1}\end{tcolorbox}}
+
+% \capture{fichier}{légende}{largeur} : affiche l'image si elle existe, sinon un cadre « capture à ajouter ».
+\newcommand{\capture}[3]{%
+  \begin{figure}[H]\centering
+  \IfFileExists{images/#1}{\includegraphics[width=#3\linewidth]{#1}}{\captureAFaire{#1}}
+  \caption{#2}\end{figure}}
+% \diagramme{fichier}{légende} : diagramme lu dans docs/diagrammes, sinon dans images/ (Overleaf)
+\newcommand{\diagramme}[2]{%
+  \begin{figure}[H]\centering
+  \def\imgdiag{\includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{#1}}%
+  \IfFileExists{../diagrammes/#1}{\imgdiag}{\IfFileExists{images/#1}{\imgdiag}{\captureAFaire{Diagramme #1}}}
+  \caption{#2}\end{figure}}
+
+\newcommand{\rg}[1]{\textbf{\color{rouge}RG#1}}
+\newcommand{\F}[1]{\textbf{F#1}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+% =====================================================================
+\setlength{\emergencystretch}{3em}
+\begin{document}
+
+% ---------------------- Page de garde ----------------------
+\begin{titlepage}
+\newgeometry{margin=1.8cm}
+\centering
+\begin{minipage}[c]{0.24\linewidth}\centering
+  \IfFileExists{images/logo-ensa.png}{\includegraphics[height=2.6cm]{logo-ensa.png}}%
+  {\fbox{\parbox[c][2.4cm][c]{3.6cm}{\centering\small\color{gris}Logo ENSA\\(images/logo-ensa.png)}}}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\linewidth}\centering\small
+  Université Sultan Moulay Slimane\\
+  \textbf{École Nationale des Sciences Appliquées de Khouribga}\\[2pt]
+  Département Mathématiques \& Informatique\\
+  Filière IID --- 4\textsuperscript{e} année
+\end{minipage}\hfill
+\begin{minipage}[c]{0.22\linewidth}\centering
+  \IfFileExists{images/logo-site.png}{\includegraphics[height=2.4cm]{logo-site.png}}{}
+\end{minipage}
+
+\vspace{1.6cm}
+{\color{rouge}\rule{\linewidth}{1.2pt}}\\[0.5cm]
+{\large\scshape Rapport technique --- Mini-projet du module JEE}\\[0.6cm]
+{\color{rouge}\fontsize{38}{44}\selectfont\bfseries \nomPlateforme}\\[0.4cm]
+{\Large Plateforme web de gestion des stages\\[2pt] et des projets de fin d'études (PFE)}\\[0.5cm]
+{\color{rouge}\rule{\linewidth}{1.2pt}}
+
+\vspace{1.2cm}
+\IfFileExists{images/19-accueil.png}{\includegraphics[width=0.72\linewidth]{19-accueil.png}}{}
+
+\vfill
+\begin{minipage}[t]{0.47\linewidth}
+  \textbf{\color{rouge}Réalisé par :}\\[3pt]
+  \etudiantA\\ \etudiantB
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\raggedleft
+  \textbf{\color{rouge}Encadré par :}\\[3pt]
+  \encadrant
+\end{minipage}
+
+\vspace{1cm}
+{\small Année universitaire \anneeUniv}
+\restoregeometry
+\end{titlepage}
+
+\pagenumbering{roman}
+\input{chapitres/00-remerciements}
+\input{chapitres/00-resume}
+\tableofcontents
+\listoffigures
+\listoftables
+\cleardoublepage
+\pagenumbering{arabic}
+
+\input{chapitres/01-introduction}
+\input{chapitres/02-analyse}
+\input{chapitres/03-conception}
+\input{chapitres/04-architecture}
+\input{chapitres/05-realisation}
+\input{chapitres/06-tests}
+\input{chapitres/07-valeurs-ajoutees}
+\input{chapitres/08-conclusion}
+
+\appendix
+\input{chapitres/annexe-a-installation}
+\input{chapitres/annexe-b-api}
+
+\end{document}

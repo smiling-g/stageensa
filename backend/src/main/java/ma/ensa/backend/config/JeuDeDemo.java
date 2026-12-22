@@ -532,7 +532,7 @@ public class JeuDeDemo implements CommandLineRunner {
         notification(coord, "ENTREPRISE_A_VALIDER", "Nouvelle entreprise à valider : Nova Startup (Marrakech).", 3, false);
         Object[][] journal = {
                 {"Samir Berrada", "COORDINATEUR", "Validation", "Offre n° 12 « Stage d'été Data Engineering »", 9},
-                {"Gherabi Coordinateur", "COORDINATEUR", "Validation", "Compte entreprise Atlas Digital", 20},
+                {"Coordinateur ENSAKH", "COORDINATEUR", "Validation", "Compte entreprise Atlas Digital", 20},
                 {"Système", null, "Tâches planifiées", "Clôture des offres échues (RG13), rappels de rapports (RG33)", 1},
                 {"Karima Benjelloun", "ENTREPRISE", "Soumission d'offre", "« PFE Assistant conversationnel pour le service client »", 2}};
         for (Object[] j : journal) {

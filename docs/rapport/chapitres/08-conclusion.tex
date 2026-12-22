@@ -1,0 +1,29 @@
+\chapter*{Conclusion et perspectives}
+\addcontentsline{toc}{chapter}{Conclusion et perspectives}
+
+\section*{Bilan}
+Nous avons réalisé \nomPlateforme, une plateforme web complète de gestion des stages et des PFE de l'ENSA de
+Khouribga. Elle couvre l'ensemble du cycle décrit par le sujet : publication et validation des offres,
+candidatures, convention générée en PDF, encadrement et suivi, soutenance, note finale et tableaux de bord.
+Les 48 règles de gestion sont implémentées dans la couche service, leurs valeurs chiffrées sont
+paramétrables, et les plus importantes sont vérifiées par des tests automatisés. L'application est
+déployée en ligne et utilisable par les quatre profils.
+
+\section*{Ce que le projet nous a apporté}
+Ce projet nous a permis de mettre en pratique la conception orientée objet avec UML, le développement d'une
+API REST sécurisée avec Spring Boot, la persistance avec JPA et Hibernate, la construction d'une interface
+React, les tests, et le travail en équipe avec Git et GitHub (branches, pull requests, revue). Il nous a
+aussi confrontées à des contraintes réelles : sécurité d'un dépôt public, hébergement, envoi d'e-mails,
+qualité des données.
+
+\aCompleterNouhaila{Ajouter un paragraphe personnel : ce que tu as appris, les difficultés rencontrées et
+comment tu les as résolues.}
+
+\section*{Perspectives}
+\begin{itemize}
+  \item Signature électronique de la convention, au lieu du dépôt d'une version signée.
+  \item Export Excel natif (\code{.xlsx}) en plus du CSV.
+  \item Application mobile pour les notifications et le dépôt des rapports.
+  \item Limitation du nombre de demandes de réinitialisation de mot de passe.
+  \item Statistiques sur plusieurs années pour suivre l'évolution du placement.
+\end{itemize}

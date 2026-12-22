@@ -1,0 +1,83 @@
+\chapter{Tests et validation}\label{chap:tests}
+
+\section{Stratégie de test}
+Nous avons combiné trois niveaux de vérification :
+\begin{itemize}
+  \item des \textbf{tests unitaires} (JUnit~5 et Mockito) sur les calculs isolés, comme la note finale ;
+  \item des \textbf{tests d'intégration} (\code{@SpringBootTest}, base H2 en mémoire) qui appellent les
+        services comme le ferait l'API et vérifient les règles de gestion de bout en bout ;
+  \item des \textbf{tests manuels} de l'API (Postman, Swagger) et de l'interface, profil par profil, avec le
+        jeu de données de démonstration.
+\end{itemize}
+Chaque test d'intégration s'exécute dans une transaction annulée à la fin : les tests ne dépendent pas les
+uns des autres et ne modifient jamais la base partagée.
+
+\section{Tests automatisés}
+La suite compte \textbf{33 tests}, tous au vert (figure~\ref{fig:junit}).
+
+\begin{longtable}{@{}p{4.6cm} p{10.4cm}@{}}
+\toprule
+\textbf{Classe de test} & \textbf{Ce qui est vérifié} \\
+\midrule
+\endhead
+\code{ReglesMetierTest} & \rg{1} (mot de passe haché, identifiants incorrects refusés), \rg{6} (un coordinateur de
+filière ne voit que sa filière, un étudiant n'accède pas aux écrans du coordinateur), \rg{15}, \rg{16},
+\rg{17}, \rg{47} (taux de placement), \rg{48} (année clôturée en lecture seule), \F{7.5} (journal),
+\F{7.4} (exports limités à la filière), droits réservés au coordinateur général (validation des
+entreprises, création et protection des coordinateurs). \\
+\code{NoteFinaleServiceTest} & \rg{41} (pondération 60/40 pour un PFE, note du tuteur seule pour un autre
+stage, pas de note sans les trois notes du jury) et \rg{42} (admission et seuils de mention, bornes
+incluses). Tests unitaires avec Mockito. \\
+\code{MotDePasseEtFiltreTest} & Lien de réinitialisation à usage unique, annulation de l'ancien lien,
+adresse inconnue sans erreur ni e-mail, jeton inventé refusé ; filtre par entreprise du catalogue
+(\F{2.4}) ; e-mails seulement pour les événements importants ; protection des cellules CSV. \\
+\code{FonctionnalitesBonusTest} & Taux de compatibilité, favoris sans doublon, favori refusé pour une offre
+non publiée (\rg{11}), statistiques publiques réelles. \\
+\code{CoordinateurInitialTest} & Création du premier coordinateur à partir des variables d'environnement,
+avec un mot de passe haché. \\
+\code{BackendApplicationTests} & Démarrage complet de l'application. \\
+\bottomrule
+\caption{Tests automatisés et règles couvertes}
+\end{longtable}
+
+\begin{figure}[H]\centering
+\IfFileExists{images/61-tests-junit-eclipse.png}{\includegraphics[width=0.85\linewidth]{61-tests-junit-eclipse.png}}{\captureAFaire{61-tests-junit-eclipse.png}}
+\caption{Exécution des 33 tests JUnit dans Eclipse}\label{fig:junit}
+\end{figure}
+
+Exemple de test d'intégration (\rg{17}) : une étudiante qui a déjà cinq candidatures actives ne peut pas
+postuler une sixième fois ; le test vérifie que l'erreur cite bien la règle.
+\begin{lstlisting}
+@Test
+void rg17_auPlusCinqCandidaturesActives() {
+    connecter("sara.alaoui@usms.ac.ma"); // 2 candidatures actives au départ
+    postuler("Stage d'été Data Engineering");
+    postuler("Stage d'été Développement mobile");
+    postuler("Stage d'été Analyse financière automatisée");
+    refusAvecRegle("RG17", () -> postuler("Stage d'initiation découverte du site minier"));
+}
+\end{lstlisting}
+
+\section{Tests de l'API}
+
+\aCompleterNouhaila{%
+\textbf{Swagger} : ajouter springdoc-openapi au back-end, insérer une capture de la page
+\code{/swagger-ui.html} et expliquer en quelques lignes comment les endpoints sont regroupés et comment on
+s'authentifie avec le jeton JWT (bouton « Authorize »).
+
+\textbf{Postman} : exporter une collection dans \code{docs/postman} (connexion, catalogue, candidature,
+validation d'une convention, un appel refusé par une règle), insérer une capture d'un appel réussi et d'un
+appel refusé (code 409 avec le message de la règle), puis décrire la collection en quelques lignes.}
+
+\section{Tests manuels de l'interface}
+Avant chaque fusion sur la branche principale, nous avons parcouru les pages des quatre profils avec le jeu
+de démonstration : aucun écran ne doit afficher d'erreur, de valeur vide ou incohérente, et chaque règle
+refusée doit afficher un message clair. Les scénarios complets (de l'offre à la note finale) ont été
+rejoués sur la version locale puis sur la version en ligne, y compris l'envoi réel des e-mails.
+
+\section{Intégration continue et suivi du code}
+Le code est versionné sur GitHub. Chaque fonctionnalité est développée sur une branche, puis fusionnée par
+une \emph{pull request} après compilation et passage des tests ; la fusion déclenche le redéploiement
+automatique sur Vercel.
+
+\capture{17-github-pull-requests.png}{Pull requests fusionnées sur GitHub}{0.85}

@@ -1,0 +1,202 @@
+\chapter{Réalisation}\label{chap:realisation}
+
+Ce chapitre présente l'application écran par écran, profil par profil, puis les extraits de code les plus
+significatifs, en particulier ceux qui implémentent les règles de gestion. Les captures ont été réalisées
+avec le jeu de données de démonstration.
+
+% =====================================================================
+\section{Pages publiques}
+
+\capture{19-accueil.png}{Page d'accueil de la plateforme}{0.92}
+La page d'accueil présente la plateforme, ses quatre profils et le parcours d'un stage ; les chiffres
+affichés en bas de page sont lus en direct dans la base. L'inscription d'un étudiant est vérifiée contre la
+liste officielle de l'école (\F{1.1}, \rg{4}) ; celle d'une entreprise attend la validation du coordinateur
+général (\F{1.2}, \rg{3}).
+
+\capture{23-connexion.png}{Connexion par profil (F1.4)}{0.8}
+
+% =====================================================================
+\section{Espace étudiant}
+
+\capture{26-catalogue-offres.png}{Catalogue des offres : recherche, filtres et pagination (F2.4)}{0.92}
+Le catalogue (\F{2.4}) n'affiche que les offres publiées dont la date limite n'est pas dépassée
+(\rg{11}). Il propose une recherche par mot-clé, des filtres (type, ville, entreprise, compétence), une
+pagination côté serveur, la date de clôture et un taux de compatibilité avec les compétences de l'étudiant.
+
+\capture{28-mes-candidatures.png}{Suivi des candidatures et confirmation dans le délai (F3.2, F3.6, RG22)}{0.92}
+L'étudiant suit chacune de ses candidatures (\F{3.2}). Une candidature acceptée affiche un compte à rebours
+jusqu'à la fin du délai de confirmation (\rg{22}) ; la confirmation annule les autres acceptations et crée
+la convention (\F{3.6}, \rg{24}).
+
+\capture{29-regle-refusee.png}{Une règle de gestion refuse l'action et l'explique (ici RG16 : offre d'une autre filière)}{0.85}
+Toute action contraire à une règle de gestion est refusée par le serveur ; l'interface affiche le message en
+indiquant la règle concernée.
+
+% =====================================================================
+\section{Espace entreprise}
+
+\capture{36-candidatures-recues.png}{Candidatures reçues : examen, entretien, acceptation ou refus motivé (F3.3)}{0.92}
+L'entreprise traite les candidatures reçues (\F{3.3}) : mise en examen, entretien (\rg{21}), acceptation
+dans la limite des places (\rg{20}) ou refus avec un motif visible de l'étudiant (\rg{19}).
+
+\capture{38-convention-entreprise.png}{Complément de la convention par l'entreprise (F4.2, RG25)}{0.85}
+
+% =====================================================================
+\section{Espace enseignant}
+
+\capture{40-enseignant-rapports.png}{Rapports d'un étudiant encadré et commentaires horodatés (F5.3, RG35)}{0.92}
+L'enseignant ne voit que les étudiants qu'il encadre (\rg{6}). Il consulte leurs rapports d'avancement et
+les commente ; un commentaire est horodaté et ne peut pas être supprimé (\rg{35}). Il saisit aussi sa note
+de jury pour les soutenances auxquelles il participe (\F{6.5}).
+
+% =====================================================================
+\section{Espace coordinateur}
+
+\capture{42-tableau-coordinateur.png}{Tableau de bord du coordinateur (F7.3)}{0.95}
+Le tableau de bord (\F{7.3}) regroupe les validations en attente, le taux de placement par filière
+(\rg{47}), les candidatures par mois, la répartition des offres et la charge des encadrants. Les chiffres
+sont calculés par des requêtes d'agrégation (section~\ref{sec:code-agregation}) pour l'année choisie.
+
+\capture{43-export-csv-excel.png}{Export CSV des conventions, ouvert dans Excel (F7.4)}{0.95}
+
+\capture{46-validation-convention.png}{Validation d'une convention par le coordinateur (F4.3)}{0.92}
+
+\begin{figure}[H]\centering
+\IfFileExists{images/13-convention-exemple.pdf}{\fbox{\includegraphics[page=1,width=0.62\linewidth]{13-convention-exemple.pdf}}}{\captureAFaire{13-convention-exemple.pdf}}
+\caption{Convention générée en PDF à la validation, avec son numéro unique (F4.4, RG30)}
+\end{figure}
+
+\capture{48-conflit-soutenance.png}{Planification d'une soutenance : conflit de salle détecté (F6.3, RG40)}{0.85}
+
+\capture{49-pv-valide.png}{Procès-verbal validé : notes verrouillées et note finale calculée (F6.5, RG41--RG43)}{0.92}
+
+\begin{figure}[H]\centering
+\IfFileExists{images/14-pv-soutenance-exemple.pdf}{\fbox{\includegraphics[page=1,width=0.62\linewidth]{14-pv-soutenance-exemple.pdf}}}{\captureAFaire{14-pv-soutenance-exemple.pdf}}
+\caption{Procès-verbal de soutenance généré en PDF}
+\end{figure}
+
+Le coordinateur gère aussi les comptes (création des coordinateurs réservée au coordinateur général,
+activation, désactivation), la liste officielle de l'école, les paramètres des règles (\rg{46}), les années
+universitaires (une année clôturée reste consultable, \rg{48}) et le journal des actions (\F{7.5}).
+
+% =====================================================================
+\section{Notifications et e-mails}
+Chaque changement d'état important crée une notification dans l'application (\rg{44}) ; les événements
+importants sont aussi envoyés par e-mail, une fois la transaction validée.
+
+\captureAFaire{56-email-notification.png --- un e-mail de notification reçu (ex. « Compte entreprise à valider »)}
+
+\begin{figure}[H]\centering
+\IfFileExists{images/57a-email-mot-de-passe-oublie.png}{\includegraphics[width=0.8\linewidth]{57a-email-mot-de-passe-oublie.png}}{\captureAFaire{57a}}
+\caption{E-mail envoyé par la plateforme (réinitialisation du mot de passe)}
+\end{figure}
+
+\captureAFaire{58-resend-emails.png --- liste des e-mails envoyés, dans le tableau de bord du service d'envoi}
+
+% =====================================================================
+\section{Extraits de code significatifs}
+
+\subsection{Règles d'une candidature (RG11, RG15, RG16, RG17)}
+Toutes les règles sont contrôlées dans la couche service, avant toute écriture. La valeur maximale de
+\rg{17} est lue dans la table des paramètres (\rg{46}).
+\begin{lstlisting}
+// CandidatureService.postuler()
+offre.getAnneeUniversitaire().verifierOuverte();             // RG48
+if (!offre.estVisible())                                       // RG11
+    throw new BusinessException("Cette offre n'est pas ouverte aux candidatures (RG11)");
+if (candidatureRepository.existsByEtudiantIdAndOffreId(etudiant.getId(), offreId))   // RG15
+    throw new BusinessException("Vous avez déjà postulé à cette offre (RG15)");
+boolean saFiliere = offre.getFilieres().stream()
+        .anyMatch(f -> f.getId().equals(etudiant.getFiliere().getId()));
+if (!saFiliere)                                                // RG16
+    throw new BusinessException("Cette offre n'est pas destinée à votre filière (RG16)");
+if (offre.getType() == TypeOffre.PFE && !etudiant.estEnDerniereAnnee())
+    throw new BusinessException("Les offres de PFE sont réservées aux étudiants de dernière année (RG16)");
+int max = parametreService.entier(ParametreService.CANDIDATURES_MAX_ACTIVES);        // RG17, RG46
+if (candidatureRepository.countByEtudiantIdAndStatutIn(etudiant.getId(), ACTIVES) >= max)
+    throw new BusinessException("Vous avez déjà " + max
+            + " candidatures actives : retirez-en une avant de postuler (RG17)");
+\end{lstlisting}
+
+\subsection{Confirmation d'une candidature (RG22, RG23, RG24, RG13)}
+\begin{lstlisting}
+// CandidatureService.confirmer()
+int delai = parametreService.entier(ParametreService.DELAI_CONFIRMATION_JOURS);
+if (c.getDateAcceptation().plusDays(delai).isBefore(LocalDateTime.now()))
+    throw new BusinessException("Le délai de confirmation de " + delai + " jours est dépassé (RG22)");
+if (candidatureRepository.existeConfirmee(etudiantId, offre.getType(), anneeId))      // RG23
+    throw new BusinessException("Vous avez déjà confirmé un " + offre.getType() + " pour l'année "
+            + offre.getAnneeUniversitaire().getLibelle() + " (RG23)");
+c.setDateConfirmation(LocalDateTime.now());
+// RG22 : la confirmation annule les autres acceptations et libère les places
+candidatureRepository.findByEtudiantIdAndStatutAndDateConfirmationIsNull(etudiantId, ACCEPTEE)
+        .stream().filter(autre -> !autre.getId().equals(c.getId()))
+        .forEach(autre -> autre.setStatut(StatutCandidature.ANNULEE));
+conventionService.creerDepuis(c);                              // RG24, F4.1
+// RG13 : clôture quand le nombre de confirmations atteint le nombre de places
+if (candidatureRepository.countByOffreIdAndDateConfirmationIsNotNull(offre.getId()) >= offre.getNombrePlaces()
+        && offre.getStatut() == StatutOffre.PUBLIEE) {
+    offre.setStatut(StatutOffre.CLOTUREE);
+}
+\end{lstlisting}
+
+\subsection{Détection des conflits de soutenance (RG40)}
+\begin{lstlisting}
+// SoutenanceService.verifierConflits()
+LocalDateTime fin = debut.plusMinutes(duree);                  // créneau paramétré (45 min)
+for (Soutenance autre : soutenanceRepository.findByDateHeureBetween(debut.minusDays(1), fin)) {
+    if (autre.getId().equals(idCourant)) continue;
+    boolean chevauche = autre.getDateHeure().isBefore(fin) && debut.isBefore(autre.getDateFin());
+    if (!chevauche) continue;
+    if (autre.getSalle().getId().equals(salle.getId()))
+        throw new BusinessException("La salle " + salle.getNom() + " est déjà occupée sur ce créneau (RG40)");
+    for (MembreJury m : autre.getJury().getMembres())
+        for (Enseignant e : jury)
+            if (m.getEnseignant().getId().equals(e.getId()))
+                throw new BusinessException(e.getNomComplet() + " est déjà dans un jury sur ce créneau (RG40)");
+}
+\end{lstlisting}
+
+\subsection{Note finale et mention (RG41, RG42)}
+\begin{lstlisting}
+// NoteFinaleService.calculer()
+if (evaluation == null) return;                                // pas encore d'évaluation du tuteur
+double tuteur = evaluation.calculerMoyenne();
+double finale;
+if (c.getCandidature().getOffre().getType() == TypeOffre.PFE) {
+    Double jury = moyenneJury(soutenance);
+    if (jury == null) return;                                  // les 3 notes ne sont pas encore saisies
+    int pJury = parametreService.entier(ParametreService.PONDERATION_JURY);       // 60
+    int pTuteur = parametreService.entier(ParametreService.PONDERATION_TUTEUR);   // 40
+    finale = (pJury * jury + pTuteur * tuteur) / (pJury + pTuteur);
+} else {
+    finale = tuteur;                                           // autre stage : évaluation du tuteur
+}
+finale = arrondir(finale);
+c.setNoteFinale(finale);
+boolean admis = finale >= parametreService.entier(ParametreService.NOTE_ADMISSION);   // RG42
+c.setAdmis(admis);
+c.setMention(admis ? mention(finale) : null);
+\end{lstlisting}
+
+\subsection{Requête d'agrégation du taux de placement (RG47)}\label{sec:code-agregation}
+Le tableau de bord du coordinateur est calculé par des requêtes JPQL \code{COUNT \ldots{} GROUP BY}. Le
+paramètre \code{:f} vaut $-1$ pour le coordinateur général (toutes les filières) ou l'identifiant de la
+filière du coordinateur (\rg{6}).
+\begin{lstlisting}
+// TableauDeBordService.coordinateur() : étudiants avec une convention SIGNEE, par filière et par année
+select fi.code, count(distinct e.id) from Convention c join c.candidature ca join ca.etudiant e join e.filiere fi
+where c.statut = ma.ensa.backend.convention.StatutConvention.SIGNEE and c.anneeUniversitaire.id = :a
+and (:f = -1 or fi.id = :f) group by fi.code
+\end{lstlisting}
+
+\subsection{Tâches planifiées}
+Le système (acteur technique) exécute chaque nuit les traitements automatiques : clôture des offres échues
+(\rg{13}), expiration des acceptations non confirmées (\rg{22}), alerte des conventions non signées
+(\rg{28}) et rappel des rapports en retard (\rg{33}). Le coordinateur peut aussi les déclencher.
+\begin{lstlisting}
+@Scheduled(cron = "0 0 2 * * *")          // chaque nuit à 2 h
+public void nuit() {
+    LOG.info("Tâches automatiques : {}", executer());
+}
+\end{lstlisting}
