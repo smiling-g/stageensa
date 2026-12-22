@@ -20,6 +20,7 @@ import ma.ensa.backend.commun.AccesRefuseException;
 import ma.ensa.backend.commun.BusinessException;
 import ma.ensa.backend.commun.NonAuthentifieException;
 import ma.ensa.backend.compte.AuthService;
+import ma.ensa.backend.compte.CompteService;
 import ma.ensa.backend.compte.dto.CompteDtos.ConnexionRequest;
 import ma.ensa.backend.offre.Offre;
 import ma.ensa.backend.securite.JwtService;
@@ -41,6 +42,7 @@ class ReglesMetierTest {
     @Autowired private TableauDeBordService tableauDeBord;
     @Autowired private JournalController journal;
     @Autowired private AuthService authService;
+    @Autowired private CompteService compteService;
     @Autowired private UtilisateurRepository utilisateurRepository;
     @Autowired private JwtService jwtService;
     @Autowired private EntityManager em;
@@ -150,5 +152,25 @@ class ReglesMetierTest {
         Utilisateur u = utilisateurRepository.findByEmailIgnoreCase("sara.alaoui@usms.ac.ma").orElseThrow();
         assertTrue(u.getMotDePasse().startsWith("$2"), "BCrypt");
         assertThrows(NonAuthentifieException.class, () -> authService.connexion(new ConnexionRequest("sara.alaoui@usms.ac.ma", "mauvais", null)));
+    }
+
+    @Test
+    void coordinateurDeFiliereNeGerePasLesCoordinateurs() {
+        Long general = utilisateurRepository.findByEmailIgnoreCase("coordinateur@ensa.ma").orElseThrow().getId();
+        connecter("coord.gi@ensa.ma");
+        assertThrows(AccesRefuseException.class, () -> compteService.supprimer(general));
+        assertThrows(AccesRefuseException.class, () -> compteService.changerActivation(general, false));
+    }
+
+    @Test
+    void coordinateurGeneralPrincipalJamaisSupprimeNiDesactive() {
+        Long principal = utilisateurRepository.findByEmailIgnoreCase("coordinateur@ensa.ma").orElseThrow().getId();
+        // Un second coordinateur général tente de retirer le premier
+        var second = new ma.ensa.backend.utilisateur.Coordinateur("coord.second@ensa.ma", "Second", "Coordinateur");
+        second.setMotDePasse("x");
+        utilisateurRepository.save(second);
+        connecter("coord.second@ensa.ma");
+        refusAvecRegle("principal", () -> compteService.supprimer(principal));
+        refusAvecRegle("principal", () -> compteService.changerActivation(principal, false));
     }
 }

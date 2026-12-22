@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import Home from "./pages/home/Home";
 import Login from "./pages/login/Login";
+import { MotDePasseOublie, ReinitialiserMotDePasse } from "./pages/login/MotDePasse";
 import Register from "./pages/register/Register";
 import EspaceLayout from "./pages/espace/EspaceLayout";
 import Notifications from "./pages/espace/Notifications";
@@ -52,6 +53,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+        <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
         <Route path="/register" element={<Register />} />
         <Route path="/register/:role" element={<Register />} />
 

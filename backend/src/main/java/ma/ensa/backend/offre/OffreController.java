@@ -45,6 +45,12 @@ public class OffreController {
         return offreService.catalogue(type, ville, entrepriseId, competenceId, filiereId, q, page, taille);
     }
 
+    // F2.4 : liste du filtre par entreprise
+    @GetMapping("/entreprises")
+    public List<OffreResponse.EntrepriseResume> entreprises() {
+        return offreService.entreprisesDuCatalogue();
+    }
+
     @GetMapping("/{id}")
     public OffreResponse detail(@PathVariable Long id) {
         return offreService.detail(id);

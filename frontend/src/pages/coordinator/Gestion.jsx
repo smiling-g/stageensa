@@ -15,6 +15,7 @@ export function Utilisateurs() {
   const [creation, setCreation] = useState(null);
   const etat = useApi(`/api/comptes?role=${role}`);
   const { action, element } = useToast();
+  const principal = role === "COORDINATEUR" ? Math.min(...(etat.data || []).filter((u) => !u.filiere).map((u) => u.id)) : null;
   const lignes = (etat.data || []).filter((u) => [u.nomComplet, u.email, u.filiere, u.numeroEtudiant].join(" ").toLowerCase().includes(q.toLowerCase()));
   const faire = async (fn, msg) => (await action(fn, msg)) && etat.recharger();
   return (
@@ -39,7 +40,9 @@ export function Utilisateurs() {
                 {
                   label: "Actions",
                   cell: (u) =>
-                    u.id === moi?.id ? <small>vous</small> : (
+                    u.id === moi?.id ? <small>vous</small>
+                      // Comptes coordinateurs : gérés par le coordinateur général seulement ; le principal est protégé
+                      : role === "COORDINATEUR" && (moi?.filiere || (!u.filiere && u.id === principal)) ? <small>{moi?.filiere ? "géré par le coordinateur général" : "coordinateur principal (protégé)"}</small> : (
                       <div className="es-inline">
                         {u.actif ? <Bouton onClick={() => faire(() => api.post(`/api/comptes/${u.id}/desactiver`), "Compte désactivé (RG5).")}>Désactiver</Bouton>
                           : <Bouton onClick={() => faire(() => api.post(`/api/comptes/${u.id}/activer`), "Compte réactivé.")}>Activer</Bouton>}
@@ -94,6 +97,7 @@ export function ListeEcole() {
     const r = await action(() => api.envoyer("/api/comptes/liste-ecole", { fichier }), "Import terminé.");
     if (r) (setRapport(r), etat.recharger());
   };
+  const principal = role === "COORDINATEUR" ? Math.min(...(etat.data || []).filter((u) => !u.filiere).map((u) => u.id)) : null;
   const lignes = (etat.data || []).filter((r) => [r.nom, r.prenom, r.email, r.numeroEtudiant, r.filiere].join(" ").toLowerCase().includes(q.toLowerCase()));
   return (
     <>

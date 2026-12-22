@@ -5,7 +5,7 @@ import Logo from "../home/Logo";
 import { CI } from "../coordinator/coordIcons";
 import { api, getSession } from "../../services/api";
 import { logout } from "../../services/auth";
-import { fmtDateHeure, ondeAuClic } from "./ui";
+import { Bouton, Fenetre, fmtDateHeure, ondeAuClic } from "./ui";
 import "../coordinator/Coordinator.css";
 import "./Espace.css";
 
@@ -144,6 +144,8 @@ export default function EspaceLayout({ role }) {
         : role === "entreprise" ? (moi?.statutCompte === "VALIDE" ? "Compte validé" : "Compte en attente de validation")
           : "Enseignant";
 
+  // Déconnexion après confirmation
+  const [confirmerSortie, setConfirmerSortie] = useState(false);
   const deconnexion = () => {
     logout();
     navigate(`/login?role=${role}`);
@@ -180,7 +182,7 @@ export default function EspaceLayout({ role }) {
             <strong>{nom}</strong>
             <small>{sousNom}</small>
           </div>
-          <button className="co-logout" onClick={deconnexion} aria-label="Se déconnecter" title="Se déconnecter">
+          <button className="co-logout" onClick={() => setConfirmerSortie(true)} aria-label="Se déconnecter" title="Se déconnecter">
             {CI.logout}
           </button>
         </div>
@@ -254,6 +256,12 @@ export default function EspaceLayout({ role }) {
           <Outlet context={{ moi, setMoi, rafraichir, annee, anneeId, lectureSeule: !!annee?.cloturee, role }} />
           </div>
         </main>
+        {confirmerSortie && (
+          <Fenetre titre="Se déconnecter ?" onFermer={() => setConfirmerSortie(false)}
+            pied={<><Bouton onClick={() => setConfirmerSortie(false)}>Rester connecté</Bouton><Bouton variante="primary" icone="logout" onClick={deconnexion}>Se déconnecter</Bouton></>}>
+            <p>Vous allez quitter votre espace {TITRES[role]?.replace("Espace ", "").toLowerCase()}. Pour y revenir, il faudra vous reconnecter.</p>
+          </Fenetre>
+        )}
       </div>
     </div>
   );
