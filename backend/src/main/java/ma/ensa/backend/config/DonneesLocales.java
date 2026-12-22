@@ -84,7 +84,7 @@ public class DonneesLocales implements CommandLineRunner {
                 new AnneeUniversitaire("2026-2027", LocalDate.of(2026, 9, 1), LocalDate.of(2027, 7, 31)));
         Filiere iid = filiereRepository.findByCode("IID").orElseThrow();
         // id 1
-        utilisateurRepository.save(new Coordinateur("coordinateur@ensa.ma", "Gherabi", "Coordinateur"));
+        utilisateurRepository.save(new Coordinateur("coordinateur@ensa.ma", "ENSAKH", "Coordinateur"));
         // id 2
         Entreprise ocp = new Entreprise("rh@ocp-demo.ma", "OCP Demo", "Mines & Phosphates", "Khouribga", "M. Responsable");
         ocp.setStatutCompte(StatutCompteEntreprise.VALIDE);

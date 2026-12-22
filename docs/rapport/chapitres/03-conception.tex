@@ -1,0 +1,158 @@
+\chapter{Conception}\label{chap:conception}
+
+Le sujet ne fournit aucun diagramme : la conception est entièrement à notre charge. Nous l'avons faite
+\emph{avant} le développement, en partant des concepts à modéliser et des 48 règles de gestion. Tous les
+diagrammes sont écrits en \textbf{PlantUML} : leur source texte est versionnée avec le code
+(\code{docs/diagrammes}), ce qui permet de les tenir à jour en même temps que l'application.
+
+% =====================================================================
+\section{D1 --- Diagramme de cas d'utilisation}
+
+\aCompleterNouhaila{%
+Insérer le diagramme D1 (\code{\textbackslash diagramme\{d1-cas-utilisation.png\}\{...\}}) avec les
+\textbf{cinq acteurs} : Étudiant, Entreprise, Enseignant, Coordinateur et Système (acteur technique :
+clôture des offres, expiration des acceptations, rappels et alertes RG28/RG33, notifications).
+Puis le commenter en quelques paragraphes : les cas principaux de chaque acteur, les relations
+\emph{include}/\emph{extend} utilisées (ex. « Postuler » inclut « S'authentifier »), et la particularité du
+coordinateur général (validation des comptes entreprises, création des coordinateurs).}
+
+% =====================================================================
+\section{D2 --- Diagramme de classes}
+
+\diagramme{d2-classes.png}{Diagramme de classes (D2)}
+
+\aCompleterNouhaila{%
+Mettre à jour \code{docs/diagrammes/d2-classes.puml} puis régénérer \code{d2-classes.png} : ajouter
+\code{JournalAction}, \code{OffreFavorite}, \code{JetonReinitialisation}, \code{Fichier},
+\code{EtudiantReference} et l'attribut \code{departement} de \code{Filiere}. Vérifier ensuite que le
+commentaire ci-dessous reste exact.}
+
+Le diagramme regroupe les classes issues des « concepts à modéliser » du sujet, en huit thèmes :
+\begin{itemize}
+  \item \textbf{Utilisateurs} : la classe abstraite \code{Utilisateur} (e-mail unique, mot de passe haché,
+        rôle, actif) est spécialisée en \code{Etudiant}, \code{Entreprise}, \code{Enseignant} et
+        \code{Coordinateur}. Le \code{TuteurEntreprise} n'est pas un utilisateur : il appartient à une entreprise.
+  \item \textbf{Organisation académique} : \code{Filiere} (avec son département), \code{AnneeUniversitaire}
+        (qui peut être clôturée), \code{Salle}.
+  \item \textbf{Offres} : \code{Offre}, son \code{TypeOffre}, ses \code{Competence}s demandées et ses
+        filières concernées (associations plusieurs-à-plusieurs).
+  \item \textbf{Candidatures} : \code{Candidature} (une par étudiant et par offre), ses \code{PieceJointe}s
+        (CV, lettre) et son \code{Entretien}.
+  \item \textbf{Convention} : \code{Convention} (une par candidature confirmée, \rg{24}), son tuteur, sa
+        période, son sujet, ses missions, sa gratification et ses \code{Avenant}s (\rg{29}).
+  \item \textbf{Suivi} : \code{Affectation} de l'encadrant, \code{RapportAvancement}, \code{Commentaire},
+        \code{EvaluationTuteur} et ses \code{NoteCritere} sur des \code{CritereEvaluation}.
+  \item \textbf{Soutenance} : \code{RapportFinal}, \code{Soutenance}, \code{Jury}, \code{MembreJury}
+        (avec son \code{RoleJury} et sa note) et \code{ProcesVerbal}.
+  \item \textbf{Transversal} : \code{Notification}, \code{Parametre} et \code{HistoriqueValidation}.
+\end{itemize}
+
+Les classes portent leurs \textbf{méthodes métier} (par exemple \code{postuler()}, \code{accepter()},
+\code{confirmer()}, \code{valider()}, \code{planifier()}) : dans le code, elles sont implémentées dans la
+couche service, qui contrôle les règles de gestion avant chaque changement d'état.
+
+% =====================================================================
+\section{D3 --- Diagrammes de séquence}
+
+\aCompleterNouhaila{%
+Insérer et commenter les trois diagrammes de séquence demandés, fidèles au code :
+\begin{itemize}
+  \item \textbf{S1} : candidature, acceptation, confirmation et création de la convention
+        (\code{CandidatureService.postuler/accepter/confirmer}, \code{ConventionService.creerDepuis}) ;
+  \item \textbf{S2} : validation d'une convention et génération du PDF
+        (\code{ConventionService.valider}, \code{ConventionPdfService}) ;
+  \item \textbf{S3} : planification d'une soutenance avec contrôle des conflits de salle et de jury
+        (\code{SoutenanceService.planifier}, \code{verifierConflits}).
+\end{itemize}
+Pour chacun : un paragraphe qui explique les messages importants et les règles vérifiées (RG15--RG17,
+RG22--RG24 pour S1 ; RG27, RG30 pour S2 ; RG37--RG40 pour S3).}
+
+% =====================================================================
+\section{D4 --- Diagramme d'activité}
+
+\aCompleterNouhaila{%
+Insérer et commenter le diagramme d'activité du processus complet d'un PFE, de la publication de l'offre
+jusqu'à la note finale, avec les décisions : offre validée ou refusée (retour en brouillon), candidature
+acceptée ou refusée, confirmation dans le délai ou expiration, convention validée ou refusée, signée ou non
+avant le début du stage, soutenance et calcul de la note.}
+
+% =====================================================================
+\section{D5 --- Diagrammes d'états-transitions}
+
+Les cycles de vie de l'offre, de la candidature et de la convention constituent le cœur de la logique
+métier. Chaque transition correspond à une méthode d'un service qui vérifie l'état de départ : toute
+transition non prévue lève une exception métier (code HTTP 409).
+
+\subsection{Cycle de vie d'une offre}
+\diagramme{d5-offre.png}{États-transitions d'une offre (D5)}
+Une offre naît en \code{BROUILLON}. L'entreprise, si son compte est validé (\rg{3}), la soumet : elle passe
+\code{EN\_ATTENTE}. Le coordinateur la publie (\code{PUBLIEE}) ou la refuse avec un motif obligatoire ;
+l'entreprise peut alors la corriger (retour en \code{BROUILLON}, \rg{9}). Une offre publiée est clôturée
+automatiquement quand sa date limite est dépassée ou que toutes ses places sont confirmées (\rg{13}), ou
+au lieu d'être supprimée si elle a reçu des candidatures (\rg{14}).
+
+\subsection{Cycle de vie d'une candidature}
+\diagramme{d5-candidature.png}{États-transitions d'une candidature (D5)}
+Une candidature est \code{SOUMISE}, puis \code{EN\_EXAMEN}, éventuellement \code{ENTRETIEN}, et enfin
+\code{ACCEPTEE} ou \code{REFUSEE} (refus motivé, \rg{19}). L'étudiant peut la retirer (\code{RETIREE}) tant
+qu'elle n'est pas acceptée (\rg{18}). Une acceptation doit être confirmée dans le délai paramétré
+(\rg{22}) : la confirmation annule les autres acceptations (\code{ANNULEE}) ; sans confirmation, le système
+la fait expirer (\code{EXPIREE}).
+
+\subsection{Cycle de vie d'une convention}
+\diagramme{d5-convention.png}{États-transitions d'une convention (D5)}
+Créée automatiquement à la confirmation (\rg{24}), la convention est en \code{BROUILLON} tant que
+l'entreprise la complète, passe \code{A\_VALIDER} à la soumission, puis \code{VALIDEE} (numéro
+\code{CONV-ANNEE-NNNN} et PDF, \rg{30}) ou \code{REFUSEE} avec motif. La version signée la fait passer
+\code{SIGNEE} ; elle n'est ensuite modifiable que par avenant (\rg{29}). Elle peut être \code{ANNULEE}.
+
+% =====================================================================
+\section{Choix de conception justifiés}
+
+\paragraph{Héritage.} Les quatre profils partagent l'authentification (e-mail, mot de passe, rôle, état
+actif) mais ont des attributs propres. Nous avons choisi l'héritage JPA \textbf{JOINED} : une table
+\code{utilisateur} commune et une table par profil. Il garantit l'unicité de l'e-mail sur tous les comptes
+(\rg{1}), un seul rôle par compte (\rg{2}), sans colonnes vides comme avec une table unique.
+
+\paragraph{Énumérations.} Les statuts (offre, candidature, convention, compte entreprise), les types
+d'offre, les rôles, les rôles du jury, les mentions et les décisions sont des \code{enum} Java stockés sous
+forme de texte : les valeurs sont lisibles en base et les transitions sont contrôlées dans les services.
+Deux écarts justifiés : il n'y a pas de statut « confirmée » (une candidature acceptée confirmée porte une
+\code{dateConfirmation}) et un statut \code{EXPIREE} a été ajouté pour \rg{22}.
+
+\paragraph{Tables d'association.} Les associations plusieurs-à-plusieurs sans attribut (offre--filières,
+offre--compétences, étudiant--compétences) sont de simples tables de jointure. Celles qui portent des
+données sont des entités à part entière : \code{MembreJury} (rôle et note), \code{NoteCritere}
+(note d'un critère), \code{Affectation}, \code{OffreFavorite} (date d'ajout).
+
+\paragraph{Gestion de l'historique.} Deux mécanismes complémentaires : \code{HistoriqueValidation}
+enregistre chaque validation ou refus avec son auteur, sa date et son motif (\rg{45}) ;
+\code{JournalAction} trace les autres actions importantes, consultables par le coordinateur (\F{7.5}).
+
+\paragraph{Paramètres.} Toutes les valeurs chiffrées des règles (durées, maximums, délais, pondérations,
+seuils de mention) sont dans la table \code{Parametre}, initialisée au démarrage et modifiable par le
+coordinateur (\rg{46}).
+
+\paragraph{Autres choix.}
+\begin{itemize}
+  \item Les fichiers (CV, conventions signées, rapports) sont stockés en base dans une entité
+        \code{Fichier} : l'hébergement en ligne n'offre pas de disque permanent.
+  \item L'inscription d'un étudiant est vérifiée contre la liste officielle de l'école
+        (\code{EtudiantReference}, importée en CSV par le coordinateur) : numéro, filière et année ne sont
+        pas saisis librement (\F{1.1}, \rg{4}).
+  \item Le tuteur n'a pas de compte (le sujet prévoit quatre profils) : il agit par le compte de son
+        entreprise pour commenter et évaluer (\rg{35}, \F{5.4}).
+  \item La note finale, l'admission et la mention sont portées par la \code{Convention} : tous les stages
+        ont une note, avec ou sans soutenance (\rg{37}, \rg{41}).
+  \item Adaptation de \rg{18} : l'entreprise peut refuser une candidature dès l'examen du dossier, sans
+        entretien obligatoire, toujours avec un motif (\rg{19}).
+  \item Le premier coordinateur général est créé au démarrage à partir de variables d'environnement :
+        aucun mot de passe n'est écrit dans le code.
+\end{itemize}
+
+% =====================================================================
+\section{Traçabilité des règles de gestion}
+Le tableau~\ref{tab:tracabilite} relie chaque règle de gestion à l'endroit du code qui l'implémente. Les
+règles vérifiées par un test automatique sont détaillées au chapitre~\ref{chap:tests}.
+
+{\small\input{chapitres/tracabilite-rg}}

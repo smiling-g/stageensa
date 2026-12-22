@@ -1,0 +1,89 @@
+\chapter{Analyse des besoins}\label{chap:analyse}
+
+\section{Acteurs}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+\textbf{Acteur} & \textbf{Description} & \textbf{Principales responsabilités} \\
+\midrule
+Étudiant & Étudiant d'une filière, pour une année donnée & Consulte les offres, postule, suit ses candidatures, confirme son choix, dépose ses rapports et son rapport final \\
+Entreprise & Entreprise d'accueil, représentée par un responsable et des tuteurs & Publie des offres, traite les candidatures, organise les entretiens, complète la convention, évalue le stagiaire \\
+Enseignant & Enseignant de l'école & Encadre des étudiants, commente les rapports, participe aux jurys et saisit ses notes \\
+Coordinateur & Responsable d'une filière, ou coordinateur général de l'école & Valide les comptes entreprises, les offres et les conventions, affecte les encadrants, constitue les jurys, planifie les soutenances, consulte les statistiques \\
+Système & Acteur technique & Clôture des offres, envoi des notifications et des rappels, expiration des acceptations non confirmées \\
+\bottomrule
+\end{tabularx}
+\caption{Acteurs de la plateforme}
+\end{table}
+
+\paragraph{Coordinateur général et coordinateurs de filière.} Le sujet décrit « le coordinateur » comme le
+responsable d'une filière. Nous avons ajouté un \textbf{coordinateur général} (sans filière), créé au
+premier démarrage, qui voit toutes les filières. Les coordinateurs de filière ne voient que les données de
+leur filière (\rg{6}). Une entreprise n'appartenant à aucune filière (une offre peut en viser plusieurs,
+\rg{7}), la validation des comptes entreprises (\F{1.6}) revient au coordinateur général ; il est aussi le
+seul à créer ou retirer des comptes coordinateurs.
+
+\section{Fonctionnalités réalisées}
+Toutes les fonctionnalités du cahier des charges sont réalisées, côté serveur et côté interface.
+
+\begin{longtable}{@{}p{1.1cm} p{9.4cm} p{4.6cm}@{}}
+\toprule
+\textbf{Réf.} & \textbf{Fonctionnalité} & \textbf{Écran / point d'accès} \\
+\midrule\endhead
+\multicolumn{3}{@{}l}{\textbf{Module 1 --- Comptes, profils et sécurité}}\\
+F1.1 & Inscription d'un étudiant (numéro, filière, année) avec validation des champs, vérifiée contre la liste de l'école & \code{/register}, \code{/api/auth/inscription/etudiant} \\
+F1.2 & Inscription d'une entreprise ; compte en attente de validation & \code{/register}, \code{/api/auth/inscription/entreprise} \\
+F1.3 & Création des comptes enseignants par le coordinateur & Utilisateurs, \code{/api/comptes/enseignants} \\
+F1.4 & Authentification par jeton JWT et contrôle d'accès selon les rôles & \code{/login}, \code{/api/auth/connexion} \\
+F1.5 & Profil ; étudiant : CV PDF, compétences, liens & Profil, \code{/api/profil} \\
+F1.6 & Validation ou refus des comptes entreprises & Comptes entreprises \\
+F1.7 & Activation et désactivation d'un compte & Utilisateurs \\
+\multicolumn{3}{@{}l}{\textbf{Module 2 --- Offres}}\\
+F2.1 & Création d'une offre (titre, description, type, durée, dates, lieu, compétences, places, date limite, filières) & Mes offres \\
+F2.2 & Brouillon, modification, soumission pour validation & Mes offres \\
+F2.3 & Validation ou refus motivé de l'offre par le coordinateur & Offres à valider \\
+F2.4 & Catalogue paginé : recherche, filtres type, ville, entreprise, compétence & Offres (étudiant), \code{/api/offres} \\
+\multicolumn{3}{@{}l}{\textbf{Module 3 --- Candidatures et entretiens}}\\
+F3.1 & Candidature : CV, lettre de motivation, message & Détail d'une offre \\
+F3.2 & Suivi par l'étudiant de ses candidatures et de leur statut & Mes candidatures \\
+F3.3 & Traitement par l'entreprise : examen, entretien, acceptation, refus motivé & Candidatures (entreprise) \\
+F3.4 & Planification d'un entretien avec notification de l'étudiant & Candidatures (entreprise) \\
+F3.5 & Retrait d'une candidature & Mes candidatures \\
+F3.6 & Confirmation d'une offre parmi plusieurs acceptations ; annulation des autres & Mes candidatures \\
+\multicolumn{3}{@{}l}{\textbf{Module 4 --- Conventions}}\\
+F4.1 & Création automatique de la convention à la confirmation & \code{ConventionService.creerDepuis} \\
+F4.2 & Complément par l'entreprise : tuteur, sujet, missions, gratification & Conventions (entreprise) \\
+F4.3 & Validation ou refus par le coordinateur & Conventions à valider \\
+F4.4 & PDF de la convention avec numéro unique & \code{/api/conventions/\{id\}/pdf} \\
+F4.5 & Suivi du statut et dépôt de la version signée & Ma convention \\
+\multicolumn{3}{@{}l}{\textbf{Module 5 --- Encadrement et suivi}}\\
+F5.1 & Affectation d'un encadrant selon la charge des enseignants & Encadrement \\
+F5.2 & Dépôt de rapports d'avancement & Suivi (étudiant) \\
+F5.3 & Commentaires de l'encadrant et du tuteur & Mes étudiants, Suivi (entreprise) \\
+F5.4 & Évaluation par le tuteur selon une grille de critères & Suivi (entreprise) \\
+\multicolumn{3}{@{}l}{\textbf{Module 6 --- Soutenances et notes}}\\
+F6.1 & Dépôt du rapport final (PDF) & Suivi (étudiant) \\
+F6.2 & Constitution du jury & Soutenances \\
+F6.3 & Planification avec détection des conflits de salle et de disponibilité & Soutenances \\
+F6.4 & Notification de l'étudiant et des membres du jury & Notifications, e-mails \\
+F6.5 & Notes du jury, note finale et mention ; procès-verbal PDF & Jurys (enseignant), Soutenances \\
+\multicolumn{3}{@{}l}{\textbf{Module 7 --- Notifications et tableaux de bord}}\\
+F7.1 & Notifications dans l'application et par e-mail & Cloche, e-mails \\
+F7.2 & Tableau de bord de l'étudiant & Accueil de l'espace étudiant \\
+F7.3 & Tableau de bord du coordinateur avec graphiques & Accueil de l'espace coordinateur \\
+F7.4 & Export CSV (étudiants sans stage, conventions, soutenances) & \code{/api/exports/...} \\
+F7.5 & Journal des actions importantes & Journal \\
+\bottomrule
+\caption{Fonctionnalités réalisées}
+\end{longtable}
+
+\section{Besoins non fonctionnels}
+\begin{itemize}
+  \item \textbf{Sécurité} : mots de passe hachés (BCrypt), authentification sans session par jeton JWT,
+        contrôle d'accès par rôle et par propriétaire de la donnée (\rg{1}, \rg{6}).
+  \item \textbf{Paramétrage} : aucune valeur chiffrée des règles n'est écrite en dur (\rg{46}).
+  \item \textbf{Traçabilité} : toute validation ou tout refus est historisé (\rg{45}), les actions
+        importantes sont journalisées (\F{7.5}).
+  \item \textbf{Archivage} : une année universitaire clôturée reste consultable en lecture seule (\rg{48}).
+  \item \textbf{Disponibilité} : application déployée en ligne, accessible depuis un navigateur.
+\end{itemize}

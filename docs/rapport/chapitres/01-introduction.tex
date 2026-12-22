@@ -1,0 +1,64 @@
+\chapter{Introduction et objectifs}
+
+\section{Contexte}
+Chaque année, une école d'ingénieurs accompagne des centaines d'étudiants dans la recherche, la signature
+et le suivi de leurs stages. À l'ENSA Khouribga comme ailleurs, ce processus repose encore souvent sur des
+e-mails, des tableaux Excel et des documents papier : les offres sont dispersées, le suivi des candidatures
+est difficile, les conventions sont signées tardivement et l'administration manque de visibilité sur
+l'encadrement et les soutenances.
+
+Le sujet du module JEE nous demande de concevoir et de réaliser \textbf{StageENSA}, une application web qui
+centralise tout le cycle de vie d'un stage. Nous l'avons nommée \textbf{\nomPlateforme} (« NI » pour
+Nouhaila et Ichraq, « ENSAKH » pour ENSA Khouribga).
+
+Comme le souligne le sujet, la difficulté du projet ne vient pas d'un algorithme complexe mais de la
+\emph{richesse des règles de gestion} : statuts, contrôles et contraintes doivent être modélisés avec
+rigueur avant d'être programmés. C'est ce principe qui a guidé tout notre travail.
+
+\section{Objectifs}
+L'application doit permettre de :
+\begin{enumerate}
+  \item gérer les comptes de quatre profils : étudiants, entreprises, enseignants et coordinateurs ;
+  \item permettre aux entreprises de publier des offres de stage et de PFE soumises à validation ;
+  \item permettre aux étudiants de rechercher des offres, de postuler et de suivre leurs candidatures ;
+  \item gérer l'entretien, l'acceptation et la confirmation d'une candidature ;
+  \item établir, valider et générer la convention de stage au format PDF ;
+  \item assurer le suivi du stage : encadrant, rapports d'avancement, évaluation du tuteur ;
+  \item organiser les soutenances : jury, salles, planning sans conflit, notes et note finale ;
+  \item fournir des tableaux de bord et des statistiques de pilotage au coordinateur ;
+  \item concevoir l'application avec des diagrammes UML et un modèle de base de données.
+\end{enumerate}
+
+\section{Démarche}
+Nous avons suivi le déroulement conseillé par le sujet, en cinq phases :
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+\textbf{Phase} & \textbf{Contenu} & \textbf{Travail réalisé} \\
+\midrule
+1 & Conception & Diagrammes D1 à D5, tableau de traçabilité des règles de gestion \\
+2 & Socle & Base de données, entités, authentification, rôles et comptes \\
+3 & Offres et candidatures & Publication et validation des offres, candidatures, entretiens \\
+4 & Conventions et suivi & Conventions PDF, encadrement, rapports d'avancement, évaluations \\
+5 & Soutenances et finalisation & Soutenances, notes, tableaux de bord, tests, rapport, démonstration \\
+\bottomrule
+\end{tabularx}
+\caption{Phases du projet}
+\end{table}
+
+Le code est versionné sur GitHub : chaque étape a été développée sur une branche, puis intégrée par une
+\emph{Pull Request} après compilation et passage des tests (figure~\ref{fig:github}). Chaque fusion sur la
+branche principale déploie automatiquement l'application en ligne.
+
+\begin{figure}[H]\centering
+\IfFileExists{images/17-github-pull-requests.png}{\includegraphics[width=0.9\linewidth]{17-github-pull-requests.png}}{\captureAFaire{17-github-pull-requests.png}}
+\caption{Historique des Pull Requests fusionnées sur GitHub}\label{fig:github}
+\end{figure}
+
+\section{Organisation du rapport}
+Le chapitre~\ref{chap:analyse} analyse les besoins (acteurs et fonctionnalités). Le
+chapitre~\ref{chap:conception} présente la conception : diagrammes UML, choix justifiés et traçabilité des
+règles de gestion. Le chapitre~\ref{chap:archi} décrit l'architecture et les technologies, le
+chapitre~\ref{chap:realisation} la réalisation, écran par écran, avec des extraits de code. Le
+chapitre~\ref{chap:tests} présente les tests et leurs résultats, le chapitre~\ref{chap:va} les
+fonctionnalités ajoutées au-delà du cahier des charges, et le dernier chapitre conclut.

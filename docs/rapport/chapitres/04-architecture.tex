@@ -1,0 +1,130 @@
+\chapter{Architecture et technologies}\label{chap:archi}
+
+\section{Architecture générale}
+L'application suit une architecture \textbf{client--serveur en trois niveaux} : une interface React exécutée
+dans le navigateur, une API REST Spring Boot qui porte toute la logique métier, et une base de données
+PostgreSQL. Le front et le back communiquent en JSON par HTTPS ; chaque requête authentifiée porte un jeton
+JWT dans l'en-tête \code{Authorization}.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+  bloc/.style={draw=rouge,fill=rougeclair,rounded corners=3pt,minimum width=3.6cm,minimum height=1.1cm,align=center,font=\small},
+  ext/.style={draw=gris,fill=black!3,rounded corners=3pt,minimum width=3.2cm,minimum height=0.9cm,align=center,font=\small},
+  fl/.style={-{Latex[length=2.2mm]},thick,draw=gris},
+  node distance=1.1cm and 2.4cm]
+\node[bloc] (nav) {\textbf{Navigateur}\\React 19 + Vite\\(4 espaces)};
+\node[bloc,right=of nav] (api) {\textbf{API REST}\\Spring Boot 4\\(Tomcat embarqué)};
+\node[bloc,right=of api] (db) {\textbf{PostgreSQL}\\(Supabase)\\H2 en local};
+\node[ext,below=of api] (mail) {Resend (SMTP)\\e-mails};
+\node[ext,below=of nav] (pdf) {PDF générés\\(OpenPDF)};
+\node[ext,below=of db] (cron) {Spring Scheduler\\tâches nocturnes};
+\draw[fl] (nav) -- node[above,font=\scriptsize]{JSON + JWT} (api);
+\draw[fl] (api) -- node[above,font=\scriptsize]{JPA / JDBC} (db);
+\draw[fl] (api) -- (mail);
+\draw[fl] (api) -- (pdf);
+\draw[fl] (cron) -- (api);
+\end{tikzpicture}
+\caption{Architecture générale de \nomPlateforme}
+\end{figure}
+
+\section{Architecture du back-end}
+Le back-end est organisé \textbf{par domaine métier} : chaque package regroupe l'entité, son
+\emph{repository}, son service, son contrôleur REST et ses DTO.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Package} & \textbf{Rôle} \\
+\midrule
+\code{utilisateur}, \code{compte} & Profils (héritage JOINED), inscription, connexion, gestion des comptes, mot de passe oublié \\
+\code{securite} & Configuration Spring Security, génération et vérification du JWT, utilisateur courant \\
+\code{referentiel} & Filières, années universitaires, salles, compétences \\
+\code{offre}, \code{favori} & Offres, catalogue filtré (Specifications JPA), favoris \\
+\code{candidature} & Candidatures, pièces jointes, entretiens, confirmation \\
+\code{convention} & Conventions, avenants, génération du PDF \\
+\code{suivi} & Encadrement, rapports d'avancement, commentaires, évaluation du tuteur \\
+\code{soutenance} & Rapport final, jury, planification, notes, note finale, procès-verbal PDF \\
+\code{tableaudebord} & Tableaux de bord (requêtes d'agrégation), exports CSV, statistiques publiques \\
+\code{transversal} & Notifications, e-mails, paramètres, historique, journal \\
+\code{taches} & Tâches planifiées (clôtures, expirations, rappels) \\
+\code{commun} & Exceptions métier et gestionnaire global des erreurs \\
+\bottomrule
+\end{tabularx}
+\caption{Organisation du back-end en packages}
+\end{table}
+
+\begin{figure}[H]\centering
+\IfFileExists{images/08-eclipse-packages.png}{\includegraphics[width=0.45\linewidth]{08-eclipse-packages.png}}{\captureAFaire{08-eclipse-packages.png}}\hfill
+\IfFileExists{images/18-arborescence-front.png}{\includegraphics[width=0.5\linewidth]{18-arborescence-front.png}}{\captureAFaire{18-arborescence-front.png}}
+\caption{Organisation du code : packages du back-end (à gauche) et pages du front-end (à droite)}
+\end{figure}
+
+\paragraph{Couches.} Les contrôleurs REST ne contiennent aucune règle : ils reçoivent un DTO validé par Bean
+Validation (\code{@Valid}) et appellent un service. Les \textbf{services} portent les règles de gestion et
+les transitions d'état dans des méthodes \code{@Transactional}. Les \textbf{repositories} Spring Data JPA
+accèdent aux données, avec des requêtes JPQL d'agrégation pour les statistiques.
+
+\paragraph{Gestion des erreurs.} Une règle violée lève une exception métier, traduite en réponse JSON par un
+gestionnaire global (\code{@RestControllerAdvice}) : \code{BusinessException} (409, règle de gestion),
+\code{AccesRefuseException} (403), \code{ResourceNotFoundException} (404), \code{NonAuthentifieException}
+(401) et erreurs de validation (400). Le message, toujours en français et suffixé par la règle concernée
+(par exemple « (RG17) »), est affiché tel quel dans l'interface.
+
+\section{Sécurité}
+\begin{itemize}
+  \item \textbf{Authentification} : la connexion vérifie le mot de passe haché en BCrypt (\rg{1}) et renvoie
+        un jeton JWT signé (HMAC-SHA256) qui contient l'identifiant et le rôle. Aucune session n'est gardée.
+  \item \textbf{Autorisation par rôle} : Spring Security restreint les routes par rôle (par exemple
+        \code{/api/comptes/**} au coordinateur).
+  \item \textbf{Accès aux données} (\rg{6}) : chaque service vérifie que la donnée appartient à l'utilisateur
+        courant (son offre, sa candidature, ses étudiants encadrés, sa filière).
+  \item \textbf{Compte désactivé} (\rg{5}) : le compte est relu à chaque requête, la désactivation agit
+        immédiatement.
+  \item \textbf{Secrets} : clé JWT, accès à la base, compte du premier coordinateur et clé du service
+        d'e-mails sont fournis par des variables d'environnement, jamais écrits dans le code (le dépôt est
+        public).
+\end{itemize}
+
+\section{Front-end}
+L'interface est une application \textbf{React 19} construite avec \textbf{Vite} et \textbf{React Router 7}.
+Une page publique (accueil, connexion, inscription, mot de passe oublié) mène à quatre \textbf{espaces}
+(\code{/espace/etudiant}, \code{/espace/entreprise}, \code{/espace/enseignant}, \code{/espace/coordinateur})
+qui partagent une mise en page commune : menu latéral, cloche des notifications, choix de l'année
+universitaire, mode sombre. Un module unique (\code{services/api.js}) centralise les appels à l'API, ajoute
+le jeton et transforme les erreurs du serveur en messages lisibles.
+
+\section{Déploiement}
+\begin{itemize}
+  \item \textbf{Front-end} : hébergé sur Vercel (\url{https://stageensa.vercel.app}).
+  \item \textbf{Back-end} : image Docker (construction Maven puis JRE 21) exécutée sur Vercel
+        (\url{https://stageensa-api.vercel.app}).
+  \item \textbf{Base de données} : PostgreSQL hébergé par Supabase, accédé par un pool de connexions.
+  \item \textbf{Intégration continue} : chaque fusion sur la branche \code{main} de GitHub redéploie
+        automatiquement le front et le back.
+  \item \textbf{Développement} : un profil \code{local} lance le back avec une base H2 en mémoire et un jeu de
+        données de démonstration complet.
+\end{itemize}
+
+\capture{16-vercel-projets.png}{Les deux projets déployés sur Vercel (front et API)}{0.85}
+
+\section{Technologies utilisées}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+\textbf{Couche} & \textbf{Recommandé par le sujet} & \textbf{Utilisé} \\
+\midrule
+Front-end & Angular ou React & React 19, Vite, React Router 7, CSS \\
+Back-end & Java 17+, Spring Boot 3, Spring Web, Security, Data JPA, Bean Validation & Java 21, Spring Boot 4.2 (Spring MVC, Security avec OAuth2 Resource Server/JWT, Data JPA, Hibernate 7, Bean Validation), Lombok \\
+Base de données & MySQL ou PostgreSQL & PostgreSQL (Supabase) ; H2 pour le développement et les tests \\
+Documents et e-mails & OpenPDF, iText ou JasperReports ; Spring Mail & OpenPDF ; Spring Mail avec le service SMTP Resend \\
+Tâches planifiées & Spring Scheduler & Spring Scheduler (\code{@Scheduled}) \\
+Tests et documentation & JUnit 5, Mockito, Postman, Swagger & JUnit 5, Mockito ; Postman et Swagger (chapitre~\ref{chap:tests}) \\
+Outils & Git, Maven ou Gradle, outil UML & Git et GitHub, Maven, PlantUML, Eclipse, Docker, Vercel \\
+\bottomrule
+\end{tabularx}
+\caption{Technologies recommandées et technologies utilisées}
+\end{table}
+
+Nous avons utilisé \textbf{Spring Boot 4}, version stable la plus récente au moment du projet, plutôt que
+Spring Boot 3 : elle conserve les mêmes modules (Spring MVC, Security, Data JPA) et le même modèle de
+programmation. Le serveur d'application est le \textbf{Tomcat embarqué} de Spring Boot.
