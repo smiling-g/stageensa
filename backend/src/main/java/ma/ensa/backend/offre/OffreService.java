@@ -189,6 +189,7 @@ public class OffreService {
         verifierDateLimite(offre.getDateLimite(), offre.getDateDebut());
         offre.setStatut(StatutOffre.EN_ATTENTE);
         offre.setMotifRefus(null);
+        historiqueService.tracer(offre.getEntreprise(), "Soumission d'offre", "Offre n° " + offre.getId() + " « " + offre.getTitre() + " »");
         return OffreResponse.de(offre);
     }
 
@@ -207,6 +208,7 @@ public class OffreService {
         Offre offre = offreDeLEntreprise(id);
         verifierStatut(offre, StatutOffre.PUBLIEE, "clôturée");
         offre.setStatut(StatutOffre.CLOTUREE);
+        historiqueService.tracer(offre.getEntreprise(), "Clôture d'offre", "Offre n° " + offre.getId() + " « " + offre.getTitre() + " »");
         return OffreResponse.de(offre);
     }
 

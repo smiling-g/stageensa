@@ -1,0 +1,408 @@
+// Petits composants partagés par les espaces des 4 rôles (styles : Coordinator.css + Espace.css).
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CI } from "../coordinator/coordIcons";
+import { api } from "../../services/api";
+
+/* ---------- formats ---------- */
+export const fmtDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00" : d).toLocaleDateString("fr-FR") : "—");
+export const fmtDateHeure = (d) =>
+  d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
+export const fmtTaille = (o) => (o > 1048576 ? `${(o / 1048576).toFixed(1)} Mo` : `${Math.ceil(o / 1024)} Ko`);
+export const TYPES_OFFRE = { STAGE_INITIATION: "Stage d'initiation", STAGE_ETE: "Stage d'été", PFE: "PFE" };
+export const DUREES = { STAGE_INITIATION: [1, 2], STAGE_ETE: [2, 3], PFE: [4, 6] }; // RG8
+
+/* ---------- statuts (offre, candidature, convention, compte) ---------- */
+const STATUTS = {
+  BROUILLON: ["Brouillon", "draft"], EN_ATTENTE: ["En attente", "wait"], PUBLIEE: ["Publiée", "ok"],
+  CLOTUREE: ["Clôturée", "draft"], REFUSEE: ["Refusée", "ko"], SOUMISE: ["Soumise", "wait"],
+  EN_EXAMEN: ["En examen", "wait"], ENTRETIEN: ["Entretien", "info"], ACCEPTEE: ["Acceptée", "ok"],
+  RETIREE: ["Retirée", "draft"], ANNULEE: ["Annulée", "draft"], EXPIREE: ["Expirée", "draft"],
+  A_VALIDER: ["À valider", "wait"], VALIDEE: ["Validée", "ok"], SIGNEE: ["Signée", "ok"],
+  VALIDE: ["Validé", "ok"], REFUSE: ["Refusé", "ko"], ACTIF: ["Actif", "ok"], INACTIF: ["Désactivé", "ko"],
+  CONFIRMEE: ["Confirmée", "ok"],
+};
+export function Statut({ s, label }) {
+  const [txt, cls] = STATUTS[s] || [s, "draft"];
+  return <span className={`co-status co-status--${cls}`}>{label || txt}</span>;
+}
+export const TypeOffre = ({ t }) => <span className={`co-type co-type--${t}`}>{TYPES_OFFRE[t] || t}</span>;
+
+/* ---------- animations ---------- */
+/** Nombre qui défile de 0 à sa valeur (compteur animé). */
+export function Compteur({ valeur, decimales = 0, suffixe = "" }) {
+  const [n, setN] = useState(0);
+  const cible = Number(valeur) || 0;
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return setN(cible);
+    let raf;
+    const debut = performance.now();
+    const duree = 900;
+    const pas = (t) => {
+      const p = Math.min((t - debut) / duree, 1);
+      setN(cible * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) raf = requestAnimationFrame(pas);
+    };
+    raf = requestAnimationFrame(pas);
+    return () => cancelAnimationFrame(raf);
+  }, [cible]);
+  return <>{n.toLocaleString("fr-FR", { minimumFractionDigits: decimales, maximumFractionDigits: decimales })}{suffixe}</>;
+}
+
+/** Petite pluie de confettis pour célébrer une action réussie (stage confirmé, convention validée…). */
+export function celebrer(x = window.innerWidth / 2, y = window.innerHeight / 3) {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const couleurs = ["#b91f1f", "#e04b4b", "#f29a9a", "#ffd166", "#1f7a45", "#5a0c14"];
+  for (let i = 0; i < 36; i++) {
+    const c = document.createElement("span");
+    c.className = "es-confetti";
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 120 + Math.random() * 220;
+    c.style.left = `${x}px`;
+    c.style.top = `${y}px`;
+    c.style.background = couleurs[i % couleurs.length];
+    c.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+    c.style.setProperty("--dy", `${Math.sin(angle) * dist + 160}px`);
+    c.style.setProperty("--r", `${Math.random() * 720 - 360}deg`);
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 1200);
+  }
+}
+
+/** Onde visuelle au clic sur tous les boutons de l'espace. */
+export function ondeAuClic(e) {
+  const b = e.target.closest?.(".co-btn");
+  if (!b || b.disabled) return;
+  const r = b.getBoundingClientRect();
+  const o = document.createElement("span");
+  o.className = "es-ripple";
+  o.style.left = `${e.clientX - r.left}px`;
+  o.style.top = `${e.clientY - r.top}px`;
+  b.appendChild(o);
+  setTimeout(() => o.remove(), 600);
+}
+
+/* ---------- chargement des données ---------- */
+export function useApi(chemin, deps = []) {
+  const [etat, setEtat] = useState({ data: null, erreur: "", charge: true });
+  const recharger = useCallback(async () => {
+    if (!chemin) return setEtat({ data: null, erreur: "", charge: false });
+    setEtat((e) => ({ ...e, charge: true }));
+    try {
+      setEtat({ data: await api.get(chemin), erreur: "", charge: false });
+    } catch (err) {
+      setEtat({ data: null, erreur: err.message, charge: false });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chemin, ...deps]);
+  useEffect(() => {
+    recharger();
+  }, [recharger]);
+  return { ...etat, recharger };
+}
+
+export function Chargement({ etat, children }) {
+  if (etat.charge && !etat.data)
+    return (
+      <div className="co-card es-skeleton" aria-busy="true" aria-label="Chargement">
+        <span /><span /><span /><span />
+      </div>
+    );
+  if (etat.erreur) return <p className="es-alert es-alert--ko">{etat.erreur}</p>;
+  return children(etat.data);
+}
+
+/* ---------- message flottant ---------- */
+export function useToast() {
+  const [toast, setToast] = useState(null);
+  const t = useRef();
+  const montrer = useCallback((texte, ko = false) => {
+    setToast({ texte, ko });
+    clearTimeout(t.current);
+    t.current = setTimeout(() => setToast(null), ko ? 6000 : 3800);
+  }, []);
+  useEffect(() => () => clearTimeout(t.current), []);
+  const element = (
+    <div className={`co-toast ${toast ? "is-on" : ""} ${toast?.ko ? "es-toast--ko" : ""}`} role="status">
+      <span>{toast?.ko ? CI.alert : CI.check}</span>
+      {toast?.texte}
+    </div>
+  );
+  /** Exécute une action de l'API et affiche le succès ou le message d'erreur du backend (règle de gestion). */
+  const action = useCallback(
+    async (fn, succes, fete = false) => {
+      try {
+        const r = await fn();
+        if (succes) montrer(succes);
+        if (fete) celebrer();
+        return r ?? true;
+      } catch (e) {
+        montrer(e.message, true);
+        return false;
+      }
+    },
+    [montrer]
+  );
+  return { montrer, action, element };
+}
+
+/* ---------- mise en page ---------- */
+export function EnTete({ titre, sous, children }) {
+  return (
+    <section className="co-pagehead es-pagehead">
+      <div>
+        <h2>{titre}</h2>
+        {sous && <p>{sous}</p>}
+      </div>
+      {children && <div className="es-pagehead__actions">{children}</div>}
+    </section>
+  );
+}
+
+export function Carte({ titre, extra, children, className = "" }) {
+  return (
+    <article className={`co-card ${className}`}>
+      {titre && (
+        <header className="co-card__head">
+          <h3>{titre}</h3>
+          {extra}
+        </header>
+      )}
+      {children}
+    </article>
+  );
+}
+
+export function Filtres({ options, valeur, onChange, compte }) {
+  return (
+    <div className="co-filters" role="tablist">
+      {options.map((o) => (
+        <button key={o.id} role="tab" aria-selected={valeur === o.id} className={valeur === o.id ? "is-on" : ""} onClick={() => onChange(o.id)}>
+          {o.label} {compte && <em>{compte(o.id)}</em>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Recherche({ valeur, onChange, placeholder = "Rechercher…" }) {
+  return (
+    <label className="co-search">
+      <span>{CI.search}</span>
+      <input placeholder={placeholder} value={valeur} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
+
+/** Tableau cliquable : colonnes [{label, cell}] */
+export function Tableau({ colonnes, lignes, selection, onSelect, vide = "Aucun élément." }) {
+  if (!lignes?.length) return <p className="co-empty co-empty--big">{vide}</p>;
+  return (
+    <div className="co-tablewrap">
+      <table className="co-table">
+        <thead>
+          <tr>{colonnes.map((c) => <th key={c.label}>{c.label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {lignes.map((r, i) => (
+            <tr
+              style={{ "--r": i, ...(onSelect ? {} : { cursor: "default" }) }}
+              key={r.id ?? r.conventionId ?? r.cle}
+              className={selection != null && (r.id ?? r.conventionId) === selection ? "is-selected" : ""}
+              onClick={onSelect ? () => onSelect(r) : undefined}
+              tabIndex={onSelect ? 0 : undefined}
+              onKeyDown={onSelect ? (e) => e.key === "Enter" && onSelect(r) : undefined}
+            >
+              {colonnes.map((c) => <td key={c.label}>{c.cell(r)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Tableau + panneau de détail à droite (même disposition que l'écran de validations). */
+export function Maitre({ tableau, detail, ouvert, onFermer, icone = "file", vide = "Sélectionnez une ligne pour voir le détail et agir." }) {
+  return (
+    <div className="co-split">
+      <div className="co-card co-tablecard">{tableau}</div>
+      <div className={`co-sheet-wrap ${ouvert ? "is-open" : ""}`}>
+        <div className="co-sheet-overlay" onClick={onFermer} />
+        <aside className="co-sheet co-card" aria-live="polite">
+          {ouvert ? (
+            detail
+          ) : (
+            <div className="co-sheet__empty">
+              <span>{CI[icone]}</span>
+              <p>{vide}</p>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+export function Fiche({ statut, titre, onFermer, lignes, children }) {
+  return (
+    <>
+      <header className="co-sheet__head">
+        <div>
+          {statut}
+          <h3>{titre}</h3>
+        </div>
+        <button className="co-x" onClick={onFermer} aria-label="Fermer">{CI.x}</button>
+      </header>
+      {lignes && (
+        <dl className="co-dl">
+          {lignes.filter(Boolean).map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v ?? "—"}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {children}
+    </>
+  );
+}
+
+export function Bouton({ variante = "ghost", icone, children, ...props }) {
+  return (
+    <button type="button" className={`co-btn co-btn--${variante}`} {...props}>
+      {icone && CI[icone]} {children}
+    </button>
+  );
+}
+
+/** Bouton qui ouvre un PDF protégé par le jeton. */
+export function BoutonPdf({ chemin, nom, children, onErreur }) {
+  const [charge, setCharge] = useState(false);
+  return (
+    <Bouton
+      icone="file"
+      disabled={charge}
+      onClick={async () => {
+        setCharge(true);
+        try {
+          await api.ouvrir(chemin, nom);
+        } catch (e) {
+          onErreur ? onErreur(e.message) : alert(e.message);
+        } finally {
+          setCharge(false);
+        }
+      }}
+    >
+      {charge ? "Ouverture…" : children}
+    </Bouton>
+  );
+}
+
+/** Saisie d'un motif obligatoire (RG9, RG19, RG26, RG43…) puis confirmation. */
+export function Motif({ libelle = "Motif du refus", obligatoire = true, bouton = "Confirmer le refus", onValider, onAnnuler }) {
+  const [motif, setMotif] = useState("");
+  const [erreur, setErreur] = useState("");
+  return (
+    <div className="co-reason">
+      <label>
+        {libelle} <em>{obligatoire ? "obligatoire" : "facultatif"}</em>
+      </label>
+      <textarea rows={3} autoFocus value={motif} onChange={(e) => (setMotif(e.target.value), setErreur(""))} placeholder="Expliquez la raison…" />
+      {erreur && <span className="co-error">{erreur}</span>}
+      <div className="co-actions__row">
+        <Bouton
+          variante="danger"
+          onClick={() => (obligatoire && !motif.trim() ? setErreur("Le motif est obligatoire.") : onValider(motif.trim()))}
+        >
+          {bouton}
+        </Bouton>
+        <Bouton onClick={onAnnuler}>Annuler</Bouton>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- formulaires ---------- */
+export function Champ({ label, aide, erreur, children, large }) {
+  return (
+    <label className={`es-field ${large ? "es-field--wide" : ""}`}>
+      <span className="es-field__label">{label}</span>
+      {children}
+      {aide && !erreur && <small className="es-field__help">{aide}</small>}
+      {erreur && <small className="co-error">{erreur}</small>}
+    </label>
+  );
+}
+
+export function Fenetre({ titre, onFermer, children, pied, large }) {
+  useEffect(() => {
+    const f = (e) => e.key === "Escape" && onFermer();
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, [onFermer]);
+  return (
+    <div className="es-modal" role="dialog" aria-modal="true" aria-label={titre}>
+      <div className="es-modal__overlay" onClick={onFermer} />
+      <div className={`es-modal__box ${large ? "es-modal__box--large" : ""}`}>
+        <header className="co-sheet__head">
+          <h3>{titre}</h3>
+          <button className="co-x" onClick={onFermer} aria-label="Fermer">{CI.x}</button>
+        </header>
+        <div className="es-modal__body">{children}</div>
+        {pied && <footer className="es-modal__foot">{pied}</footer>}
+      </div>
+    </div>
+  );
+}
+
+export function Vide({ children }) {
+  return <p className="co-empty">{children}</p>;
+}
+
+/** Tuile chiffrée du tableau de bord. */
+export function Tuile({ icone, valeur, label, sous, to, i = 0, Lien }) {
+  const contenu = (
+    <>
+      <span className="co-tile__icon">{CI[icone]}</span>
+      <strong><Compteur valeur={valeur} /></strong>
+      <span className="co-tile__label">
+        {label} {sous && <em>{sous}</em>}
+      </span>
+      {to && (
+        <span className="co-tile__go">
+          Voir <i>{CI.arrow}</i>
+        </span>
+      )}
+    </>
+  );
+  return to ? (
+    <Lien to={to} className={`co-tile ${valeur > 0 ? "has-items" : ""}`} style={{ "--i": i }}>
+      {contenu}
+    </Lien>
+  ) : (
+    <div className={`co-tile ${valeur > 0 ? "has-items" : ""}`} style={{ "--i": i }}>
+      {contenu}
+    </div>
+  );
+}
+
+/** Liste des échéances (F7.2). */
+export function Echeances({ items }) {
+  if (!items?.length) return <Vide>Aucune échéance à venir.</Vide>;
+  return (
+    <ul className="co-list">
+      {items.map((e, i) => (
+        <li key={i}>
+          <span className={`co-list__icon ${e.libelle.includes("RETARD") ? "rapport" : "convention"}`}>
+            {e.type === "SOUTENANCE" || e.type === "ENTRETIEN" ? CI.calendar : e.type === "RAPPORT" ? CI.clock : CI.file}
+          </span>
+          <div>
+            <p>{e.libelle}</p>
+            <small>{fmtDate(e.date)}</small>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

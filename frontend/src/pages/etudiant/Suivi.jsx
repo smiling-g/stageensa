@@ -1,0 +1,147 @@
+// F5.2, F5.3, F6.1 : rapports d'avancement (RG33, RG34), commentaires (RG35), rapport final (RG38), soutenance et notes.
+import { useState } from "react";
+import { api } from "../../services/api";
+import { Bouton, BoutonPdf, Carte, Champ, Chargement, EnTete, Statut, Vide, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
+
+export function Rapports({ conventionId, montrer, peutCommenter, action }) {
+  const etat = useApi(`/api/suivi/conventions/${conventionId}/rapports`);
+  const [texte, setTexte] = useState({});
+  return (
+    <Chargement etat={etat}>
+      {(rapports) =>
+        rapports.length === 0 ? (
+          <Vide>Aucun rapport d'avancement déposé.</Vide>
+        ) : (
+          <ul className="es-timeline">
+            {rapports.map((r) => (
+              <li key={r.id}>
+                <header>
+                  <div>
+                    <strong>{r.titre}</strong>
+                    <div className="es-muted">Déposé le {fmtDateHeure(r.dateDepot)}</div>
+                  </div>
+                  <BoutonPdf chemin={`/api/suivi/rapports/${r.id}/fichier`} onErreur={(m) => montrer(m, true)}>PDF</BoutonPdf>
+                </header>
+                {r.commentaires.map((c) => (
+                  <p key={c.id} className="es-comment">
+                    {c.contenu}
+                    <small>{c.auteur} ({c.role === "ENTREPRISE" ? "tuteur" : "encadrant"}) · {fmtDateHeure(c.dateHeure)} · horodaté, non supprimable (RG35)</small>
+                  </p>
+                ))}
+                {peutCommenter && (
+                  <div className="es-inline" style={{ marginTop: "0.6rem" }}>
+                    <input className="es-input" style={{ flex: 1 }} placeholder="Ajouter un commentaire…" value={texte[r.id] || ""} onChange={(e) => setTexte({ ...texte, [r.id]: e.target.value })} />
+                    <Bouton
+                      variante="primary"
+                      disabled={!texte[r.id]?.trim()}
+                      onClick={async () => {
+                        if (await action(() => api.post(`/api/suivi/rapports/${r.id}/commentaires`, { contenu: texte[r.id].trim() }), "Commentaire ajouté.")) {
+                          setTexte({ ...texte, [r.id]: "" });
+                          etat.recharger();
+                        }
+                      }}
+                    >
+                      Commenter
+                    </Bouton>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </Chargement>
+  );
+}
+
+export function CarteSoutenance({ s, montrer }) {
+  return (
+    <dl className="co-dl">
+      {[["Date", `${fmtDateHeure(s.dateHeure)} → ${new Date(s.dateFin).toLocaleTimeString("fr-FR", { timeStyle: "short" })}`], ["Salle", s.salle],
+        ["Jury", s.jury.map((m) => `${m.enseignant} (${m.role.toLowerCase()})`).join(", ")],
+        ["Moyenne du jury", s.moyenneJury != null ? `${s.moyenneJury} / 20` : "notes en cours de saisie"],
+        ["Procès-verbal", s.pvValide ? "validé : notes verrouillées (RG43)" : "pas encore validé"],
+        s.noteFinale != null && ["Note finale (RG41)", `${s.noteFinale} / 20 · ${s.admis ? "admis" : "non admis"}${s.mention ? " · mention " + s.mention.replace("_", " ").toLowerCase() : ""}`],
+      ].filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+      {s.pvDisponible && <div><dt>PV</dt><dd><BoutonPdf chemin={`/api/soutenances/${s.id}/pv`} onErreur={(m) => montrer(m, true)}>Télécharger le PV</BoutonPdf></dd></div>}
+    </dl>
+  );
+}
+
+export default function Suivi() {
+  const conventions = useApi("/api/conventions/mes-conventions");
+  const soutenances = useApi("/api/soutenances");
+  const { action, montrer, element } = useToast();
+  const [titre, setTitre] = useState("");
+  const [cle, setCle] = useState(0);
+
+  const deposerRapport = async (c, e) => {
+    const fichier = e.target.files[0];
+    e.target.value = "";
+    if (!fichier) return;
+    if (await action(() => api.envoyer(`/api/suivi/conventions/${c.id}/rapports`, { titre: titre.trim() || `Rapport d'avancement du ${new Date().toLocaleDateString("fr-FR")}`, fichier }), "Rapport déposé : votre encadrant est notifié.")) {
+      setTitre("");
+      setCle((k) => k + 1);
+    }
+  };
+  const deposerFinal = async (c, e) => {
+    const fichier = e.target.files[0];
+    e.target.value = "";
+    if (fichier && (await action(() => api.envoyer(`/api/soutenances/conventions/${c.id}/rapport-final`, { fichier }), "Rapport final déposé (RG38)."))) conventions.recharger();
+  };
+
+  return (
+    <>
+      <EnTete titre="Suivi du stage et soutenance" sous="Un rapport d'avancement au moins tous les 15 jours pendant le stage (RG33)." />
+      <Chargement etat={conventions}>
+        {(liste) => {
+          const signees = liste.filter((c) => c.statut === "SIGNEE");
+          if (!signees.length) return <Carte><p className="co-empty co-empty--big">Le suivi commence quand votre convention est signée.</p></Carte>;
+          return signees.map((c) => {
+            const s = (soutenances.data || []).find((x) => x.conventionId === c.id);
+            return (
+              <div key={c.id} className="es-section">
+                <div className="es-grid2">
+                  <Carte titre={`Rapports d'avancement · ${c.offre}`} extra={<Statut s="SIGNEE" />}>
+                    <div className="es-inline" style={{ marginBottom: "0.8rem" }}>
+                      <input className="es-input" style={{ flex: 1, minWidth: 180 }} placeholder="Titre du rapport" value={titre} onChange={(e) => setTitre(e.target.value)} />
+                      <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
+                        Déposer un rapport (PDF)
+                        <input type="file" accept="application/pdf" hidden onChange={(e) => deposerRapport(c, e)} />
+                      </label>
+                    </div>
+                    <p className="es-muted">Dépôt possible du {fmtDate(c.dateDebut)} jusqu'à 15 jours après le {fmtDate(c.dateFin)} (RG34).</p>
+                    <Rapports key={cle} conventionId={c.id} montrer={montrer} action={action} />
+                  </Carte>
+                  <Carte titre={c.type === "PFE" ? "Rapport final et soutenance" : "Validation du stage"}>
+                    {c.type !== "PFE" ? (
+                      <p className="es-muted">Seuls les PFE donnent lieu à une soutenance (RG37) : ce stage est validé sur l'évaluation du tuteur.
+                        {c.noteFinale != null && <><br /><strong>Note finale : {c.noteFinale} / 20</strong></>}</p>
+                    ) : (
+                      <>
+                        <Champ label="Rapport final (PDF, 20 Mo maximum)" aide="À déposer avant la planification de la soutenance (RG38).">
+                          <div className="es-inline">
+                            <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
+                              Déposer le rapport final
+                              <input type="file" accept="application/pdf" hidden onChange={(e) => deposerFinal(c, e)} />
+                            </label>
+                            <BoutonPdf chemin={`/api/soutenances/conventions/${c.id}/rapport-final`} onErreur={() => montrer("Aucun rapport final déposé pour l'instant.", true)}>Voir le rapport déposé</BoutonPdf>
+                          </div>
+                        </Champ>
+                        <div className="es-section">
+                          <h4>Soutenance</h4>
+                          {s ? <CarteSoutenance s={s} montrer={montrer} /> : <Vide>Pas encore planifiée par le coordinateur.</Vide>}
+                        </div>
+                      </>
+                    )}
+                  </Carte>
+                </div>
+              </div>
+            );
+          });
+        }}
+      </Chargement>
+      {element}
+    </>
+  );
+}

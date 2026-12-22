@@ -1,28 +1,50 @@
-import { BrowserRouter, Routes, Route, Link, useParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import Home from "./pages/home/Home";
 import Login from "./pages/login/Login";
 import Register from "./pages/register/Register";
-import CoordinatorLayout, { ComingSoon } from "./pages/coordinator/CoordinatorLayout";
+import EspaceLayout from "./pages/espace/EspaceLayout";
+import Notifications from "./pages/espace/Notifications";
+import Profil from "./pages/espace/Profil";
+// Étudiant
+import TableauEtudiant from "./pages/etudiant/TableauEtudiant";
+import OffresEtudiant from "./pages/etudiant/Offres";
+import CandidaturesEtudiant from "./pages/etudiant/Candidatures";
+import ConventionEtudiant from "./pages/etudiant/Convention";
+import SuiviEtudiant from "./pages/etudiant/Suivi";
+// Entreprise
+import TableauEntreprise from "./pages/entreprise/TableauEntreprise";
+import MesOffres from "./pages/entreprise/MesOffres";
+import CandidaturesEntreprise from "./pages/entreprise/Candidatures";
+import ConventionsEntreprise from "./pages/entreprise/Conventions";
+import SuiviEntreprise from "./pages/entreprise/Suivi";
+// Enseignant
+import TableauEnseignant from "./pages/enseignant/TableauEnseignant";
+import MesEtudiants from "./pages/enseignant/MesEtudiants";
+import Jurys from "./pages/enseignant/Jurys";
+// Coordinateur
 import Dashboard from "./pages/coordinator/Dashboard";
 import Validations from "./pages/coordinator/Validations";
+import Encadrement from "./pages/coordinator/Encadrement";
+import Soutenances from "./pages/coordinator/Soutenances";
+import { Annees, Journal, ListeEcole, Parametres, Utilisateurs } from "./pages/coordinator/Gestion";
 
-// Pages provisoires, le temps de construire les vraies
-function Soon({ title }) {
+function Introuvable() {
   return (
     <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", textAlign: "center" }}>
       <div>
-        <h1 style={{ color: "#b91f1f" }}>{title}</h1>
-        <p>Cette page sera construite prochainement.</p>
+        <h1 style={{ color: "#b91f1f" }}>Page introuvable</h1>
         <Link to="/">← Retour à l'accueil</Link>
       </div>
     </div>
   );
 }
 
-function Espace() {
-  const { role } = useParams();
-  return <Soon title={`Espace ${role}`} />;
-}
+const communs = (
+  <>
+    <Route path="notifications" element={<Notifications />} />
+    <Route path="profil" element={<Profil />} />
+  </>
+);
 
 export default function App() {
   return (
@@ -30,17 +52,50 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/espace/coordinateur" element={<CoordinatorLayout />}>
+        <Route path="/register" element={<Register />} />
+        <Route path="/register/:role" element={<Register />} />
+
+        <Route path="/espace/etudiant" element={<EspaceLayout role="etudiant" />}>
+          <Route index element={<TableauEtudiant />} />
+          <Route path="offres" element={<OffresEtudiant />} />
+          <Route path="candidatures" element={<CandidaturesEtudiant />} />
+          <Route path="convention" element={<ConventionEtudiant />} />
+          <Route path="suivi" element={<SuiviEtudiant />} />
+          {communs}
+        </Route>
+
+        <Route path="/espace/entreprise" element={<EspaceLayout role="entreprise" />}>
+          <Route index element={<TableauEntreprise />} />
+          <Route path="offres" element={<MesOffres />} />
+          <Route path="candidatures" element={<CandidaturesEntreprise />} />
+          <Route path="conventions" element={<ConventionsEntreprise />} />
+          <Route path="suivi" element={<SuiviEntreprise />} />
+          {communs}
+        </Route>
+
+        <Route path="/espace/enseignant" element={<EspaceLayout role="enseignant" />}>
+          <Route index element={<TableauEnseignant />} />
+          <Route path="etudiants" element={<MesEtudiants />} />
+          <Route path="soutenances" element={<Jurys />} />
+          {communs}
+        </Route>
+
+        <Route path="/espace/coordinateur" element={<EspaceLayout role="coordinateur" />}>
           <Route index element={<Dashboard />} />
           <Route path="comptes" element={<Validations type="comptes" />} />
           <Route path="offres" element={<Validations type="offres" />} />
           <Route path="conventions" element={<Validations type="conventions" />} />
-          <Route path="*" element={<ComingSoon />} />
+          <Route path="encadrement" element={<Encadrement />} />
+          <Route path="soutenances" element={<Soutenances />} />
+          <Route path="utilisateurs" element={<Utilisateurs />} />
+          <Route path="liste-ecole" element={<ListeEcole />} />
+          <Route path="parametres" element={<Parametres />} />
+          <Route path="annees" element={<Annees />} />
+          <Route path="journal" element={<Journal />} />
+          {communs}
         </Route>
-        <Route path="/espace/:role" element={<Espace />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/register/:role" element={<Register />} />
-        <Route path="*" element={<Soon title="Page introuvable" />} />
+
+        <Route path="*" element={<Introuvable />} />
       </Routes>
     </BrowserRouter>
   );

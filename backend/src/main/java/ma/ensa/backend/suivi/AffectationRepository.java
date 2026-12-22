@@ -19,4 +19,6 @@ public interface AffectationRepository extends JpaRepository<Affectation, Long> 
     List<Affectation> findByEnseignantIdOrderByIdDesc(Long enseignantId);
 
     boolean existsByEnseignantId(Long enseignantId);
+
+    java.util.Optional<Affectation> findFirstByConventionId(Long conventionId);
 }

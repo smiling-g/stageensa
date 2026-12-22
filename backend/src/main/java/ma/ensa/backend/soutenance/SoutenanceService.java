@@ -90,6 +90,7 @@ public class SoutenanceService {
     public RapportFinalResponse deposerRapportFinal(Long conventionId, MultipartFile fichier) {
         Etudiant etudiant = utilisateurCourant.etudiant();
         Convention c = trouverConvention(conventionId);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         if (!c.getCandidature().getEtudiant().getId().equals(etudiant.getId())) {
             throw new AccesRefuseException("Cette convention ne vous appartient pas (RG6)");
         }
@@ -127,6 +128,7 @@ public class SoutenanceService {
     public SoutenanceResponse planifier(SoutenanceRequest req) {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Convention c = trouverConvention(req.conventionId());
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierFiliere(coord, c);
         verifierPfeSigne(c);
         Soutenance s = soutenanceRepository.findByConventionId(c.getId()).orElseGet(Soutenance::new);
@@ -175,6 +177,7 @@ public class SoutenanceService {
                 + req.dateHeure().toLocalDate() + " à " + req.dateHeure().toLocalTime() + ", " + salle.getNom() + ".";
         notificationService.notifier(c.getCandidature().getEtudiant(), "SOUTENANCE_PLANIFIEE", msg);
         for (MembreJury m : jury.getMembres()) notificationService.notifier(m.getEnseignant(), "SOUTENANCE_PLANIFIEE", msg);
+        historiqueService.tracer(coord, "Soutenance planifiée", msg);
         return reponse(s);
     }
 
@@ -236,6 +239,7 @@ public class SoutenanceService {
     public SoutenanceResponse noter(Long id, double note) {
         Enseignant e = utilisateurCourant.enseignant();
         Soutenance s = trouver(id);
+        s.getConvention().getAnneeUniversitaire().verifierOuverte(); // RG48
         MembreJury membre = s.getJury().getMembres().stream().filter(m -> m.getEnseignant().getId().equals(e.getId()))
                 .findFirst().orElseThrow(() -> new AccesRefuseException("Vous n'êtes pas membre de ce jury (RG6)"));
         if (LocalDateTime.now().isBefore(s.getDateHeure())) {
@@ -256,6 +260,7 @@ public class SoutenanceService {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Soutenance s = trouver(id);
         Convention c = s.getConvention();
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierFiliere(coord, c);
         if (pvValide(s)) throw new BusinessException("Le PV est déjà validé (RG43)");
         Double moyenneJury = noteFinaleService.moyenneJury(s);
@@ -281,6 +286,7 @@ public class SoutenanceService {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Soutenance s = trouver(id);
         verifierFiliere(coord, s.getConvention());
+        s.getConvention().getAnneeUniversitaire().verifierOuverte(); // RG48
         ProcesVerbal pv = pvRepository.findBySoutenanceId(id).filter(ProcesVerbal::isValide)
                 .orElseThrow(() -> new BusinessException("Seul un PV validé peut être déverrouillé (RG43)"));
         pv.setValide(false);

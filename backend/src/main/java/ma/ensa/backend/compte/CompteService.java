@@ -109,6 +109,7 @@ public class CompteService {
         utilisateurCourant.coordinateur();
         Enseignant e = new Enseignant(emailLibre(req.email()), req.nom().trim(), req.prenom().trim());
         e.setMotDePasse(passwordEncoder.encode(req.motDePasse()));
+        historiqueService.tracer(utilisateurCourant.get(), "Création de compte", "Enseignant " + e.getNomComplet());
         return UtilisateurResponse.de(utilisateurRepository.save(e));
     }
 
@@ -122,6 +123,7 @@ public class CompteService {
                     .orElseThrow(() -> new ResourceNotFoundException("Filière " + req.filiereId() + " introuvable")));
         }
         c.setMotDePasse(passwordEncoder.encode(req.motDePasse()));
+        historiqueService.tracer(utilisateurCourant.get(), "Création de compte", "Coordinateur " + c.getNomComplet());
         return UtilisateurResponse.de(utilisateurRepository.save(c));
     }
 
@@ -185,6 +187,7 @@ public class CompteService {
         if (lie) {
             throw new BusinessException("Ce compte est lié à des candidatures, conventions ou décisions : désactivez-le au lieu de le supprimer (RG5)");
         }
+        historiqueService.tracer(coord, "Suppression de compte", u.getNomComplet() + " (" + u.getRole() + ")");
         notificationRepository.deleteByDestinataireId(u.getId());
         utilisateurRepository.delete(u);
     }
@@ -262,6 +265,7 @@ public class CompteService {
         } catch (IOException e) {
             throw new BusinessException("Lecture du fichier CSV impossible");
         }
+        historiqueService.tracer(utilisateurCourant.get(), "Import de la liste de l'école", ajoutes + " ajoutés, " + maj + " mis à jour, " + erreurs.size() + " erreurs");
         return new ImportResponse(ajoutes, maj, erreurs);
     }
 

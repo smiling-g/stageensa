@@ -27,6 +27,7 @@ import ma.ensa.backend.soutenance.NoteFinaleService;
 import ma.ensa.backend.soutenance.SoutenanceRepository;
 import ma.ensa.backend.suivi.dto.SuiviDtos.AffectationResponse;
 import ma.ensa.backend.suivi.dto.SuiviDtos.ChargeEnseignant;
+import ma.ensa.backend.suivi.dto.SuiviDtos.StageEncadrement;
 import ma.ensa.backend.suivi.dto.SuiviDtos.CritereDto;
 import ma.ensa.backend.suivi.dto.SuiviDtos.EvaluationRequest;
 import ma.ensa.backend.suivi.dto.SuiviDtos.EvaluationResponse;
@@ -66,12 +67,20 @@ public class SuiviService implements ApplicationRunner {
     private final NotificationService notificationService;
     private final NoteFinaleService noteFinaleService;
 
+    private final ma.ensa.backend.transversal.HistoriqueService historiqueService;
+
+    private final ma.ensa.backend.soutenance.RapportFinalRepository rapportFinalRepository;
+
     public SuiviService(AffectationRepository affectationRepository, RapportAvancementRepository rapportRepository,
             EvaluationTuteurRepository evaluationRepository, CritereEvaluationRepository critereRepository,
             ConventionRepository conventionRepository, SoutenanceRepository soutenanceRepository,
             UtilisateurRepository utilisateurRepository, AnneeUniversitaireRepository anneeRepository,
             UtilisateurCourant utilisateurCourant, ParametreService parametreService,
-            NotificationService notificationService, NoteFinaleService noteFinaleService) {
+            NotificationService notificationService, NoteFinaleService noteFinaleService,
+            ma.ensa.backend.transversal.HistoriqueService historiqueService,
+            ma.ensa.backend.soutenance.RapportFinalRepository rapportFinalRepository) {
+        this.rapportFinalRepository = rapportFinalRepository;
+        this.historiqueService = historiqueService;
         this.affectationRepository = affectationRepository;
         this.rapportRepository = rapportRepository;
         this.evaluationRepository = evaluationRepository;
@@ -101,6 +110,7 @@ public class SuiviService implements ApplicationRunner {
     public AffectationResponse affecter(Long conventionId, Long enseignantId) {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Convention c = trouverConvention(conventionId);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         if (coord.getFiliere() != null && !coord.getFiliere().getId().equals(c.getCandidature().getEtudiant().getFiliere().getId())) {
             throw new AccesRefuseException("Cette convention ne concerne pas votre filière (RG6)");
         }
@@ -129,7 +139,31 @@ public class SuiviService implements ApplicationRunner {
                 "Vous encadrez " + c.getCandidature().getEtudiant().getNomComplet() + " (« " + c.getSujet() + " »).");
         notificationService.notifier(c.getCandidature().getEtudiant(), "AFFECTATION",
                 "Votre encadrant pédagogique est " + enseignant.getNomComplet() + ".");
+        historiqueService.tracer(coord, "Affectation d'encadrant", enseignant.getNomComplet() + " encadre " + c.getCandidature().getEtudiant().getNomComplet());
         return AffectationResponse.de(a);
+    }
+
+    /** F5.1 : stages VALIDEE ou SIGNEE de l'année en cours (périmètre du coordinateur, RG6) et leur encadrant. */
+    @Transactional(readOnly = true)
+    public List<StageEncadrement> encadrement() {
+        Coordinateur coord = utilisateurCourant.coordinateur();
+        Long anneeId = anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().map(a -> a.getId()).orElse(-1L);
+        return conventionRepository.findAll().stream()
+                .filter(c -> c.getAnneeUniversitaire().getId().equals(anneeId))
+                .filter(c -> c.getStatut() == StatutConvention.VALIDEE || c.getStatut() == StatutConvention.SIGNEE)
+                .filter(c -> coord.getFiliere() == null
+                        || coord.getFiliere().getId().equals(c.getCandidature().getEtudiant().getFiliere().getId()))
+                .map(c -> {
+                    var et = c.getCandidature().getEtudiant();
+                    var aff = affectationRepository.findFirstByConventionId(c.getId()).orElse(null);
+                    return new StageEncadrement(c.getId(), c.getNumero(), c.getStatut().name(), c.getCandidature().getOffre().getType().name(),
+                            et.getNomComplet(), et.getFiliere().getCode(), c.getCandidature().getOffre().getEntreprise().getRaisonSociale(),
+                            c.getSujet(), c.getDateDebut(), c.getDateFin(), rapportFinalRepository.findByConventionId(c.getId()).isPresent(),
+                            aff == null ? null : aff.getEnseignant().getId(),
+                            aff == null ? null : aff.getEnseignant().getNomComplet());
+                })
+                .sorted(java.util.Comparator.comparing((StageEncadrement x) -> x.enseignantId() != null).thenComparing(StageEncadrement::dateDebut))
+                .toList();
     }
 
     /** F5.1 : charge de chaque enseignant pour l'année en cours, pour choisir l'encadrant. */
@@ -159,6 +193,7 @@ public class SuiviService implements ApplicationRunner {
     public RapportResponse deposerRapport(Long conventionId, String titre, MultipartFile fichier) {
         Etudiant etudiant = utilisateurCourant.etudiant();
         Convention c = trouverConvention(conventionId);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         if (!c.getCandidature().getEtudiant().getId().equals(etudiant.getId())) {
             throw new AccesRefuseException("Cette convention ne vous appartient pas (RG6)");
         }
@@ -201,6 +236,7 @@ public class SuiviService implements ApplicationRunner {
         Utilisateur u = utilisateurCourant.get();
         RapportAvancement r = trouverRapport(rapportId);
         Convention c = r.getConvention();
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         boolean encadrant = u instanceof Enseignant && affectationRepository.existsByConventionIdAndEnseignantId(c.getId(), u.getId());
         boolean entreprise = u instanceof Entreprise && c.getCandidature().getOffre().getEntreprise().getId().equals(u.getId());
         if (!encadrant && !entreprise) {
@@ -230,6 +266,7 @@ public class SuiviService implements ApplicationRunner {
     public EvaluationResponse evaluer(Long conventionId, EvaluationRequest req) {
         Entreprise entreprise = utilisateurCourant.entreprise();
         Convention c = trouverConvention(conventionId);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         if (!c.getCandidature().getOffre().getEntreprise().getId().equals(entreprise.getId())) {
             throw new AccesRefuseException("Cette convention ne concerne pas votre entreprise (RG6)");
         }
@@ -260,6 +297,7 @@ public class SuiviService implements ApplicationRunner {
         // RG41 : la note finale est calculée dès que tout est disponible
         noteFinaleService.calculer(c, e, soutenanceRepository.findByConventionId(conventionId).orElse(null));
         notificationService.notifier(c.getCandidature().getEtudiant(), "EVALUATION_TUTEUR", "Votre tuteur a évalué votre stage.");
+        historiqueService.tracer(entreprise, "Évaluation du tuteur", "Stage de " + c.getCandidature().getEtudiant().getNomComplet());
         return EvaluationResponse.de(e);
     }
 

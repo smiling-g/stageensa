@@ -33,6 +33,12 @@ public final class SuiviDtos {
     }
 
     /** F5.1 : charge de chaque enseignant pour l'année en cours (RG32). */
+    /** Écran d'encadrement du coordinateur : stages validés ou signés et leur encadrant (null si aucun). */
+    public record StageEncadrement(Long conventionId, String numero, String statut, String type, String etudiant,
+            String filiere, String entreprise, String sujet, java.time.LocalDate dateDebut, java.time.LocalDate dateFin, boolean rapportFinalDepose,
+            Long enseignantId, String enseignant) {
+    }
+
     public record ChargeEnseignant(Long id, String nomComplet, String email, long etudiantsEncadres, int maximum) {
     }
 

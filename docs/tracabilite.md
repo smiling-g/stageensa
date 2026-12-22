@@ -54,8 +54,8 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | RG44 | Changement d'état important : notification + e-mail | `NotificationService.notifier()` (dans l'application) ; e-mail | ✅ dans l'application · 👤 e-mail |
 | RG45 | Validation/refus historisés (qui, quand, motif) | `HistoriqueService.enregistrer()` (offres, candidatures, conventions, PV, comptes entreprises, activation) | ✅ |
 | RG46 | Valeurs chiffrées dans une table de paramètres | `Parametre`, `ParametreService` (valeurs par défaut au démarrage) ; `PUT /api/parametres/{cle}` réservé au coordinateur | ✅ |
-| RG47 | Taux de placement = conventions SIGNEE / étudiants de la filière, par année | requête d'agrégation du tableau de bord | 🔜 J5 |
-| RG48 | Année clôturée : archivée, lecture seule | `AnneeUniversitaire.cloturee` ; contrôle dans les services ; clôture par le coordinateur | ✅ offres · 🔜 J5 |
+| RG47 | Taux de placement = conventions SIGNEE / étudiants de la filière, par année | requête JPQL `COUNT … GROUP BY` dans `TableauDeBordService` ; test `ReglesMetierTest` | ✅ |
+| RG48 | Année clôturée : archivée, lecture seule | `AnneeUniversitaire.cloturee` ; contrôle dans les services ; `verifierOuverte()` dans toutes les méthodes qui modifient ; clôture par le coordinateur général (`POST /api/annees/{id}/cloturer`) ; sélecteur d'année en lecture seule dans l'interface ; test | ✅ |
 
 ## Fonctionnalités
 
@@ -73,29 +73,29 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | F4.1 à F4.5 | Conventions : création auto, complément, validation, PDF, version signée | ✅ J2 (back) |
 | F5.1 à F5.4 | Affectation (charge des enseignants), rapports, commentaires, évaluation | ✅ J3 (back) |
 | F6.1 à F6.5 | Rapport final, jury, planification sans conflit, notification, notes + mention | ✅ J3 (back) |
-| F7.1 | Notifications application + e-mail | 🔜 J5 · 👤 e-mail |
-| F7.2 | Tableau de bord étudiant | 🔜 J5 |
-| F7.3 | Tableau de bord coordinateur (SQL d'agrégation, graphiques) | 🔜 J5 (back) / J6 (front existant) |
+| F7.1 | Notifications application + e-mail | ✅ application (`/api/notifications`, cloche) · 👤 e-mail |
+| F7.2 | Tableau de bord étudiant | ✅ |
+| F7.3 | Tableau de bord coordinateur (SQL d'agrégation, graphiques) | ✅ (graphiques : courbe, anneau, barres) |
 | F7.4 | Export CSV | 👤 |
-| F7.5 | Journal consultable par le coordinateur | 🔜 J5 |
+| F7.5 | Journal consultable par le coordinateur | ✅ entité `JournalAction`, `/api/journal`, écran Journal |
 
 ## Travail demandé (partie B) et livrables
 
 | Exigence | Statut |
 |---|---|
-| Interface complète pour les 4 profils (modules 1 à 7) | 🔜 J6 |
+| Interface complète pour les 4 profils (modules 1 à 7) | ✅ React, testée dans le navigateur |
 | Entités, repositories, services, contrôleurs REST, gestion des erreurs | ✅ en cours |
 | RG et cycles de vie dans la couche service | ✅ en cours |
 | Sécurité : authentification, rôles, accès aux données | ✅ Spring Security + JWT |
 | Tâches planifiées : clôture des offres, expiration des acceptations, rappels | ✅ chaque nuit à 2 h + `POST /api/taches/executer` |
 | PDF : **convention ET procès-verbal** | ✅ |
 | E-mails de notification | 👤 |
-| Tableau de bord coordinateur par requêtes SQL d'agrégation (filière, secteur, ville) | 🔜 J5 |
-| Données de démo : ≥ 30 étudiants, 10 entreprises, 25 offres, 60 candidatures | 🔜 J5 |
-| Tests (JUnit 5 / Mockito recommandés) + tests Postman | ✅ 2 tests JUnit · 🔜 J5 (tests des règles) |
+| Tableau de bord coordinateur par requêtes SQL d'agrégation (filière, secteur, ville) | ✅ |
+| Données de démo : ≥ 30 étudiants, 10 entreprises, 25 offres, 60 candidatures | ✅ profil local : 39 étudiants, 11 entreprises (dont 10 validées), 28 offres, 63 candidatures |
+| Tests (JUnit 5 / Mockito recommandés) + tests Postman | ✅ 16 tests JUnit 5 / Mockito (RG1, RG6, RG15 à RG17, RG41, RG42, RG47, RG48, F7.5) |
 | README (installation et exécution) | 👤 |
 | Diagrammes D1, D3 (S1, S2, S3), D4 | 👤 |
-| Diagrammes D2, D5 | ✅ (D2 à mettre à jour à la fin : entités `Fichier` et `EtudiantReference`, champs ajoutés) |
+| Diagrammes D2, D5 | ✅ (D2 à mettre à jour à la fin : entités `Fichier` et `EtudiantReference`, champs ajoutés, `JournalAction`) |
 | Rapport (7 parties, dont ce tableau de traçabilité) | Ichraq, 31/12 → 04/01 |
 
 ## Choix de conception à justifier dans le rapport
@@ -117,3 +117,4 @@ Mis à jour le 22/12/2026, après le Jour 4.
 
 - 22/12/2026 (jours 1 à 3) : relecture du sujet règle par règle. Corrigé : RG6 (un enseignant ne voit que les conventions de ses étudiants encadrés ou de ses jurys), RG30 (format des numéros des données de démo), RG38 (le rapport final n'exige plus la fin du stage, seule la soutenance a lieu après), RG46 (seuils des mentions passés en paramètres).
 - 22/12/2026 (jour 4) : relecture complète du sujet (objectifs, acteurs, concepts, F1 à F7, RG1 à RG48, travail demandé, technologies, livrables). Module 1 complet côté back. Ajouté pendant la vérification : endpoint des paramètres pour le coordinateur (RG46). Reste prévu : tableaux de bord, journal, notifications consultables, clôture d'année, données de démo, tests (J5) ; interface (J6) ; e-mails, CSV, README, D1, D3, D4 (Nouhaila) ; mise à jour du D2.
+- 22/12/2026 (jours 5 et 6) : relecture complète du sujet. Module 7 fait (sauf e-mail et CSV : Nouhaila), RG47 et RG48 complets, données de démo conformes, 16 tests, interface des 4 profils testée dans le navigateur. Corrigé pendant la vérification : une 10e entreprise validée dans la démo, liste des soutenances à planifier limitée aux stages terminés ou avec rapport final (RG38), jeton périmé envoyé à la connexion. Nom affiché : Stage-NI-ENSAKH (NI = Nouhaila et Ichraq). Ajouts visuels hors sujet : animations (sans changement de règle).

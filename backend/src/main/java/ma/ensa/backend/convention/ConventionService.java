@@ -92,6 +92,7 @@ public class ConventionService {
     @Transactional
     public ConventionResponse completer(Long id, ConventionRequest req) {
         Convention c = conventionDeLEntreprise(id);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         if (c.getStatut() == StatutConvention.SIGNEE) {
             throw new BusinessException("Une convention signée n'est plus modifiable : passez par un avenant (RG29)");
         }
@@ -116,6 +117,7 @@ public class ConventionService {
     @Transactional
     public ConventionResponse soumettre(Long id) {
         Convention c = conventionDeLEntreprise(id);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierStatut(c, StatutConvention.BROUILLON, "soumise");
         // RG25 : étudiant, entreprise (déjà liés), tuteur, période, sujet et missions
         if (c.getTuteur() == null) throw new BusinessException("Désignez un tuteur en entreprise (RG25)");
@@ -132,6 +134,7 @@ public class ConventionService {
         c.setStatut(StatutConvention.A_VALIDER);
         notificationService.notifierCoordinateurs(c.getCandidature().getEtudiant().getFiliere(), "CONVENTION_A_VALIDER",
                 "La convention de " + c.getCandidature().getEtudiant().getNomComplet() + " est à valider.");
+        historiqueService.tracer(utilisateurCourant.get(), "Soumission de convention", "Convention n° " + c.getId() + " envoyée au coordinateur");
         return ConventionResponse.de(c);
     }
 
@@ -142,6 +145,7 @@ public class ConventionService {
     public ConventionResponse valider(Long id) {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Convention c = conventionDuCoordinateur(id, coord);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierStatut(c, StatutConvention.A_VALIDER, "validée");
         // RG27 : validée avant la date de début du stage
         if (!LocalDate.now().isBefore(c.getDateDebut())) {
@@ -166,6 +170,7 @@ public class ConventionService {
     public ConventionResponse refuser(Long id, String motif) {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Convention c = conventionDuCoordinateur(id, coord);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierStatut(c, StatutConvention.A_VALIDER, "refusée");
         if (vide(motif)) throw new BusinessException("Le motif du refus est obligatoire (RG26)");
         c.setStatut(StatutConvention.REFUSEE);
@@ -182,6 +187,7 @@ public class ConventionService {
     public ConventionResponse annuler(Long id, String motif) {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Convention c = conventionDuCoordinateur(id, coord);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         if (c.getStatut() == StatutConvention.SIGNEE || c.getStatut() == StatutConvention.REFUSEE
                 || c.getStatut() == StatutConvention.ANNULEE) {
             throw new BusinessException("Une convention " + c.getStatut() + " ne peut pas être annulée (RG26)");
@@ -210,6 +216,7 @@ public class ConventionService {
     public ConventionResponse deposerVersionSignee(Long id, MultipartFile fichier) {
         Etudiant etudiant = utilisateurCourant.etudiant();
         Convention c = trouver(id);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         if (!c.getCandidature().getEtudiant().getId().equals(etudiant.getId())) {
             throw new AccesRefuseException("Cette convention ne vous appartient pas (RG6)");
         }
@@ -228,6 +235,7 @@ public class ConventionService {
                 "La convention " + c.getNumero() + " de " + etudiant.getNomComplet() + " est signée.");
         notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_SIGNEE",
                 "La convention " + c.getNumero() + " est signée.");
+        historiqueService.tracer(etudiant, "Convention signée", "Convention " + c.getNumero() + " : version signée déposée");
         return ConventionResponse.de(c);
     }
 
@@ -237,6 +245,7 @@ public class ConventionService {
     @Transactional
     public ConventionResponse ajouterAvenant(Long id, AvenantRequest req) {
         Convention c = conventionVisible(id);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
         Utilisateur u = utilisateurCourant.get();
         if (!(u instanceof Entreprise) && !(u instanceof Coordinateur)) {
             throw new AccesRefuseException("Seuls l'entreprise et le coordinateur peuvent ajouter un avenant");
@@ -249,6 +258,7 @@ public class ConventionService {
         c.getAvenants().add(a);
         notificationService.notifier(c.getCandidature().getEtudiant(), "AVENANT_AJOUTE",
                 "Un avenant a été ajouté à la convention " + c.getNumero() + " : " + req.motif().trim());
+        historiqueService.tracer(u, "Avenant", "Convention " + c.getNumero() + " : " + req.motif());
         return ConventionResponse.de(c);
     }
 
