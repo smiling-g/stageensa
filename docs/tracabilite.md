@@ -45,11 +45,11 @@ Mis à jour le 22/12/2026, après le Jour 3.
 | RG35 | Commentaire horodaté, non supprimable | `Commentaire.dateHeure` (non modifiable), aucun endpoint de suppression | ✅ |
 | RG36 | Évaluation après la fin, une seule, critères 0-20 | `EvaluationTuteur.convention` unique + service | ✅ |
 | RG37 | Soutenance seulement pour les PFE | `SoutenanceService.planifier()` | ✅ |
-| RG38 | Rapport final (PDF ≤ 20 Mo) avant la soutenance, après la fin du stage | `SoutenanceService` + paramètre | ✅ |
+| RG38 | Rapport final (PDF ≤ 20 Mo) déposé avant de programmer la soutenance ; soutenance après la fin du stage | `SoutenanceService` + paramètre | ✅ |
 | RG39 | Jury : 3 enseignants distincts dont l'encadrant | `SoutenanceService.planifier()` | ✅ |
 | RG40 | Pas de conflit de salle ni d'enseignant, créneau de 45 min | `SoutenanceService.verifierConflits()` + paramètre | ✅ |
 | RG41 | Note PFE = 60 % jury + 40 % tuteur ; autre stage = tuteur | `NoteFinaleService.calculer()` + paramètres | ✅ |
-| RG42 | Admis si ≥ 10 ; mentions | idem | ✅ |
+| RG42 | Admis si ≥ 10 ; mentions | `NoteFinaleService` + paramètres (seuil d'admission et seuils des mentions) | ✅ |
 | RG43 | Notes verrouillées après PV validé ; modification sur demande motivée | `ProcesVerbal.valide` ; déverrouillage motivé par le coordinateur (historisé) | ✅ |
 | RG44 | Changement d'état important : notification + e-mail | `NotificationService.notifier()` (dans l'application) ; e-mail | ✅ dans l'application · 👤 e-mail |
 | RG45 | Validation/refus historisés (qui, quand, motif) | `HistoriqueService.enregistrer()` | ✅ offres à soutenances · 🔜 J4 (JWT) |
@@ -106,3 +106,10 @@ Mis à jour le 22/12/2026, après le Jour 3.
 - Pas de statut CONFIRMEE (RG18) : `Candidature.dateConfirmation`. Statut EXPIREE ajouté pour RG22.
 - Note finale portée par `Convention` (tous les stages ont une note, RG37, RG41).
 - **Adaptation de RG18** (autorisée par le prof pour les changements simples et plus logiques) : l'entreprise peut refuser une candidature dès l'examen du dossier (EN_EXAMEN), sans entretien obligatoire, toujours avec un motif (RG19). Le D5 Candidature est mis à jour en conséquence.
+- Le tuteur n'a pas de compte (le sujet prévoit 4 profils) : il commente les rapports et évalue le stage par le compte de son entreprise (RG35, F5.4).
+- Une candidature acceptée doit toujours être confirmée, même si c'est la seule : la convention naît de la confirmation (RG24), et sans confirmation l'acceptation expire après 7 jours (RG22).
+- Petits contrôles logiques ajoutés : les notes du jury se saisissent à partir du début de la soutenance ; l'alerte RG28 va au coordinateur, et aussi à l'étudiant et à l'entreprise ; un stage dont la convention n'est pas SIGNEE au début ne peut plus être signé (RG27).
+
+## Vérification de fin de journée
+
+- 22/12/2026 (jours 1 à 3) : relecture du sujet règle par règle. Corrigé : RG6 (un enseignant ne voit que les conventions de ses étudiants encadrés ou de ses jurys), RG30 (format des numéros des données de démo), RG38 (le rapport final n'exige plus la fin du stage, seule la soutenance a lieu après), RG46 (seuils des mentions passés en paramètres).

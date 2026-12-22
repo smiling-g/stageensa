@@ -49,17 +49,17 @@ public class NoteFinaleService {
         }
         finale = arrondir(finale);
         c.setNoteFinale(finale);
-        c.setAdmis(finale >= parametreService.entier(ParametreService.NOTE_ADMISSION));
-        c.setMention(mention(finale));
+        boolean admis = finale >= parametreService.entier(ParametreService.NOTE_ADMISSION);
+        c.setAdmis(admis);
+        c.setMention(admis ? mention(finale) : null);
     }
 
-    // RG42 : passable [10,12[, assez bien [12,14[, bien [14,16[, très bien >= 16
-    public static Mention mention(double note) {
-        if (note >= 16) return Mention.TRES_BIEN;
-        if (note >= 14) return Mention.BIEN;
-        if (note >= 12) return Mention.ASSEZ_BIEN;
-        if (note >= 10) return Mention.PASSABLE;
-        return null;
+    // RG42, RG46 : passable [10,12[, assez bien [12,14[, bien [14,16[, très bien >= 16 (seuils dans la table de paramètres)
+    private Mention mention(double note) {
+        if (note >= parametreService.entier(ParametreService.MENTION_TRES_BIEN)) return Mention.TRES_BIEN;
+        if (note >= parametreService.entier(ParametreService.MENTION_BIEN)) return Mention.BIEN;
+        if (note >= parametreService.entier(ParametreService.MENTION_ASSEZ_BIEN)) return Mention.ASSEZ_BIEN;
+        return Mention.PASSABLE;
     }
 
     private static double arrondir(double v) {

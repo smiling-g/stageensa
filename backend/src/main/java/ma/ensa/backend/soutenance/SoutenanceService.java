@@ -85,7 +85,7 @@ public class SoutenanceService {
 
     // ===================== Étudiant : rapport final (F6.1) =====================
 
-    /** F6.1, RG37, RG38 : PFE uniquement, PDF <= 20 Mo, après la fin du stage et avant la soutenance. */
+    /** F6.1, RG37, RG38 : PFE uniquement, PDF <= 20 Mo, avant la soutenance (redépôt possible jusque-là). */
     @Transactional
     public RapportFinalResponse deposerRapportFinal(Long conventionId, MultipartFile fichier) {
         Etudiant etudiant = utilisateurCourant.etudiant();
@@ -94,9 +94,6 @@ public class SoutenanceService {
             throw new AccesRefuseException("Cette convention ne vous appartient pas (RG6)");
         }
         verifierPfeSigne(c);
-        if (!LocalDate.now().isAfter(c.getDateFin())) {
-            throw new BusinessException("Le rapport final se dépose après la date de fin du stage (RG38)");
-        }
         soutenanceRepository.findByConventionId(conventionId).ifPresent(s -> {
             if (!LocalDateTime.now().isBefore(s.getDateHeure())) {
                 throw new BusinessException("Le rapport final doit être déposé avant la soutenance (RG38)");

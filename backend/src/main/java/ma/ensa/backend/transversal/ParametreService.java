@@ -32,6 +32,9 @@ public class ParametreService implements ApplicationRunner {
     public static final String PONDERATION_JURY = "note.ponderation_jury";
     public static final String PONDERATION_TUTEUR = "note.ponderation_tuteur";
     public static final String NOTE_ADMISSION = "note.admission";
+    public static final String MENTION_ASSEZ_BIEN = "note.mention_assez_bien";
+    public static final String MENTION_BIEN = "note.mention_bien";
+    public static final String MENTION_TRES_BIEN = "note.mention_tres_bien";
 
     private static final Map<String, String[]> DEFAUTS = new LinkedHashMap<>();
     static {
@@ -52,6 +55,9 @@ public class ParametreService implements ApplicationRunner {
         DEFAUTS.put(PONDERATION_JURY, new String[] {"60", "Poids de la moyenne du jury dans la note d'un PFE, en % (RG41)"});
         DEFAUTS.put(PONDERATION_TUTEUR, new String[] {"40", "Poids de l'évaluation du tuteur dans la note d'un PFE, en % (RG41)"});
         DEFAUTS.put(NOTE_ADMISSION, new String[] {"10", "Note minimale pour être admis (RG42)"});
+        DEFAUTS.put(MENTION_ASSEZ_BIEN, new String[] {"12", "Note minimale pour la mention assez bien (RG42)"});
+        DEFAUTS.put(MENTION_BIEN, new String[] {"14", "Note minimale pour la mention bien (RG42)"});
+        DEFAUTS.put(MENTION_TRES_BIEN, new String[] {"16", "Note minimale pour la mention très bien (RG42)"});
     }
 
     private final ParametreRepository parametreRepository;

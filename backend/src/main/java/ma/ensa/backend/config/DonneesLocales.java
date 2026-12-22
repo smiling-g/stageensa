@@ -157,7 +157,7 @@ public class DonneesLocales implements CommandLineRunner {
             Convention c = new Convention();
             c.setCandidature(cand);
             c.setAnneeUniversitaire(annee);
-            c.setNumero("CONV-" + debut.getYear() + "-DEMO" + rang++);
+            c.setNumero(String.format("CONV-%d-%04d", debut.getYear(), rang++)); // RG30
             c.setStatut(StatutConvention.SIGNEE);
             c.setDateDebut(debut);
             c.setDateFin(fin);
