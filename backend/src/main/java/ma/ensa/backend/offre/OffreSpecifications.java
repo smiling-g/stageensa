@@ -50,7 +50,9 @@ public final class OffreSpecifications {
         return (r, q, cb) -> {
             if (motCle == null || motCle.isBlank()) return null;
             String m = "%" + motCle.trim().toLowerCase() + "%";
-            return cb.or(cb.like(cb.lower(r.get("titre")), m), cb.like(cb.lower(r.get("description")), m));
+            // Mot-clé cherché dans le titre, la description et le nom de l'entreprise
+            return cb.or(cb.like(cb.lower(r.get("titre")), m), cb.like(cb.lower(r.get("description")), m),
+                    cb.like(cb.lower(r.get("entreprise").get("raisonSociale")), m));
         };
     }
 }

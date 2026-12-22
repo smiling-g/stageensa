@@ -13,6 +13,8 @@ import ma.ensa.backend.compte.dto.CompteDtos.ConnexionRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.ConnexionResponse;
 import ma.ensa.backend.compte.dto.CompteDtos.InscriptionEntrepriseRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.InscriptionEtudiantRequest;
+import ma.ensa.backend.compte.dto.CompteDtos.MotDePasseOublieRequest;
+import ma.ensa.backend.compte.dto.CompteDtos.ReinitialisationRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.ReferenceResponse;
 import ma.ensa.backend.compte.dto.CompteDtos.UtilisateurResponse;
 import ma.ensa.backend.compte.dto.CompteDtos.VerifierEtudiantRequest;
@@ -25,9 +27,12 @@ public class AuthController {
     private final AuthService authService;
     private final ProfilService profilService;
 
-    public AuthController(AuthService authService, ProfilService profilService) {
+    private final MotDePasseOublieService motDePasseOublieService;
+
+    public AuthController(AuthService authService, ProfilService profilService, MotDePasseOublieService motDePasseOublieService) {
         this.authService = authService;
         this.profilService = profilService;
+        this.motDePasseOublieService = motDePasseOublieService;
     }
 
     @PostMapping("/connexion")
@@ -56,5 +61,18 @@ public class AuthController {
     @GetMapping("/moi")
     public UtilisateurResponse moi() {
         return profilService.profil();
+    }
+
+    /** Mot de passe oublié : même réponse que le compte existe ou non. */
+    @PostMapping("/mot-de-passe-oublie")
+    public java.util.Map<String, String> motDePasseOublie(@Valid @RequestBody MotDePasseOublieRequest req) {
+        motDePasseOublieService.demander(req.email());
+        return java.util.Map.of("message", "Si un compte actif correspond à cette adresse, un e-mail avec un lien vient d'être envoyé.");
+    }
+
+    @PostMapping("/reinitialiser-mot-de-passe")
+    public java.util.Map<String, String> reinitialiser(@Valid @RequestBody ReinitialisationRequest req) {
+        motDePasseOublieService.reinitialiser(req.jeton(), req.motDePasse());
+        return java.util.Map.of("message", "Mot de passe modifié : vous pouvez vous connecter.");
     }
 }

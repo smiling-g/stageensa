@@ -166,6 +166,7 @@ public class CompteService {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Utilisateur u = compteVisible(coord, id);
         if (u.getId().equals(coord.getId())) throw new BusinessException("Vous ne pouvez pas désactiver votre propre compte");
+        verifierGestionCoordinateur(coord, u, !actif);
         u.setActif(actif);
         historiqueService.enregistrer(coord, "COMPTE", u.getId(), actif ? Decision.VALIDE : Decision.REFUSE,
                 actif ? "Activation du compte" : "Désactivation du compte");
@@ -178,6 +179,7 @@ public class CompteService {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Utilisateur u = compteVisible(coord, id);
         if (u.getId().equals(coord.getId())) throw new BusinessException("Vous ne pouvez pas supprimer votre propre compte");
+        verifierGestionCoordinateur(coord, u, true);
         boolean lie = switch (u) {
             case Etudiant e -> candidatureRepository.existsByEtudiantId(e.getId());
             case Entreprise en -> offreRepository.existsByEntrepriseId(en.getId());
@@ -288,6 +290,24 @@ public class CompteService {
 
     private Utilisateur trouver(Long id) {
         return utilisateurRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Compte " + id + " introuvable"));
+    }
+
+    /**
+     * Comptes des coordinateurs : seul le coordinateur général les gère (un coordinateur de filière n'y touche pas, RG6),
+     * et le premier coordinateur général (créé au démarrage) ne peut être ni désactivé ni supprimé : la plateforme garde toujours un administrateur.
+     */
+    private void verifierGestionCoordinateur(Coordinateur coord, Utilisateur cible, boolean retrait) {
+        if (!(cible instanceof Coordinateur c)) return;
+        if (coord.getFiliere() != null) {
+            throw new AccesRefuseException("Seul le coordinateur général peut gérer les comptes des coordinateurs");
+        }
+        if (retrait && c.getFiliere() != null) return;
+        Long principal = utilisateurRepository.findByRole(Role.COORDINATEUR).stream()
+                .filter(u -> u instanceof Coordinateur x && x.getFiliere() == null)
+                .map(Utilisateur::getId).min(Long::compare).orElse(null);
+        if (retrait && c.getId().equals(principal)) {
+            throw new BusinessException("Le coordinateur général principal ne peut être ni désactivé ni supprimé");
+        }
     }
 
     private Utilisateur compteVisible(Coordinateur coord, Long id) {

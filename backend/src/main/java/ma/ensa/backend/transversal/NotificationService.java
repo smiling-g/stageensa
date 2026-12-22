@@ -11,17 +11,20 @@ import ma.ensa.backend.utilisateur.UtilisateurRepository;
 
 /**
  * F7.1, RG44 : chaque changement d'état important crée une notification dans l'application.
- * Point d'extension prévu pour l'envoi d'e-mails (tâche de Nouhaila).
+ * Chaque notification part aussi par e-mail (EmailService, après validation de la transaction).
  */
 @Service
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final EmailService emailService;
 
-    public NotificationService(NotificationRepository notificationRepository, UtilisateurRepository utilisateurRepository) {
+    public NotificationService(NotificationRepository notificationRepository, UtilisateurRepository utilisateurRepository,
+            EmailService emailService) {
         this.notificationRepository = notificationRepository;
         this.utilisateurRepository = utilisateurRepository;
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -31,6 +34,10 @@ public class NotificationService {
         n.setType(type);
         n.setMessage(message);
         notificationRepository.save(n);
+        // RG44 : la même information part par e-mail (comptes actifs seulement, RG5)
+        if (destinataire.isActif()) {
+            emailService.notification(destinataire, type, message);
+        }
     }
 
     /** Notifie les coordinateurs de la filière (et ceux sans filière, qui voient tout). */

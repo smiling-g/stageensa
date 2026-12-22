@@ -6,7 +6,7 @@ import { Bouton, Carte, Champ, Coeur, Compatibilite, EnTete, Fenetre, Filtres, R
 
 export default function Offres() {
   const { moi } = useOutletContext();
-  const [filtres, setFiltres] = useState({ q: "", type: "", ville: "", competenceId: "" });
+  const [filtres, setFiltres] = useState({ q: "", type: "", ville: "", entrepriseId: "", competenceId: "" });
   const [page, setPage] = useState(0);
   const [q, setQ] = useState("");
   useEffect(() => {
@@ -17,6 +17,7 @@ export default function Offres() {
   Object.entries(filtres).forEach(([k, v]) => v && params.set(k, v));
   const etat = useApi(`/api/offres?${params}`);
   const competences = useApi("/api/referentiel/competences");
+  const entreprises = useApi("/api/offres/entreprises");
   const mes = useApi("/api/candidatures/mes-candidatures");
   const [ouverte, setOuverte] = useState(null);
   const { action, element } = useToast();
@@ -59,6 +60,10 @@ export default function Offres() {
             {Object.entries(TYPES_OFFRE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <input className="es-input" style={{ width: 150 }} placeholder="Ville" value={filtres.ville} onChange={(e) => (setFiltres({ ...filtres, ville: e.target.value }), setPage(0))} />
+          <select className="es-input" style={{ width: "auto" }} value={filtres.entrepriseId} onChange={(e) => (setFiltres({ ...filtres, entrepriseId: e.target.value }), setPage(0))}>
+            <option value="">Toutes les entreprises</option>
+            {(entreprises.data || []).map((x) => <option key={x.id} value={x.id}>{x.raisonSociale}</option>)}
+          </select>
           <select className="es-input" style={{ width: "auto" }} value={filtres.competenceId} onChange={(e) => (setFiltres({ ...filtres, competenceId: e.target.value }), setPage(0))}>
             <option value="">Toutes les compétences</option>
             {(competences.data || []).map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}

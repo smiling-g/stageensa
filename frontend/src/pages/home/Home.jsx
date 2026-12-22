@@ -3,6 +3,7 @@ import Logo from "./Logo";
 import Navbar from "./Navbar";
 import { ICONS } from "./icons";
 import "./Home.css";
+import { getSession } from "../../services/api";
 
 /* ---------- Données ---------- */
 
@@ -258,7 +259,7 @@ export default function Home() {
             l'offre à la soutenance finale.
           </p>
           <div className="hero__cta">
-            <a className="btn btn--light" href="/login">
+            <a className="btn btn--light" href={getSession() ? `/espace/${getSession().role}` : "/login"}>
               Accéder à l'espace
             </a>
             <a className="btn btn--outline" href="#processus">

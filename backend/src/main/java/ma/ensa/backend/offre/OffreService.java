@@ -69,6 +69,17 @@ public class OffreService {
 
     // ===================== Lecture =====================
 
+    /** F2.4 : entreprises qui ont au moins une offre visible (liste du filtre « entreprise » du catalogue). */
+    @Transactional(readOnly = true)
+    public List<OffreResponse.EntrepriseResume> entreprisesDuCatalogue() {
+        return offreRepository.findAll(OffreSpecifications.visibles()).stream()
+                .map(o -> o.getEntreprise())
+                .distinct()
+                .sorted(java.util.Comparator.comparing(e -> e.getRaisonSociale().toLowerCase()))
+                .map(e -> new OffreResponse.EntrepriseResume(e.getId(), e.getRaisonSociale(), e.getSecteur(), e.getVille()))
+                .toList();
+    }
+
     /** F2.4 : catalogue paginé avec filtres. RG11 : seulement les offres visibles. */
     @Transactional(readOnly = true)
     public PageResponse<OffreResponse> catalogue(TypeOffre type, String ville, Long entrepriseId, Long competenceId,

@@ -73,7 +73,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | F4.1 à F4.5 | Conventions : création auto, complément, validation, PDF, version signée | ✅ J2 (back) |
 | F5.1 à F5.4 | Affectation (charge des enseignants), rapports, commentaires, évaluation | ✅ J3 (back) |
 | F6.1 à F6.5 | Rapport final, jury, planification sans conflit, notification, notes + mention | ✅ J3 (back) |
-| F7.1 | Notifications application + e-mail | ✅ application (`/api/notifications`, cloche) · 👤 e-mail |
+| F7.1 | Notifications application + e-mail | ✅ application (`/api/notifications`, cloche) + e-mail à chaque notification (`EmailService`, Spring Mail, SMTP Resend, envoi après validation de la transaction) |
 | F7.2 | Tableau de bord étudiant | ✅ |
 | F7.3 | Tableau de bord coordinateur (SQL d'agrégation, graphiques) | ✅ (graphiques : courbe, anneau, barres) |
 | F7.4 | Export CSV | 👤 |
@@ -89,7 +89,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | Sécurité : authentification, rôles, accès aux données | ✅ Spring Security + JWT |
 | Tâches planifiées : clôture des offres, expiration des acceptations, rappels | ✅ chaque nuit à 2 h + `POST /api/taches/executer` |
 | PDF : **convention ET procès-verbal** | ✅ |
-| E-mails de notification | 👤 |
+| E-mails de notification | ✅ `EmailService` (Spring Mail) ; désactivé en démo locale |
 | Tableau de bord coordinateur par requêtes SQL d'agrégation (filière, secteur, ville) | ✅ |
 | Données de démo : ≥ 30 étudiants, 10 entreprises, 25 offres, 60 candidatures | ✅ profil local : 39 étudiants, 11 entreprises (dont 10 validées), 28 offres, 63 candidatures |
 | Tests (JUnit 5 / Mockito recommandés) + tests Postman | ✅ 16 tests JUnit 5 / Mockito (RG1, RG6, RG15 à RG17, RG41, RG42, RG47, RG48, F7.5) |
@@ -129,4 +129,8 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | Mode sombre mémorisé | bouton lune/soleil, variables CSS | navigateur |
 | Animations (transitions, cascade, compteurs, confettis) | `Espace.css`, `ui.jsx` | navigateur |
 | Filières réelles de l'ENSA Khouribga et départements | `ReferentielInitial` (tous environnements) | `ReglesMetierTest` |
+| Mot de passe oublié (lien par e-mail, 30 min, usage unique, empreinte SHA-256) | `MotDePasseOublieService`, pages `/mot-de-passe-oublie` et `/reinitialiser-mot-de-passe` | `MotDePasseEtFiltreTest` |
+| Filtre « entreprise » du catalogue (complète F2.4) et recherche par nom d'entreprise | `/api/offres/entreprises`, liste déroulante | `MotDePasseEtFiltreTest` |
+| Comptes coordinateurs gérés par le coordinateur général seulement ; coordinateur principal jamais supprimé ni désactivé | `CompteService.verifierGestionCoordinateur` | `ReglesMetierTest` |
+| Confirmation avant déconnexion ; session gardée en revenant à l'accueil | `EspaceLayout`, `Navbar` | navigateur |
 

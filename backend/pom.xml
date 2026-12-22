@@ -42,6 +42,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
+		<!-- F7.1, RG44 : e-mails de notification (Spring Mail, envoyés par SMTP via Resend) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
 		<!-- Jour 4 : authentification JWT (F1.4), BCrypt (RG1) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

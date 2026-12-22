@@ -112,4 +112,12 @@ public final class CompteDtos {
 
     public record ParametreRequest(@NotBlank String valeur) {
     }
+
+    /** Mot de passe oublié (valeur ajoutée). */
+    public record MotDePasseOublieRequest(@NotBlank @Email String email) {
+    }
+
+    public record ReinitialisationRequest(@NotBlank String jeton,
+            @NotBlank @Size(min = 8, message = "doit contenir au moins 8 caractères") String motDePasse) {
+    }
 }

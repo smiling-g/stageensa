@@ -1,4 +1,5 @@
 import Logo from "./Logo";
+import { getSession } from "../../services/api";
 
 const NAV = [
   { label: "Accueil", href: "#accueil" },
@@ -11,6 +12,7 @@ const NAV = [
 
 // base = "" sur l'accueil, "/" sur les autres pages (pour revenir aux sections de l'accueil)
 export default function Navbar({ base = "" }) {
+  const session = getSession();
   return (
     <header className="nav">
       <div className="nav__inner">
@@ -31,12 +33,21 @@ export default function Navbar({ base = "" }) {
         </nav>
 
         <div className="nav__actions">
-          <a className="btn btn--ghost-dark" href="/login">
-            Se connecter
-          </a>
-          <a className="btn btn--red" href="/register">
-            Créer un compte
-          </a>
+          {session ? (
+            // Déjà connecté (retour à l'accueil par le logo) : la session reste ouverte
+            <a className="btn btn--red" href={`/espace/${session.role}`}>
+              Mon espace
+            </a>
+          ) : (
+            <>
+              <a className="btn btn--ghost-dark" href="/login">
+                Se connecter
+              </a>
+              <a className="btn btn--red" href="/register">
+                Créer un compte
+              </a>
+            </>
+          )}
         </div>
       </div>
     </header>
