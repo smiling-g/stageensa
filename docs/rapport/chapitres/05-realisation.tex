@@ -7,44 +7,51 @@ avec le jeu de données de démonstration.
 % =====================================================================
 \section{Pages publiques}
 
-\capture{19-accueil.png}{Page d'accueil de la plateforme}{0.92}
+\capture{19-accueil.jpg}{Page d'accueil de la plateforme}{0.92}
 La page d'accueil présente la plateforme, ses quatre profils et le parcours d'un stage ; les chiffres
 affichés en bas de page sont lus en direct dans la base. L'inscription d'un étudiant est vérifiée contre la
 liste officielle de l'école (\F{1.1}, \rg{4}) ; celle d'une entreprise attend la validation du coordinateur
 général (\F{1.2}, \rg{3}).
 
-\capture{23-connexion.png}{Connexion par profil (F1.4)}{0.8}
+\capture{23-connexion.jpg}{Connexion par profil (F1.4)}{0.8}
+Chaque profil se connecte avec son e-mail et son mot de passe (\F{1.4}). Le serveur compare le mot de passe
+à son empreinte BCrypt (\rg{1}) puis renvoie un jeton JWT valable 8 heures, joint ensuite à chaque requête.
+Un compte désactivé est refusé (\rg{5}) ; une entreprise non encore validée peut se connecter mais ne
+peut pas publier d'offre (\rg{3}).
 
 % =====================================================================
 \section{Espace étudiant}
 
-\capture{26-catalogue-offres.png}{Catalogue des offres : recherche, filtres et pagination (F2.4)}{0.92}
+\capture{26-catalogue-offres.jpg}{Catalogue des offres : recherche, filtres et pagination (F2.4)}{0.92}
 Le catalogue (\F{2.4}) n'affiche que les offres publiées dont la date limite n'est pas dépassée
 (\rg{11}). Il propose une recherche par mot-clé, des filtres (type, ville, entreprise, compétence), une
 pagination côté serveur, la date de clôture et un taux de compatibilité avec les compétences de l'étudiant.
 
-\capture{28-mes-candidatures.png}{Suivi des candidatures et confirmation dans le délai (F3.2, F3.6, RG22)}{0.92}
+\capture{28-mes-candidatures.jpg}{Suivi des candidatures et confirmation dans le délai (F3.2, F3.6, RG22)}{0.92}
 L'étudiant suit chacune de ses candidatures (\F{3.2}). Une candidature acceptée affiche un compte à rebours
 jusqu'à la fin du délai de confirmation (\rg{22}) ; la confirmation annule les autres acceptations et crée
 la convention (\F{3.6}, \rg{24}).
 
-\capture{29-regle-refusee.png}{Une règle de gestion refuse l'action et l'explique (ici RG16 : offre d'une autre filière)}{0.85}
+\capture{29-regle-refusee.jpg}{Une règle de gestion refuse l'action et l'explique (ici RG16 : offre d'une autre filière)}{0.85}
 Toute action contraire à une règle de gestion est refusée par le serveur ; l'interface affiche le message en
 indiquant la règle concernée.
 
 % =====================================================================
 \section{Espace entreprise}
 
-\capture{36-candidatures-recues.png}{Candidatures reçues : examen, entretien, acceptation ou refus motivé (F3.3)}{0.92}
+\capture{36-candidatures-recues.jpg}{Candidatures reçues : examen, entretien, acceptation ou refus motivé (F3.3)}{0.92}
 L'entreprise traite les candidatures reçues (\F{3.3}) : mise en examen, entretien (\rg{21}), acceptation
 dans la limite des places (\rg{20}) ou refus avec un motif visible de l'étudiant (\rg{19}).
 
-\capture{38-convention-entreprise.png}{Complément de la convention par l'entreprise (F4.2, RG25)}{0.85}
+\capture{38-convention-entreprise.jpg}{Complément de la convention par l'entreprise (F4.2, RG25)}{0.85}
+La convention est créée automatiquement à la confirmation de l'étudiant (\rg{24}). L'entreprise la
+complète : tuteur, période, sujet, missions et gratification éventuelle, qui doit être strictement positive
+(\rg{25}). Elle ne peut la soumettre au coordinateur que si tous ces éléments sont présents.
 
 % =====================================================================
 \section{Espace enseignant}
 
-\capture{40-enseignant-rapports.png}{Rapports d'un étudiant encadré et commentaires horodatés (F5.3, RG35)}{0.92}
+\capture{40-enseignant-rapports.jpg}{Rapports d'un étudiant encadré et commentaires horodatés (F5.3, RG35)}{0.92}
 L'enseignant ne voit que les étudiants qu'il encadre (\rg{6}). Il consulte leurs rapports d'avancement et
 les commente ; un commentaire est horodaté et ne peut pas être supprimé (\rg{35}). Il saisit aussi sa note
 de jury pour les soutenances auxquelles il participe (\F{6.5}).
@@ -52,23 +59,37 @@ de jury pour les soutenances auxquelles il participe (\F{6.5}).
 % =====================================================================
 \section{Espace coordinateur}
 
-\capture{42-tableau-coordinateur.png}{Tableau de bord du coordinateur (F7.3)}{0.95}
+\capture{42-tableau-coordinateur.jpg}{Tableau de bord du coordinateur (F7.3)}{0.95}
 Le tableau de bord (\F{7.3}) regroupe les validations en attente, le taux de placement par filière
 (\rg{47}), les candidatures par mois, la répartition des offres et la charge des encadrants. Les chiffres
 sont calculés par des requêtes d'agrégation (section~\ref{sec:code-agregation}) pour l'année choisie.
 
-\capture{43-export-csv-excel.png}{Export CSV des conventions, ouvert dans Excel (F7.4)}{0.95}
+\capture{43-export-csv-excel.jpg}{Export CSV des conventions, ouvert dans Excel (F7.4)}{0.95}
+Le coordinateur exporte trois listes en CSV (\F{7.4}) : étudiants sans stage, conventions et
+soutenances. Le fichier utilise le séparateur « ; » et un encodage UTF-8 lisible par Excel ; un
+coordinateur de filière n'exporte que sa filière (\rg{6}).
 
-\capture{46-validation-convention.png}{Validation d'une convention par le coordinateur (F4.3)}{0.92}
+\capture{46-validation-convention.jpg}{Validation d'une convention par le coordinateur (F4.3)}{0.92}
+Le coordinateur valide la convention avant la date de début du stage (\rg{27}) ou la refuse avec un
+motif ; chaque décision est historisée (\rg{45}). La validation attribue un numéro unique
+\code{CONV-ANNEE-NNNN} et génère le PDF ci-dessous (\rg{30}).
 
 \begin{figure}[H]\centering
 \IfFileExists{images/13-convention-exemple.pdf}{\fbox{\includegraphics[page=1,width=0.62\linewidth]{13-convention-exemple.pdf}}}{\captureAFaire{13-convention-exemple.pdf}}
 \caption{Convention générée en PDF à la validation, avec son numéro unique (F4.4, RG30)}
 \end{figure}
+Ce document reprend les informations validées ; l'étudiant le télécharge, le fait signer et dépose la
+version signée, ce qui fait passer la convention au statut \code{SIGNEE} (\F{4.5}).
 
-\capture{48-conflit-soutenance.png}{Planification d'une soutenance : conflit de salle détecté (F6.3, RG40)}{0.85}
+\capture{48-conflit-soutenance.jpg}{Planification d'une soutenance : conflit de salle détecté (F6.3, RG40)}{0.85}
+Pour planifier une soutenance (\F{6.3}), le coordinateur choisit la date, la salle et un jury de trois
+enseignants distincts dont l'encadrant (\rg{39}). Le serveur refuse le créneau si la salle ou un membre
+du jury est déjà pris sur une soutenance qui chevauche (\rg{40}) : ici, la salle est occupée.
 
-\capture{49-pv-valide.png}{Procès-verbal validé : notes verrouillées et note finale calculée (F6.5, RG41--RG43)}{0.92}
+\capture{49-pv-valide.jpg}{Procès-verbal validé : notes verrouillées et note finale calculée (F6.5, RG41--RG43)}{0.92}
+Chaque membre du jury saisit sa note. Avec les trois notes et l'évaluation du tuteur, la note finale est
+calculée (60~\% jury, 40~\% tuteur pour un PFE, \rg{41}) avec sa mention (\rg{42}). Une fois le
+procès-verbal validé par le coordinateur, les notes sont verrouillées (\rg{43}) et le PDF est généré.
 
 \begin{figure}[H]\centering
 \IfFileExists{images/14-pv-soutenance-exemple.pdf}{\fbox{\includegraphics[page=1,width=0.62\linewidth]{14-pv-soutenance-exemple.pdf}}}{\captureAFaire{14-pv-soutenance-exemple.pdf}}
@@ -84,14 +105,51 @@ universitaires (une année clôturée reste consultable, \rg{48}) et le journal 
 Chaque changement d'état important crée une notification dans l'application (\rg{44}) ; les événements
 importants sont aussi envoyés par e-mail, une fois la transaction validée.
 
-\captureAFaire{56-email-notification.png --- un e-mail de notification reçu (ex. « Compte entreprise à valider »)}
+\captureAFaire{56-email-notification.jpg --- un e-mail de notification reçu (ex. « Compte entreprise à valider »)}
 
 \begin{figure}[H]\centering
-\IfFileExists{images/57a-email-mot-de-passe-oublie.png}{\includegraphics[width=0.8\linewidth]{57a-email-mot-de-passe-oublie.png}}{\captureAFaire{57a}}
+\IfFileExists{images/57a-email-mot-de-passe-oublie.jpg}{\includegraphics[width=0.8\linewidth]{57a-email-mot-de-passe-oublie.jpg}}{\captureAFaire{57a}}
 \caption{E-mail envoyé par la plateforme (réinitialisation du mot de passe)}
 \end{figure}
+Le lien de réinitialisation est à usage unique et expire après 30 minutes ; seule une empreinte du jeton
+est stockée dans la base.
 
-\captureAFaire{58-resend-emails.png --- liste des e-mails envoyés, dans le tableau de bord du service d'envoi}
+\captureAFaire{58-resend-emails.jpg --- liste des e-mails envoyés, dans le tableau de bord du service d'envoi}
+
+% =====================================================================
+\section{Valeurs ajoutées}\label{chap:va}
+
+Au-delà des fonctionnalités F1 à F7 demandées par le sujet, nous avons ajouté plusieurs fonctionnalités qui
+améliorent l'usage réel de la plateforme.
+
+\subsection{Fonctionnalités réalisées}
+\begin{itemize}
+  \item \textbf{Mot de passe oublié} : lien de réinitialisation envoyé par e-mail, valable 30 minutes et à
+        usage unique ; seule une empreinte SHA-256 du jeton est stockée, et la réponse est identique que
+        l'adresse existe ou non.
+  \item \textbf{E-mails réels} : envoi par un service SMTP (Resend) depuis un domaine vérifié, uniquement
+        pour les événements importants, après validation de la transaction.
+  \item \textbf{Liste officielle de l'école} : importée en CSV par le coordinateur ; elle garantit qu'un
+        étudiant ne peut pas choisir librement sa filière ou son année.
+  \item \textbf{Coordinateur général et coordinateurs de filière} : le premier voit toutes les filières,
+        valide les entreprises et crée les coordinateurs ; les seconds sont limités à leur filière.
+  \item \textbf{Taux de compatibilité} entre les compétences de l'étudiant et celles demandées par l'offre,
+        et \textbf{favoris}.
+  \item \textbf{Exports CSV} (étudiants sans stage, conventions, soutenances), lisibles dans Excel.
+  \item \textbf{Statistiques publiques} réelles sur la page d'accueil.
+  \item \textbf{Comptes à rebours} sur les échéances (clôture d'une offre, délai de confirmation).
+  \item \textbf{Mode sombre} et interface adaptée aux petits écrans.
+  \item \textbf{Déploiement en ligne} du front, de l'API et de la base, avec redéploiement automatique.
+\end{itemize}
+
+\subsection{Valeur ajoutée de Nouhaila}
+
+\aCompleterNouhaila{%
+Décrire la valeur ajoutée choisie (par exemple un assistant basé sur un LLM : aide à la rédaction d'une
+offre, résumé d'une candidature, recommandation d'offres, ou une autre idée). Pour chacune :
+le besoin auquel elle répond, son fonctionnement (schéma simple si utile), les choix techniques, une ou deux
+captures d'écran, ses limites et les précautions prises (données personnelles, clé d'API jamais dans le
+code).}
 
 % =====================================================================
 \section{Extraits de code significatifs}
