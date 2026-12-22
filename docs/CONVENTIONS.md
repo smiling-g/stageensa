@@ -2,7 +2,7 @@
 
 Ces règles servent à ce que le code d'Ichraq et celui de Nouhaila se ressemblent et ne se marchent pas dessus. Elles sont **proposées par Claude et validées par le binôme** (ce ne sont pas des règles du prof). Toute modification se discute à deux, puis se met à jour dans ce fichier.
 
-Version 2, 20 décembre 2026.
+Version 3, 22 décembre 2026.
 
 ---
 
@@ -41,7 +41,7 @@ Les noms de classes, de champs et de méthodes sont **en français**, comme dans
   - Compositions du diagramme (`PieceJointe`, `Commentaire`, etc.) : `cascade = CascadeType.ALL` et `orphanRemoval = true`.
 - **Héritage de `Utilisateur`** : `@Inheritance(strategy = InheritanceType.JOINED)` (une table `utilisateur` commune + une table par sous-classe). C'est le plus clair pour le rapport et pour l'unicité de `numeroEtudiant` (RG4). Décision de Nouhaila, à confirmer avant d'écrire l'entité.
 - **Mots réservés SQL** : ne jamais nommer une classe ou un champ `user`, `order`, `group`, `limit`, `table`. C'est pour cela que la classe s'appelle `Utilisateur`.
-- Pas de Lombok pour l'instant (voir section 7). Les getters et setters se génèrent avec Eclipse (clic droit → Source → Generate Getters and Setters).
+- **Lombok** (depuis le 22/12) : `@Getter @Setter @NoArgsConstructor` sur les entités, pour ne pas écrire des centaines de getters/setters. Jamais `@Data` sur une entité (problèmes avec les relations JPA).
 
 ---
 
@@ -95,7 +95,7 @@ Les noms de classes, de champs et de méthodes sont **en français**, comme dans
 
 ## 7. Outils et dépendances
 
-- **Lombok : on ne l'utilise pas** pour l'instant. Il est dans le `pom.xml`, mais Eclipse demande une installation supplémentaire, sinon le code apparaît en erreur. On évite ce risque.
+- **Lombok : utilisé depuis le 22/12.** Eclipse doit l'avoir installé une fois (`java -jar lombok.jar`, puis choisir Eclipse), sinon le code apparaît en erreur dans l'éditeur (Maven, lui, compile toujours).
 - **`pom.xml`** : fichier qui crée le plus de conflits. Un ajout de dépendance = **une petite PR dédiée**, et on prévient l'autre. Dépendances prévues : Spring Security (Nouhaila), OpenPDF, Spring Mail, Springdoc (Swagger).
 - **Postman** : chaque endpoint est testé avant la PR. On peut exporter la collection dans `docs/postman/` pour la partager.
 - `spring.jpa.hibernate.ddl-auto=update` : **ne jamais changer**. Ne jamais supprimer ni vider les tables de Supabase.
