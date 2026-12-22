@@ -8,6 +8,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -53,6 +56,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, Object>> handleTypeParametre(MethodArgumentTypeMismatchException e) {
         return reponse(HttpStatus.BAD_REQUEST, "Valeur invalide pour le paramètre " + e.getName());
+    }
+
+    // Paramètre ou fichier obligatoire absent : code 400
+    @ExceptionHandler({MissingServletRequestParameterException.class, MissingServletRequestPartException.class})
+    public ResponseEntity<Map<String, Object>> handleManquant(Exception e) {
+        return reponse(HttpStatus.BAD_REQUEST, "Champ obligatoire manquant : " + e.getMessage());
+    }
+
+    // Fichier trop gros : code 413
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleTropGros(MaxUploadSizeExceededException e) {
+        return reponse(HttpStatus.CONTENT_TOO_LARGE, "Fichier trop volumineux (20 Mo maximum)");
     }
 
     // Fabrique la réponse JSON : status, message, date
