@@ -30,7 +30,7 @@ public class Etudiant extends Utilisateur {
     private String liensProfessionnels;
 
     // F1.5 : CV déposé dans le profil
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
     private Fichier cv;
 
     // RG4 : rattaché à une filière et à une année

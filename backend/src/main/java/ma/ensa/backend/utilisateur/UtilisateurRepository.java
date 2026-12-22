@@ -12,4 +12,8 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
     boolean existsByEmailIgnoreCase(String email);
 
     List<Utilisateur> findByRole(Role role);
+
+    // RG4 : numéro d'étudiant unique
+    @org.springframework.data.jpa.repository.Query("select count(e) > 0 from Etudiant e where e.numeroEtudiant = :numero")
+    boolean numeroEtudiantExiste(String numero);
 }

@@ -1,8 +1,9 @@
 package ma.ensa.backend.securite;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import ma.ensa.backend.commun.AccesRefuseException;
 import ma.ensa.backend.utilisateur.Coordinateur;
@@ -14,8 +15,8 @@ import ma.ensa.backend.utilisateur.UtilisateurRepository;
 
 /**
  * Donne l'utilisateur qui fait la requête, et vérifie son rôle (RG6).
- * PROVISOIRE (avant le Jour 4) : l'utilisateur est lu dans l'en-tête "X-Utilisateur-Id".
- * Au Jour 4, seule la méthode idCourant() changera : elle lira le jeton JWT.
+ * L'utilisateur est lu dans le jeton JWT ; il est rechargé à chaque requête,
+ * donc un compte désactivé est bloqué tout de suite, même avec un jeton encore valide (RG5).
  */
 @Component
 public class UtilisateurCourant {
@@ -55,16 +56,16 @@ public class UtilisateurCourant {
         throw new AccesRefuseException("Action réservée au coordinateur");
     }
 
+    /** F1.4 : l'id vient du jeton JWT vérifié par Spring Security (sujet du jeton). */
     private Long idCourant() {
-        var attributs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-        String entete = attributs == null ? null : attributs.getRequest().getHeader("X-Utilisateur-Id");
-        if (entete == null || entete.isBlank()) {
-            throw new AccesRefuseException("Utilisateur non identifié");
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth instanceof JwtAuthenticationToken jwt) {
+            try {
+                return Long.valueOf(jwt.getToken().getSubject());
+            } catch (NumberFormatException e) {
+                throw new AccesRefuseException("Jeton invalide");
+            }
         }
-        try {
-            return Long.valueOf(entete.trim());
-        } catch (NumberFormatException e) {
-            throw new AccesRefuseException("Utilisateur non identifié");
-        }
+        throw new AccesRefuseException("Utilisateur non identifié");
     }
 }

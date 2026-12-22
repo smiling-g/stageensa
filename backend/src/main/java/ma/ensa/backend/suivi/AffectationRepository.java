@@ -17,4 +17,6 @@ public interface AffectationRepository extends JpaRepository<Affectation, Long> 
     long countByEnseignantIdAndConventionAnneeUniversitaireId(Long enseignantId, Long anneeId);
 
     List<Affectation> findByEnseignantIdOrderByIdDesc(Long enseignantId);
+
+    boolean existsByEnseignantId(Long enseignantId);
 }

@@ -21,4 +21,7 @@ public interface SoutenanceRepository extends JpaRepository<Soutenance, Long> {
 
     @Query("select count(s) > 0 from Soutenance s join s.jury.membres m where s.convention.id = :conventionId and m.enseignant.id = :enseignantId")
     boolean estMembreDuJury(Long conventionId, Long enseignantId);
+
+    @Query("select count(m) > 0 from MembreJury m where m.enseignant.id = :enseignantId")
+    boolean estDansUnJury(Long enseignantId);
 }

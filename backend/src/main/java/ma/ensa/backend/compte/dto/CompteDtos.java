@@ -1,0 +1,115 @@
+package ma.ensa.backend.compte.dto;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import ma.ensa.backend.compte.EtudiantReference;
+import ma.ensa.backend.utilisateur.Coordinateur;
+import ma.ensa.backend.utilisateur.Entreprise;
+import ma.ensa.backend.utilisateur.Etudiant;
+import ma.ensa.backend.utilisateur.Role;
+import ma.ensa.backend.utilisateur.StatutCompteEntreprise;
+import ma.ensa.backend.utilisateur.Utilisateur;
+
+/** DTO du module 1 (comptes, profils et sécurité), regroupés dans un seul fichier. */
+public final class CompteDtos {
+
+    private CompteDtos() {
+    }
+
+    public record ConnexionRequest(@NotBlank @Email String email, @NotBlank String motDePasse, Role role) {
+    }
+
+    public record ConnexionResponse(String token, long expireDansSecondes, UtilisateurResponse utilisateur) {
+    }
+
+    public record VerifierEtudiantRequest(@NotBlank String numeroEtudiant, @NotBlank @Email String email) {
+    }
+
+    public record InscriptionEtudiantRequest(@NotBlank String numeroEtudiant, @NotBlank @Email String email,
+            @NotBlank @Size(min = 8, message = "doit contenir au moins 8 caractères") String motDePasse) {
+    }
+
+    public record InscriptionEntrepriseRequest(@NotBlank @Email String email,
+            @NotBlank @Size(min = 8, message = "doit contenir au moins 8 caractères") String motDePasse,
+            @NotBlank String raisonSociale, @NotBlank String secteur, @NotBlank String ville, @NotBlank String responsable) {
+    }
+
+    /** F1.3 : compte enseignant ou coordinateur créé par un coordinateur, avec un mot de passe provisoire. */
+    public record CompteRequest(@NotBlank @Email String email, @NotBlank String nom, @NotBlank String prenom,
+            @NotBlank @Size(min = 8, message = "doit contenir au moins 8 caractères") String motDePasse, Long filiereId) {
+    }
+
+    public record ProfilEtudiantRequest(List<Long> competenceIds, String liensProfessionnels) {
+    }
+
+    public record ProfilEntrepriseRequest(@NotBlank String raisonSociale, @NotBlank String secteur, @NotBlank String ville,
+            @NotBlank String responsable) {
+    }
+
+    public record MotDePasseRequest(@NotBlank String ancien,
+            @NotBlank @Size(min = 8, message = "doit contenir au moins 8 caractères") String nouveau) {
+    }
+
+    public record ImportResponse(int ajoutes, int misAJour, List<String> erreurs) {
+    }
+
+    public record ReferenceResponse(Long id, String numeroEtudiant, String nom, String prenom, String email, String filiere,
+            String filiereNom, int anneeEtude, boolean derniereAnnee, boolean compteCree) {
+        public static ReferenceResponse de(EtudiantReference r, boolean compteCree) {
+            return new ReferenceResponse(r.getId(), r.getNumeroEtudiant(), r.getNom(), r.getPrenom(), r.getEmail(),
+                    r.getFiliere().getCode(), r.getFiliere().getNom(), r.getAnneeEtude(),
+                    r.getAnneeEtude() >= r.getFiliere().getNombreAnnees(), compteCree);
+        }
+    }
+
+    /** Vue d'un compte ; les champs propres aux autres rôles valent null. */
+    public record UtilisateurResponse(Long id, String email, Role role, boolean actif, String nomComplet,
+            LocalDateTime dateCreation,
+            String numeroEtudiant, String nom, String prenom, String filiere, Integer anneeEtude, Boolean derniereAnnee,
+            List<String> competences, List<Long> competenceIds, String liensProfessionnels, Boolean cvDisponible,
+            String raisonSociale, String secteur, String ville, String responsable, StatutCompteEntreprise statutCompte) {
+
+        public static UtilisateurResponse de(Utilisateur u) {
+            String numero = null, nom = null, prenom = null, filiere = null, liens = null;
+            String rs = null, secteur = null, ville = null, resp = null;
+            Integer annee = null;
+            Boolean derniere = null, cv = null;
+            List<String> comp = null;
+            List<Long> compIds = null;
+            StatutCompteEntreprise statut = null;
+            if (u instanceof Etudiant e) {
+                numero = e.getNumeroEtudiant();
+                nom = e.getNom();
+                prenom = e.getPrenom();
+                filiere = e.getFiliere().getCode();
+                annee = e.getAnneeEtude();
+                derniere = e.estEnDerniereAnnee();
+                comp = e.getCompetences().stream().map(c -> c.getNom()).sorted().toList();
+                compIds = e.getCompetences().stream().map(c -> c.getId()).sorted().toList();
+                liens = e.getLiensProfessionnels();
+                cv = e.getCv() != null;
+            } else if (u instanceof Entreprise en) {
+                rs = en.getRaisonSociale();
+                secteur = en.getSecteur();
+                ville = en.getVille();
+                resp = en.getResponsable();
+                statut = en.getStatutCompte();
+            } else if (u instanceof Coordinateur c && c.getFiliere() != null) {
+                filiere = c.getFiliere().getCode();
+            }
+            return new UtilisateurResponse(u.getId(), u.getEmail(), u.getRole(), u.isActif(), u.getNomComplet(),
+                    u.getDateCreation(), numero, nom, prenom, filiere, annee, derniere, comp, compIds, liens, cv,
+                    rs, secteur, ville, resp, statut);
+        }
+    }
+
+    public record ParametreResponse(String cle, String valeur, String description) {
+    }
+
+    public record ParametreRequest(@NotBlank String valeur) {
+    }
+}

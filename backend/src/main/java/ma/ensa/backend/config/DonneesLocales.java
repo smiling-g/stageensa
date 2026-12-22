@@ -7,7 +7,9 @@ import java.time.LocalTime;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ma.ensa.backend.candidature.Candidature;
 import ma.ensa.backend.candidature.StatutCandidature;
 import ma.ensa.backend.commun.Fichier;
+import ma.ensa.backend.compte.EtudiantReference;
 import ma.ensa.backend.convention.Convention;
 import ma.ensa.backend.convention.StatutConvention;
 import ma.ensa.backend.offre.Offre;
@@ -46,6 +49,7 @@ import ma.ensa.backend.utilisateur.UtilisateurRepository;
  * Le vrai jeu de démonstration (30 étudiants, 10 entreprises...) arrive au Jour 5.
  */
 @Component
+@org.springframework.core.annotation.Order(1)
 @Profile("local")
 public class DonneesLocales implements CommandLineRunner {
 
@@ -56,6 +60,12 @@ public class DonneesLocales implements CommandLineRunner {
 
     @PersistenceContext
     private EntityManager em;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Value("${stageensa.demo.mot-de-passe}")
+    private String motDePasseDemo;
 
     public DonneesLocales(FiliereRepository filiereRepository, CompetenceRepository competenceRepository,
             AnneeUniversitaireRepository anneeRepository, UtilisateurRepository utilisateurRepository) {
@@ -94,6 +104,31 @@ public class DonneesLocales implements CommandLineRunner {
         e2.setAnneeUniversitaire(annee);
         utilisateurRepository.save(e2);
         stagesTermines(annee, iid, ocp);
+        listeEcole(annee, iid, filiereRepository.findAll().stream().filter(f -> f.getCode().equals("GINF")).findFirst().orElseThrow());
+        // Jour 4 : tous les comptes fictifs partagent le mot de passe de démo (RG1 : stocké haché)
+        String hash = passwordEncoder.encode(motDePasseDemo);
+        utilisateurRepository.findAll().forEach(u -> u.setMotDePasse(hash));
+    }
+
+    /** F1.1 : liste de l'école. Les 5 étudiants qui ont un compte, plus 2 qui peuvent encore s'inscrire. */
+    private void listeEcole(AnneeUniversitaire annee, Filiere iid, Filiere ginf) {
+        utilisateurRepository.findAll().stream().filter(u -> u instanceof Etudiant).map(u -> (Etudiant) u).forEach(e ->
+                em.persist(reference(e.getNumeroEtudiant(), e.getNom(), e.getPrenom(), e.getEmail(), e.getFiliere(), e.getAnneeEtude(), annee)));
+        em.persist(reference("2201235", "Benali", "Omar", "omar.benali@usms.ac.ma", iid, 5, annee));
+        em.persist(reference("2301102", "Tazi", "Salma", "salma.tazi@usms.ac.ma", ginf, 4, annee));
+    }
+
+    private static EtudiantReference reference(String numero, String nom, String prenom, String email, Filiere f, int annee,
+            AnneeUniversitaire au) {
+        EtudiantReference r = new EtudiantReference();
+        r.setNumeroEtudiant(numero);
+        r.setNom(nom);
+        r.setPrenom(prenom);
+        r.setEmail(email);
+        r.setFiliere(f);
+        r.setAnneeEtude(annee);
+        r.setAnneeUniversitaire(au);
+        return r;
     }
 
     /**

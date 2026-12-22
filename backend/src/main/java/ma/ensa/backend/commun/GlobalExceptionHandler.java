@@ -19,6 +19,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
 
     // Une règle de gestion est violée : code 409
+    @ExceptionHandler(NonAuthentifieException.class)
+    public ResponseEntity<Map<String, Object>> handleNonAuthentifie(NonAuthentifieException e) {
+        return reponse(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Map<String, Object>> handleBusiness(BusinessException e) {
         return reponse(HttpStatus.CONFLICT, e.getMessage());
