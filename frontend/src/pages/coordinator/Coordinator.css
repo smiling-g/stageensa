@@ -1344,3 +1344,15 @@
     opacity: 1;
   }
 }
+/* F7.4 : boutons d'export CSV */
+.co-exports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.co-exports .co-btn i {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  margin-right: 0.35rem;
+}

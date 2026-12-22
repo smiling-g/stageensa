@@ -96,4 +96,23 @@ class MotDePasseEtFiltreTest {
                 .envoyer("x@example.com", "Sujet", "Bonjour", "Texte", "Bouton", "http://test/lien");
         verifyNoInteractions(sender);
     }
+
+    @Test
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED) // hors transaction : envoi immédiat
+    void emailSeulementPourLesEvenementsImportants() {
+        JavaMailSender sender = mock(JavaMailSender.class);
+        when(sender.createMimeMessage()).thenReturn(new jakarta.mail.internet.MimeMessage((jakarta.mail.Session) null));
+        EmailService service = new EmailService(sender, true, "Test <t@example.com>", "", "http://test");
+        var sara = new ma.ensa.backend.utilisateur.Coordinateur("x@example.com", "X", "Y");
+        service.notification(sara, "COMMENTAIRE", "Nouveau commentaire");
+        verify(sender, never()).createMimeMessage();
+        service.notification(sara, "CANDIDATURE_ACCEPTEE", "Acceptée");
+        verify(sender).send(any(jakarta.mail.internet.MimeMessage.class));
+    }
+
+    @Test
+    void celluleCsvProtegee() {
+        assertEquals("'=SOMME(A1)", ma.ensa.backend.tableaudebord.ExportServiceAcces.cellule("=SOMME(A1)"));
+        assertEquals("\"a;b\"", ma.ensa.backend.tableaudebord.ExportServiceAcces.cellule("a;b"));
+    }
 }

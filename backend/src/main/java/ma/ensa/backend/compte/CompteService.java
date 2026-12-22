@@ -116,7 +116,10 @@ public class CompteService {
     /** Un coordinateur de filière, ou un coordinateur général (sans filière). */
     @Transactional
     public UtilisateurResponse creerCoordinateur(CompteRequest req) {
-        utilisateurCourant.coordinateur();
+        // Seul le coordinateur général crée des coordinateurs : un coordinateur de filière ne peut pas se donner plus de droits
+        if (utilisateurCourant.coordinateur().getFiliere() != null) {
+            throw new AccesRefuseException("Seul le coordinateur général peut créer des comptes coordinateurs");
+        }
         Coordinateur c = new Coordinateur(emailLibre(req.email()), req.nom().trim(), req.prenom().trim());
         if (req.filiereId() != null) {
             c.setFiliere(filiereRepository.findById(req.filiereId())
