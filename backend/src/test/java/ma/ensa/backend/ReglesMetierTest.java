@@ -173,4 +173,14 @@ class ReglesMetierTest {
         refusAvecRegle("principal", () -> compteService.supprimer(principal));
         refusAvecRegle("principal", () -> compteService.changerActivation(principal, false));
     }
+
+    @Test
+    void validationDesEntreprisesReserveeAuCoordinateurGeneral() {
+        Long attente = utilisateurRepository.findByEmailIgnoreCase("contact@attente-demo.ma").orElseThrow().getId();
+        connecter("coord.gi@ensa.ma");
+        assertThrows(AccesRefuseException.class, () -> compteService.validerEntreprise(attente));
+        assertThrows(AccesRefuseException.class, () -> compteService.refuserEntreprise(attente, "motif"));
+        connecter("coordinateur@ensa.ma");
+        assertEquals("VALIDE", compteService.validerEntreprise(attente).statutCompte().toString());
+    }
 }
