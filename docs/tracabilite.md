@@ -2,7 +2,7 @@
 
 Sert de liste de contrôle pendant le développement, puis de **tableau de traçabilité des RG** pour le rapport (partie 3).
 Statut : ✅ fait et testé · 🔜 prévu (jour indiqué) · 👤 Nouhaila (plan B : Ichraq/Claude si pas fait au 30/12).
-Mis à jour le 22/12/2026, après le Jour 2.
+Mis à jour le 22/12/2026, après le Jour 3.
 
 ## Règles de gestion
 
@@ -13,14 +13,14 @@ Mis à jour le 22/12/2026, après le Jour 2.
 | RG3 | Entreprise non validée : connexion oui, publication non | `OffreService.soumettre()` | ✅ |
 | RG4 | Étudiant rattaché à filière + année ; numéro unique | `Etudiant.numeroEtudiant` (unique), `filiere`, `anneeEtude` | ✅ |
 | RG5 | Compte désactivé ne se connecte plus ; compte lié : désactivation, jamais suppression | `UtilisateurCourant.get()` (actif) ; service des comptes | ✅ partiel · 🔜 J4 |
-| RG6 | Chacun n'accède qu'à ses données | `UtilisateurCourant` + contrôles de propriété dans chaque service ; JWT | ✅ offres, candidatures, conventions · 🔜 J3-J4 |
+| RG6 | Chacun n'accède qu'à ses données | `UtilisateurCourant` + contrôles de propriété dans chaque service ; JWT | ✅ offres à soutenances · 🔜 J4 (JWT) |
 | RG7 | Une entreprise par offre ; au moins une filière | `Offre.entreprise` ; `OffreService.soumettre()` | ✅ |
 | RG8 | Durée selon le type (1-2, 2-3, 4-6 mois) | `OffreService.soumettre()` + paramètres `offre.duree_*` | ✅ |
 | RG9 | Cycle de l'offre, refus motivé, correction | `OffreService` : `soumettre`, `valider`, `refuser`, `corriger`, `cloturer` | ✅ |
 | RG10 | Date limite > aujourd'hui et < date de début | `OffreService.verifierDateLimite()` | ✅ |
 | RG11 | Visible si PUBLIEE et date limite non dépassée | `Offre.estVisible()`, `OffreSpecifications.visibles()` | ✅ |
 | RG12 | Offre publiée : seules description et date limite changent | `OffreService.modifier()` | ✅ |
-| RG13 | Clôture auto (date limite dépassée ou places pourvues) | `OffreService.cloturerOffresEchues()` + scheduler ; places : à la confirmation | ✅ places (à la confirmation) · 🔜 J3 scheduler (date limite) |
+| RG13 | Clôture auto (date limite dépassée ou places pourvues) | `OffreService.cloturerOffresEchues()` + `TachesPlanifiees` ; places : à la confirmation | ✅ |
 | RG14 | Offre avec candidature : clôturée, pas supprimée | `OffreService.supprimer()` | ✅ |
 | RG15 | Une seule candidature par offre | contrainte unique `candidature(etudiant_id, offre_id)` + service | ✅ |
 | RG16 | Offre de sa filière ; PFE = dernière année | `CandidatureService.postuler()`, `Etudiant.estEnDerniereAnnee()` | ✅ |
@@ -29,30 +29,30 @@ Mis à jour le 22/12/2026, après le Jour 2.
 | RG19 | Refus motivé, visible de l'étudiant | `CandidatureService.refuser()` (dès EN_EXAMEN, RG18 adaptée) | ✅ |
 | RG20 | Pas plus d'acceptations que de places | `CandidatureService.accepter()` | ✅ |
 | RG21 | Entretien dans le futur ; étudiant notifié | `CandidatureService.planifierEntretien()` | ✅ |
-| RG22 | Confirmer sous 7 jours ; annulation des autres ; expiration | `CandidatureService.confirmer()` + scheduler | ✅ confirmation + annulation · 🔜 J3 scheduler (expiration) |
+| RG22 | Confirmer sous 7 jours ; annulation des autres ; expiration | `CandidatureService.confirmer()` + `TachesPlanifiees` | ✅ |
 | RG23 | Un stage confirmé par type et par année | `CandidatureService.confirmer()` | ✅ |
 | RG24 | Convention créée à la confirmation (1-1) | `ConventionService.creerDepuis()` ; `Convention.candidature` unique | ✅ |
 | RG25 | Contenu obligatoire ; gratification > 0 si prévue | `ConventionService.completer()/soumettre()` | ✅ |
 | RG26 | Cycle de la convention, refus motivé, annulation | `ConventionService` | ✅ |
 | RG27 | VALIDEE avant la date de début | `ConventionService.valider()` | ✅ |
-| RG28 | Alerte J-7 si non signée | scheduler + `Convention.alerteEnvoyee` | 🔜 J3 |
+| RG28 | Alerte J-7 si non signée | `ConventionService.alerterNonSignees()` + `TachesPlanifiees` | ✅ |
 | RG29 | SIGNEE non modifiable : avenant | `ConventionService.ajouterAvenant()` | ✅ |
 | RG30 | PDF depuis la version validée, numéro CONV-ANNEE-NNNN | `ConventionService.valider()` + générateur PDF (OpenPDF) | ✅ |
-| RG31 | Convention SIGNEE : exactement un encadrant et un tuteur | tuteur exigé à la signature ; `Affectation.convention` unique | ✅ tuteur · 🔜 J3 encadrant |
-| RG32 | 8 étudiants max par enseignant et par année | `SuiviService.affecter()` + paramètre | 🔜 J3 |
-| RG33 | Rapport tous les 15 jours ; alerte si retard | scheduler | 🔜 J3 |
-| RG34 | Dépôt entre début et fin + 15 jours | `SuiviService.deposerRapport()` | 🔜 J3 |
-| RG35 | Commentaire horodaté, non supprimable | `Commentaire.dateHeure` (non modifiable), aucun endpoint de suppression | ✅ base · 🔜 J3 |
-| RG36 | Évaluation après la fin, une seule, critères 0-20 | `EvaluationTuteur.convention` unique + service | ✅ base · 🔜 J3 |
-| RG37 | Soutenance seulement pour les PFE | `SoutenanceService.planifier()` | 🔜 J3 |
-| RG38 | Rapport final (PDF ≤ 20 Mo) avant la soutenance, après la fin du stage | `SoutenanceService` + paramètre | 🔜 J3 |
-| RG39 | Jury : 3 enseignants distincts dont l'encadrant | `SoutenanceService.constituerJury()` | 🔜 J3 |
-| RG40 | Pas de conflit de salle ni d'enseignant, créneau de 45 min | `SoutenanceService.verifierConflits()` + paramètre | 🔜 J3 |
-| RG41 | Note PFE = 60 % jury + 40 % tuteur ; autre stage = tuteur | `SoutenanceService.calculerNoteFinale()` + paramètres | 🔜 J3 |
-| RG42 | Admis si ≥ 10 ; mentions | idem | 🔜 J3 |
-| RG43 | Notes verrouillées après PV validé ; modification sur demande motivée | `ProcesVerbal.valide` ; déverrouillage motivé par le coordinateur (historisé) | 🔜 J3 |
-| RG44 | Changement d'état important : notification + e-mail | `NotificationService.notifier()` (dans l'application) ; e-mail | ✅ offres, candidatures, conventions · 🔜 J3-J5 · 👤 e-mail |
-| RG45 | Validation/refus historisés (qui, quand, motif) | `HistoriqueService.enregistrer()` | ✅ offres, candidatures, conventions · 🔜 J3-J4 |
+| RG31 | Convention SIGNEE : exactement un encadrant et un tuteur | tuteur et encadrant exigés à la signature ; `Affectation.convention` unique | ✅ |
+| RG32 | 8 étudiants max par enseignant et par année | `SuiviService.affecter()` + paramètre | ✅ |
+| RG33 | Rapport tous les 15 jours ; alerte si retard | `SuiviService.rappelerRapportsEnRetard()` + `TachesPlanifiees` | ✅ |
+| RG34 | Dépôt entre début et fin + 15 jours | `SuiviService.deposerRapport()` | ✅ |
+| RG35 | Commentaire horodaté, non supprimable | `Commentaire.dateHeure` (non modifiable), aucun endpoint de suppression | ✅ |
+| RG36 | Évaluation après la fin, une seule, critères 0-20 | `EvaluationTuteur.convention` unique + service | ✅ |
+| RG37 | Soutenance seulement pour les PFE | `SoutenanceService.planifier()` | ✅ |
+| RG38 | Rapport final (PDF ≤ 20 Mo) avant la soutenance, après la fin du stage | `SoutenanceService` + paramètre | ✅ |
+| RG39 | Jury : 3 enseignants distincts dont l'encadrant | `SoutenanceService.planifier()` | ✅ |
+| RG40 | Pas de conflit de salle ni d'enseignant, créneau de 45 min | `SoutenanceService.verifierConflits()` + paramètre | ✅ |
+| RG41 | Note PFE = 60 % jury + 40 % tuteur ; autre stage = tuteur | `NoteFinaleService.calculer()` + paramètres | ✅ |
+| RG42 | Admis si ≥ 10 ; mentions | idem | ✅ |
+| RG43 | Notes verrouillées après PV validé ; modification sur demande motivée | `ProcesVerbal.valide` ; déverrouillage motivé par le coordinateur (historisé) | ✅ |
+| RG44 | Changement d'état important : notification + e-mail | `NotificationService.notifier()` (dans l'application) ; e-mail | ✅ dans l'application · 👤 e-mail |
+| RG45 | Validation/refus historisés (qui, quand, motif) | `HistoriqueService.enregistrer()` | ✅ offres à soutenances · 🔜 J4 (JWT) |
 | RG46 | Valeurs chiffrées dans une table de paramètres | `Parametre`, `ParametreService` (valeurs par défaut au démarrage) ; écran coordinateur | ✅ · 🔜 J5 endpoint |
 | RG47 | Taux de placement = conventions SIGNEE / étudiants de la filière, par année | requête d'agrégation du tableau de bord | 🔜 J5 |
 | RG48 | Année clôturée : archivée, lecture seule | `AnneeUniversitaire.cloturee` ; contrôle dans les services ; clôture par le coordinateur | ✅ offres · 🔜 J5 |
@@ -71,8 +71,8 @@ Mis à jour le 22/12/2026, après le Jour 2.
 | F2.1 à F2.4 | Offres : création, brouillon/soumission, validation, catalogue filtré paginé | ✅ J1 (back) |
 | F3.1 à F3.6 | Candidatures, suivi, traitement, entretien, retrait, confirmation | ✅ J2 (back) |
 | F4.1 à F4.5 | Conventions : création auto, complément, validation, PDF, version signée | ✅ J2 (back) |
-| F5.1 à F5.4 | Affectation (charge des enseignants), rapports, commentaires, évaluation | 🔜 J3 |
-| F6.1 à F6.5 | Rapport final, jury, planification sans conflit, notification, notes + mention | 🔜 J3 |
+| F5.1 à F5.4 | Affectation (charge des enseignants), rapports, commentaires, évaluation | ✅ J3 (back) |
+| F6.1 à F6.5 | Rapport final, jury, planification sans conflit, notification, notes + mention | ✅ J3 (back) |
 | F7.1 | Notifications application + e-mail | 🔜 J5 · 👤 e-mail |
 | F7.2 | Tableau de bord étudiant | 🔜 J5 |
 | F7.3 | Tableau de bord coordinateur (SQL d'agrégation, graphiques) | 🔜 J5 (back) / J6 (front existant) |
@@ -87,8 +87,8 @@ Mis à jour le 22/12/2026, après le Jour 2.
 | Entités, repositories, services, contrôleurs REST, gestion des erreurs | ✅ en cours |
 | RG et cycles de vie dans la couche service | ✅ en cours |
 | Sécurité : authentification, rôles, accès aux données | 🔜 J4 |
-| Tâches planifiées : clôture des offres, expiration des acceptations, rappels | 🔜 J3 |
-| PDF : **convention ET procès-verbal** | ✅ convention · 🔜 J3 (PV) |
+| Tâches planifiées : clôture des offres, expiration des acceptations, rappels | ✅ chaque nuit à 2 h + `POST /api/taches/executer` |
+| PDF : **convention ET procès-verbal** | ✅ |
 | E-mails de notification | 👤 |
 | Tableau de bord coordinateur par requêtes SQL d'agrégation (filière, secteur, ville) | 🔜 J5 |
 | Données de démo : ≥ 30 étudiants, 10 entreprises, 25 offres, 60 candidatures | 🔜 J5 |

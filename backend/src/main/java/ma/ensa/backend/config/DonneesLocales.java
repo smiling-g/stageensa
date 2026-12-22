@@ -1,13 +1,34 @@
 package ma.ensa.backend.config;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import ma.ensa.backend.candidature.Candidature;
+import ma.ensa.backend.candidature.StatutCandidature;
+import ma.ensa.backend.commun.Fichier;
+import ma.ensa.backend.convention.Convention;
+import ma.ensa.backend.convention.StatutConvention;
+import ma.ensa.backend.offre.Offre;
+import ma.ensa.backend.offre.StatutOffre;
+import ma.ensa.backend.offre.TypeOffre;
 import ma.ensa.backend.referentiel.AnneeUniversitaire;
+import ma.ensa.backend.referentiel.Salle;
+import ma.ensa.backend.soutenance.Jury;
+import ma.ensa.backend.soutenance.MembreJury;
+import ma.ensa.backend.soutenance.RapportFinal;
+import ma.ensa.backend.soutenance.RoleJury;
+import ma.ensa.backend.soutenance.Soutenance;
+import ma.ensa.backend.suivi.Affectation;
+import ma.ensa.backend.utilisateur.TuteurEntreprise;
 import ma.ensa.backend.referentiel.AnneeUniversitaireRepository;
 import ma.ensa.backend.referentiel.Competence;
 import ma.ensa.backend.referentiel.CompetenceRepository;
@@ -32,6 +53,9 @@ public class DonneesLocales implements CommandLineRunner {
     private final CompetenceRepository competenceRepository;
     private final AnneeUniversitaireRepository anneeRepository;
     private final UtilisateurRepository utilisateurRepository;
+
+    @PersistenceContext
+    private EntityManager em;
 
     public DonneesLocales(FiliereRepository filiereRepository, CompetenceRepository competenceRepository,
             AnneeUniversitaireRepository anneeRepository, UtilisateurRepository utilisateurRepository) {
@@ -69,5 +93,114 @@ public class DonneesLocales implements CommandLineRunner {
         Etudiant e2 = new Etudiant("yassine.elidrissi@usms.ac.ma", "2301101", "El Idrissi", "Yassine", 4, iid);
         e2.setAnneeUniversitaire(annee);
         utilisateurRepository.save(e2);
+        stagesTermines(annee, iid, ocp);
+    }
+
+    /**
+     * Jour 3 : deux PFE déjà terminés (impossible à créer par l'API, les règles l'empêchent) pour tester le suivi et les soutenances.
+     * id 7, 8 : deux autres enseignants (jury) ; id 9 Omar (soutenance à planifier) ; id 10 Imane (soutenue hier, notes à saisir) ;
+     * id 11 Hamza (rapport final déposé, encadré par Tazi : sert à tester les conflits RG40).
+     */
+    private void stagesTermines(AnneeUniversitaire annee, Filiere iid, Entreprise ocp) {
+        Enseignant alami = (Enseignant) utilisateurRepository.findByEmailIgnoreCase("enseignant@ensa.ma").orElseThrow();
+        Enseignant bennani = utilisateurRepository.save(new Enseignant("nadia.bennani@ensa.ma", "Bennani", "Nadia"));
+        Enseignant tazi = utilisateurRepository.save(new Enseignant("youssef.tazi@ensa.ma", "Tazi", "Youssef"));
+        Etudiant omar = new Etudiant("omar.bennis@usms.ac.ma", "2201300", "Bennis", "Omar", 5, iid);
+        omar.setAnneeUniversitaire(annee);
+        utilisateurRepository.save(omar);
+        Etudiant imane = new Etudiant("imane.chraibi@usms.ac.ma", "2201301", "Chraibi", "Imane", 5, iid);
+        imane.setAnneeUniversitaire(annee);
+        utilisateurRepository.save(imane);
+        Etudiant hamza = new Etudiant("hamza.rami@usms.ac.ma", "2201302", "Rami", "Hamza", 5, iid);
+        hamza.setAnneeUniversitaire(annee);
+        utilisateurRepository.save(hamza);
+        Salle a1 = new Salle("Salle A1", 30);
+        em.persist(a1);
+        em.persist(new Salle("Amphi 1", 120));
+
+        TuteurEntreprise tuteur = new TuteurEntreprise();
+        tuteur.setNom("Ouazzani");
+        tuteur.setPrenom("Rachid");
+        tuteur.setEmail("rachid.ouazzani@ocp-demo.ma");
+        tuteur.setFonction("Responsable data");
+        tuteur.setEntreprise(ocp);
+        em.persist(tuteur);
+
+        LocalDate fin = LocalDate.now().minusDays(10);
+        LocalDate debut = fin.minusMonths(4);
+        Offre offre = new Offre();
+        offre.setTitre("PFE Maintenance prédictive");
+        offre.setDescription("Prédire les pannes des convoyeurs à partir des capteurs.");
+        offre.setType(TypeOffre.PFE);
+        offre.setDureeMois(4);
+        offre.setDateDebut(debut);
+        offre.setDateFin(fin);
+        offre.setLieu("Khouribga");
+        offre.setNombrePlaces(3);
+        offre.setDateLimite(debut.minusMonths(1));
+        offre.setStatut(StatutOffre.CLOTUREE);
+        offre.setEntreprise(ocp);
+        offre.getFilieres().add(iid);
+        offre.setAnneeUniversitaire(annee);
+        em.persist(offre);
+
+        int rang = 1;
+        for (Etudiant e : new Etudiant[] {omar, imane, hamza}) {
+            Candidature cand = new Candidature();
+            cand.setEtudiant(e);
+            cand.setOffre(offre);
+            cand.setMessage("Candidature PFE");
+            cand.setStatut(StatutCandidature.ACCEPTEE);
+            cand.setDateAcceptation(debut.minusMonths(1).atStartOfDay());
+            cand.setDateConfirmation(debut.minusMonths(1).plusDays(2).atStartOfDay());
+            em.persist(cand);
+            Convention c = new Convention();
+            c.setCandidature(cand);
+            c.setAnneeUniversitaire(annee);
+            c.setNumero("CONV-" + debut.getYear() + "-DEMO" + rang++);
+            c.setStatut(StatutConvention.SIGNEE);
+            c.setDateDebut(debut);
+            c.setDateFin(fin);
+            c.setSujet(offre.getTitre());
+            c.setMissions(offre.getDescription());
+            c.setGratificationMensuelle(new BigDecimal("3000"));
+            c.setTuteur(tuteur);
+            em.persist(c);
+            Affectation a = new Affectation();
+            a.setConvention(c);
+            a.setEnseignant(e == hamza ? tazi : alami);
+            em.persist(a);
+            if (e == imane) soutenanceHier(c, a1, alami, bennani, tazi);
+            if (e == hamza) em.persist(rapportFinal(c));
+        }
+    }
+
+    private void soutenanceHier(Convention c, Salle salle, Enseignant encadrant, Enseignant president, Enseignant examinateur) {
+        em.persist(rapportFinal(c));
+        Soutenance s = new Soutenance();
+        s.setConvention(c);
+        s.setDateHeure(LocalDateTime.of(LocalDate.now().minusDays(1), LocalTime.of(10, 0)));
+        s.setDureeMinutes(45);
+        s.setSalle(salle);
+        Jury jury = new Jury();
+        Object[][] membres = {{president, RoleJury.PRESIDENT}, {encadrant, RoleJury.ENCADRANT}, {examinateur, RoleJury.EXAMINATEUR}};
+        for (Object[] m : membres) {
+            MembreJury mj = new MembreJury();
+            mj.setJury(jury);
+            mj.setEnseignant((Enseignant) m[0]);
+            mj.setRole((RoleJury) m[1]);
+            jury.getMembres().add(mj);
+        }
+        s.setJury(jury);
+        em.persist(s);
+    }
+
+    private static RapportFinal rapportFinal(Convention c) {
+        RapportFinal r = new RapportFinal();
+        r.setConvention(c);
+        byte[] pdf = "%PDF-1.4\n%%EOF\n".getBytes();
+        r.setFichier(new Fichier("rapport-final.pdf", "application/pdf", pdf));
+        r.setTailleOctets(pdf.length);
+        return r;
     }
 }

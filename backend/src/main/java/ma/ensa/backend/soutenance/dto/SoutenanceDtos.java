@@ -1,0 +1,57 @@
+package ma.ensa.backend.soutenance.dto;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import ma.ensa.backend.soutenance.MembreJury;
+import ma.ensa.backend.soutenance.Mention;
+import ma.ensa.backend.soutenance.RoleJury;
+import ma.ensa.backend.soutenance.Soutenance;
+
+/** DTO du module 6 (soutenances), regroupés dans un seul fichier. */
+public final class SoutenanceDtos {
+
+    private SoutenanceDtos() {
+    }
+
+    /** F6.2, F6.3 : planification et jury (l'encadrant est ajouté automatiquement, RG39). */
+    public record SoutenanceRequest(@NotNull Long conventionId, @NotNull LocalDateTime dateHeure, @NotNull Long salleId,
+            @NotNull Long presidentId, @NotNull Long examinateurId) {
+    }
+
+    public record NoteRequest(@NotNull @DecimalMin("0") @DecimalMax("20") Double note) {
+    }
+
+    public record SalleRequest(@NotBlank String nom, @Min(1) int capacite) {
+    }
+
+    public record MembreResponse(Long enseignantId, String enseignant, RoleJury role, Double note) {
+        static MembreResponse de(MembreJury m) {
+            return new MembreResponse(m.getEnseignant().getId(), m.getEnseignant().getNomComplet(), m.getRole(), m.getNote());
+        }
+    }
+
+    public record SoutenanceResponse(Long id, Long conventionId, String etudiant, String filiere, String sujet,
+            String entreprise, LocalDateTime dateHeure, LocalDateTime dateFin, Long salleId, String salle,
+            List<MembreResponse> jury, Double moyenneJury, boolean pvValide, boolean pvDisponible,
+            Double noteFinale, Boolean admis, Mention mention) {
+
+        public static SoutenanceResponse de(Soutenance s, Double moyenneJury, boolean pvValide, boolean pvDisponible) {
+            var c = s.getConvention();
+            var et = c.getCandidature().getEtudiant();
+            return new SoutenanceResponse(s.getId(), c.getId(), et.getNomComplet(), et.getFiliere().getCode(), c.getSujet(),
+                    c.getCandidature().getOffre().getEntreprise().getRaisonSociale(), s.getDateHeure(), s.getDateFin(),
+                    s.getSalle().getId(), s.getSalle().getNom(),
+                    s.getJury().getMembres().stream().map(MembreResponse::de).toList(), moyenneJury, pvValide, pvDisponible,
+                    c.getNoteFinale(), c.getAdmis(), c.getMention());
+        }
+    }
+
+    public record RapportFinalResponse(Long id, Long conventionId, String nom, long tailleOctets, LocalDateTime dateDepot) {
+    }
+}
