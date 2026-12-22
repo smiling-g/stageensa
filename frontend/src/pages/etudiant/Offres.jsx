@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
-import { Bouton, Carte, Champ, EnTete, Fenetre, Recherche, TYPES_OFFRE, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { Bouton, Carte, Champ, Coeur, Compatibilite, EnTete, Fenetre, Filtres, Rebours, Recherche, TYPES_OFFRE, TypeOffre, fmtDate, tauxCompatibilite, useApi, useToast } from "../espace/ui";
 
 export default function Offres() {
   const { moi } = useOutletContext();
@@ -21,12 +21,38 @@ export default function Offres() {
   const [ouverte, setOuverte] = useState(null);
   const { action, element } = useToast();
   const dejaPostule = (id) => (mes.data || []).some((c) => c.offre.id === id);
-  const p = etat.data;
+  // Valeurs ajoutées : favoris, tri par compatibilité
+  const favorisIds = useApi("/api/favoris/ids");
+  const favorisListe = useApi("/api/favoris");
+  const [vue, setVue] = useState("toutes");
+  const [tri, setTri] = useState("recent");
+  const estFavori = (id) => (favorisIds.data || []).includes(id);
+  const basculerFavori = async (o) => {
+    const ok = await action(() => (estFavori(o.id) ? api.del(`/api/favoris/${o.id}`) : api.post(`/api/favoris/${o.id}`)), estFavori(o.id) ? "Retirée des favoris." : "Ajoutée à vos favoris ❤");
+    if (ok) (favorisIds.recharger(), favorisListe.recharger());
+  };
+  const taux = (o) => tauxCompatibilite(moi?.competenceIds, o.competences);
+  const p = vue === "favoris" ? { contenu: favorisListe.data || [], totalPages: 1 } : etat.data;
+  const offres = [...(p?.contenu || [])];
+  if (tri === "compatibilite") offres.sort((a, b) => (taux(b) ?? -1) - (taux(a) ?? -1));
+  if (tri === "limite") offres.sort((a, b) => String(a.dateLimite).localeCompare(String(b.dateLimite)));
 
   return (
     <>
       <EnTete titre="Offres de stage et de PFE" sous="Seules les offres publiées dont la date limite n'est pas dépassée sont affichées (RG11)." />
       <div className="co-toolbar">
+        <Filtres options={[{ id: "toutes", label: "Toutes les offres" }, { id: "favoris", label: "❤ Mes favoris" }]} valeur={vue} onChange={setVue}
+          compte={(id) => (id === "favoris" ? favorisIds.data?.length || 0 : etat.data?.totalElements ?? "")} />
+        <label className="es-inline es-muted">Trier par
+          <select className="es-input" style={{ width: "auto" }} value={tri} onChange={(e) => setTri(e.target.value)}>
+            <option value="recent">Plus récentes</option>
+            <option value="compatibilite">Compatibilité avec mon profil</option>
+            <option value="limite">Date limite la plus proche</option>
+          </select>
+        </label>
+      </div>
+      {!moi?.competenceIds?.length && <p className="es-alert">Ajoutez vos compétences dans « Mon profil » pour voir votre taux de compatibilité avec chaque offre.</p>}
+      {vue === "toutes" && <div className="co-toolbar">
         <div className="es-inline">
           <select className="es-input" style={{ width: "auto" }} value={filtres.type} onChange={(e) => (setFiltres({ ...filtres, type: e.target.value }), setPage(0))}>
             <option value="">Tous les types</option>
@@ -39,28 +65,32 @@ export default function Offres() {
           </select>
         </div>
         <Recherche valeur={q} onChange={setQ} placeholder="Mot-clé, entreprise…" />
-      </div>
+      </div>}
       {etat.erreur && <p className="es-alert es-alert--ko">{etat.erreur}</p>}
-      {p && p.contenu.length === 0 && <p className="co-empty co-empty--big">Aucune offre ne correspond à ces critères.</p>}
+      {p && p.contenu.length === 0 && <p className="co-empty co-empty--big">{vue === "favoris" ? "Aucun favori : cliquez sur le cœur d'une offre pour la garder ici." : "Aucune offre ne correspond à ces critères."}</p>}
       <div className="es-cards">
-        {(p?.contenu || []).map((o) => (
-          <Carte key={o.id} className="es-offre">
+        {offres.map((o) => (
+          <Carte key={o.id} className={`es-offre ${o.statut && o.statut !== "PUBLIEE" ? "es-offre--fermee" : ""}`}>
             <div onClick={() => setOuverte(o)} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && setOuverte(o)}>
               <div className="es-inline" style={{ justifyContent: "space-between" }}>
-                <TypeOffre t={o.type} />
-                {dejaPostule(o.id) && <span className="co-status co-status--ok">Déjà postulé</span>}
+                <span className="es-inline"><TypeOffre t={o.type} />{dejaPostule(o.id) && <span className="co-status co-status--ok">Déjà postulé</span>}</span>
+                <Coeur actif={estFavori(o.id)} onClick={() => basculerFavori(o)} />
               </div>
               <h3 style={{ margin: "0.6rem 0 0.3rem" }}>{o.titre}</h3>
               <p>{o.entreprise.raisonSociale} · {o.entreprise.secteur}</p>
               <div className="es-meta" style={{ marginTop: "0.5rem" }}>
                 <span>📍 {o.lieu}</span><span>⏱ {o.dureeMois} mois</span><span>👥 {o.nombrePlaces} place(s)</span><span>⏳ avant le {fmtDate(o.dateLimite)}</span>
               </div>
+              <div className="es-inline" style={{ justifyContent: "space-between", marginTop: "0.6rem" }}>
+                {o.statut && o.statut !== "PUBLIEE" ? <span className="co-status co-status--draft">Plus ouverte</span> : <Rebours date={o.dateLimite} prefixe="Clôture " />}
+                <Compatibilite taux={taux(o)} />
+              </div>
               <div className="es-tags" style={{ marginTop: "0.5rem" }}>{o.competences.map((c) => <span key={c.id} className="es-tag">{c.nom}</span>)}</div>
             </div>
           </Carte>
         ))}
       </div>
-      {p && p.totalPages > 1 && (
+      {vue === "toutes" && p && p.totalPages > 1 && (
         <div className="es-pager">
           <Bouton disabled={page === 0} onClick={() => setPage(page - 1)}>Précédent</Bouton>
           <span className="es-muted">Page {page + 1} / {p.totalPages} · {p.totalElements} offres</span>
@@ -71,6 +101,9 @@ export default function Offres() {
         <DetailOffre
           offre={ouverte}
           moi={moi}
+          taux={taux(ouverte)}
+          favori={estFavori(ouverte.id)}
+          onFavori={() => basculerFavori(ouverte)}
           dejaPostule={dejaPostule(ouverte.id)}
           onFermer={() => setOuverte(null)}
           onPostuler={async (champs) => {
@@ -84,7 +117,7 @@ export default function Offres() {
   );
 }
 
-function DetailOffre({ offre: o, moi, dejaPostule, onFermer, onPostuler }) {
+function DetailOffre({ offre: o, moi, taux, favori, onFavori, dejaPostule, onFermer, onPostuler }) {
   const [form, setForm] = useState(false);
   const [message, setMessage] = useState("");
   const [lettre, setLettre] = useState(null);
@@ -109,11 +142,14 @@ function DetailOffre({ offre: o, moi, dejaPostule, onFermer, onPostuler }) {
     >
       {!form ? (
         <>
-          <div className="es-inline"><TypeOffre t={o.type} /><span className="es-muted">{o.entreprise.raisonSociale} · {o.entreprise.ville}</span></div>
+          <div className="es-inline" style={{ justifyContent: "space-between" }}>
+            <span className="es-inline"><TypeOffre t={o.type} /><span className="es-muted">{o.entreprise.raisonSociale} · {o.entreprise.ville}</span></span>
+            <span className="es-inline"><Compatibilite taux={taux} /><Coeur actif={favori} onClick={onFavori} /></span>
+          </div>
           <p style={{ whiteSpace: "pre-line" }}>{o.description}</p>
           <dl className="co-dl">
             {[["Période", `${fmtDate(o.dateDebut)} → ${fmtDate(o.dateFin)} (${o.dureeMois} mois)`], ["Lieu", o.lieu], ["Places", o.nombrePlaces],
-              ["Date limite", fmtDate(o.dateLimite)], ["Filières", o.filieres.map((f) => f.code).join(", ")], ["Compétences", o.competences.map((c) => c.nom).join(", ") || "—"]].map(([k, v]) => (
+              ["Date limite", <>{fmtDate(o.dateLimite)} <Rebours date={o.dateLimite} /></>], ["Filières", o.filieres.map((f) => f.code).join(", ")], ["Compétences", o.competences.map((c) => c.nom).join(", ") || "—"]].map(([k, v]) => (
               <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
             ))}
           </dl>

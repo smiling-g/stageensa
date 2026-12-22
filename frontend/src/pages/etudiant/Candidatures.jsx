@@ -1,7 +1,7 @@
 // F3.2, F3.3 : suivi des candidatures, retrait (RG18), confirmation sous 7 jours (RG22).
 import { useState } from "react";
 import { api } from "../../services/api";
-import { Bouton, Chargement, EnTete, Fiche, Filtres, Maitre, Statut, Tableau, TypeOffre, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
+import { Bouton, Chargement, EnTete, Fiche, Filtres, Maitre, Statut, Rebours, Tableau, TypeOffre, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
 
 const ACTIVES = ["SOUMISE", "EN_EXAMEN", "ENTRETIEN"];
 const FILTRES = [{ id: "ACTIVES", label: "En cours" }, { id: "ACCEPTEE", label: "Acceptées" }, { id: "FINIES", label: "Terminées" }, { id: "ALL", label: "Toutes" }];
@@ -33,7 +33,7 @@ export default function Candidatures() {
                   { label: "Offre", cell: (x) => <><strong>{x.offre.titre}</strong><small>{x.offre.entreprise} · {x.offre.lieu}</small></> },
                   { label: "Type", cell: (x) => <TypeOffre t={x.offre.type} /> },
                   { label: "Envoyée le", cell: (x) => fmtDate(x.dateCandidature) },
-                  { label: "Statut", cell: (x) => <Statut s={x.confirmee ? "CONFIRMEE" : x.statut} /> },
+                  { label: "Statut", cell: (x) => <><Statut s={x.confirmee ? "CONFIRMEE" : x.statut} />{x.statut === "ACCEPTEE" && !x.confirmee && <small><Rebours date={x.dateLimiteConfirmation} prefixe="Confirmer " /></small>}</> },
                 ]}
                 lignes={liste.filter((x) => garde(filtre, x))}
                 selection={sel}
@@ -53,13 +53,13 @@ export default function Candidatures() {
                     ["Pièces jointes", c.pieces.map((p) => p.nomFichier).join(", ")],
                     c.motifRefus && ["Motif du refus (RG19)", c.motifRefus],
                     c.dateAcceptation && ["Acceptée le", fmtDateHeure(c.dateAcceptation)],
-                    c.statut === "ACCEPTEE" && !c.confirmee && ["À confirmer avant le", fmtDateHeure(c.dateLimiteConfirmation)],
+                    c.statut === "ACCEPTEE" && !c.confirmee && ["À confirmer avant le", <>{fmtDateHeure(c.dateLimiteConfirmation)} <Rebours date={c.dateLimiteConfirmation} /></>],
                   ]}
                 >
                   {c.entretiens.length > 0 && (
                     <div className="co-history">
                       <h4>Entretiens</h4>
-                      <ul>{c.entretiens.map((e) => <li key={e.id}><strong>{fmtDateHeure(e.dateHeure)}</strong> · {e.lieu || e.lienVisio || "lieu à préciser"}</li>)}</ul>
+                      <ul>{c.entretiens.map((e) => <li key={e.id}><strong>{fmtDateHeure(e.dateHeure)}</strong> <Rebours date={e.dateHeure} /> · {e.lieu || e.lienVisio || "lieu à préciser"}</li>)}</ul>
                     </div>
                   )}
                   <footer className="co-actions">

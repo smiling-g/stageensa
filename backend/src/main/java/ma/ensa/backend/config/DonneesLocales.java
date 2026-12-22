@@ -78,14 +78,11 @@ public class DonneesLocales implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (filiereRepository.count() > 0) return;
+        // Les filières et compétences viennent de ReferentielInitial (tous profils) : on teste un compte de démo
+        if (utilisateurRepository.findByEmailIgnoreCase("coordinateur@ensa.ma").isPresent()) return;
         AnneeUniversitaire annee = anneeRepository.save(
                 new AnneeUniversitaire("2026-2027", LocalDate.of(2026, 9, 1), LocalDate.of(2027, 7, 31)));
-        Filiere iid = filiereRepository.save(new Filiere("IID", "Ingénierie Informatique et Données", 5));
-        filiereRepository.save(new Filiere("GINF", "Génie Informatique", 5));
-        for (String c : new String[] {"Java", "Spring Boot", "React", "SQL", "Python"}) {
-            competenceRepository.save(new Competence(c));
-        }
+        Filiere iid = filiereRepository.findByCode("IID").orElseThrow();
         // id 1
         utilisateurRepository.save(new Coordinateur("coordinateur@ensa.ma", "Gherabi", "Coordinateur"));
         // id 2
@@ -104,7 +101,7 @@ public class DonneesLocales implements CommandLineRunner {
         e2.setAnneeUniversitaire(annee);
         utilisateurRepository.save(e2);
         stagesTermines(annee, iid, ocp);
-        listeEcole(annee, iid, filiereRepository.findAll().stream().filter(f -> f.getCode().equals("GINF")).findFirst().orElseThrow());
+        listeEcole(annee, iid, filiereRepository.findAll().stream().filter(f -> f.getCode().equals("GI")).findFirst().orElseThrow());
         // Jour 4 : tous les comptes fictifs partagent le mot de passe de démo (RG1 : stocké haché)
         String hash = passwordEncoder.encode(motDePasseDemo);
         utilisateurRepository.findAll().forEach(u -> u.setMotDePasse(hash));

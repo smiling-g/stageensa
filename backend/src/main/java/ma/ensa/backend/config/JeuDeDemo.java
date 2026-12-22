@@ -106,13 +106,8 @@ public class JeuDeDemo implements CommandLineRunner {
 
     private void referentiels() {
         filiereRepository.findAll().forEach(f -> filieres.put(f.getCode(), f));
-        filieres.put("GRT", filiereRepository.save(new Filiere("GRT", "Génie Réseaux et Télécommunications", 5)));
-        filieres.put("GIND", filiereRepository.save(new Filiere("GIND", "Génie Industriel", 5)));
-        filieres.put("GPE", filiereRepository.save(new Filiere("GPE", "Génie des Procédés et Environnement", 5)));
+        // Filières réelles et compétences : créées par ReferentielInitial
         competenceRepository.findAll().forEach(c -> competences.put(c.getNom(), c));
-        for (String c : new String[] {"Docker", "Machine Learning", "Réseaux", "Lean", "Gestion de projet"}) {
-            competences.put(c, competenceRepository.save(new Competence(c)));
-        }
     }
 
     private void comptes() {
@@ -123,8 +118,8 @@ public class JeuDeDemo implements CommandLineRunner {
                 {"leila.lahlou@ensa.ma", "Lahlou", "Leila"}, {"hassan.mansouri@ensa.ma", "Mansouri", "Hassan"}};
         for (String[] n : nouveaux) enseignants.add(utilisateurRepository.save(new Enseignant(n[0], n[1], n[2])));
         // RG6 : un coordinateur de filière ne voit que sa filière (le coordinateur id 1 est général)
-        Coordinateur ginf = new Coordinateur("coord.ginf@ensa.ma", "Berrada", "Samir");
-        ginf.setFiliere(filieres.get("GINF"));
+        Coordinateur ginf = new Coordinateur("coord.gi@ensa.ma", "Berrada", "Samir");
+        ginf.setFiliere(filieres.get("GI"));
         utilisateurRepository.save(ginf);
     }
 
@@ -167,19 +162,34 @@ public class JeuDeDemo implements CommandLineRunner {
         String[][] liste = {
                 {"Rania", "Bouzidi", "IID", "5"}, {"Mehdi", "Kabbaj", "IID", "5"}, {"Ilyas", "Ziani", "IID", "5"},
                 {"Kenza", "Filali", "IID", "5"}, {"Anas", "Belhaj", "IID", "4"}, {"Hiba", "Sbai", "IID", "3"},
-                {"Ayoub", "Lamrani", "GINF", "5"}, {"Salma", "Berrada", "GINF", "5"}, {"Zakaria", "Ouali", "GINF", "5"},
-                {"Nour", "Essaidi", "GINF", "5"}, {"Hamza", "Tahiri", "GINF", "4"}, {"Lina", "Cherkaoui", "GINF", "4"},
-                {"Adam", "Guessous", "GINF", "3"}, {"Youssef", "Amine", "GRT", "5"}, {"Meryem", "Hakimi", "GRT", "5"},
-                {"Taha", "Benkirane", "GRT", "5"}, {"Fatima", "Zahra", "GRT", "4"}, {"Reda", "Alaoui", "GRT", "3"},
+                {"Ayoub", "Lamrani", "GI", "5"}, {"Salma", "Berrada", "GI", "5"}, {"Zakaria", "Ouali", "GI", "5"},
+                {"Nour", "Essaidi", "GI", "5"}, {"Hamza", "Tahiri", "GI", "4"}, {"Lina", "Cherkaoui", "GI", "4"},
+                {"Adam", "Guessous", "GI", "3"}, {"Youssef", "Amine", "IRIC", "5"}, {"Meryem", "Hakimi", "IRIC", "5"},
+                {"Taha", "Benkirane", "IRIC", "5"}, {"Fatima", "Zahra", "IRIC", "4"}, {"Reda", "Alaoui", "IRIC", "3"},
                 {"Imad", "Naji", "GIND", "5"}, {"Sofia", "Lahrichi", "GIND", "5"}, {"Karim", "Daoudi", "GIND", "4"},
-                {"Nisrine", "Moussaoui", "GIND", "4"}, {"Bilal", "Rachidi", "GIND", "3"}, {"Oumaima", "Saadi", "GPE", "5"},
-                {"Walid", "Bennouna", "GPE", "5"}, {"Asmae", "Kadiri", "GPE", "4"}, {"Othmane", "Fassi", "GPE", "4"},
-                {"Yasmine", "Haddad", "GPE", "3"}};
+                {"Nisrine", "Moussaoui", "GIND", "4"}, {"Bilal", "Rachidi", "GIND", "3"}, {"Oumaima", "Saadi", "GPEE", "5"},
+                {"Walid", "Bennouna", "GPEE", "5"}, {"Asmae", "Kadiri", "GPEE", "4"}, {"Othmane", "Fassi", "GPEE", "4"},
+                {"Yasmine", "Haddad", "GPEE", "3"}};
         List<Etudiant> res = new ArrayList<>();
+        // Compétences du profil (valeur ajoutée : taux de compatibilité avec les offres)
+        Map<String, String[]> parFiliere = Map.of(
+                "IID", new String[] {"Python", "SQL", "Machine Learning", "Docker", "Java"},
+                "GI", new String[] {"Java", "Spring Boot", "React", "SQL", "Docker"},
+                "IRIC", new String[] {"Réseaux", "Cybersécurité", "Python", "Docker"},
+                "GIND", new String[] {"Lean", "Gestion de projet", "Automatisme", "SQL"},
+                "GPEE", new String[] {"Énergies renouvelables", "Gestion de projet", "Lean", "Python"});
+        int i = 0;
         for (String[] l : liste) {
             Etudiant e = etudiant(l[0], l[1], l[2], Integer.parseInt(l[3]), annee);
+            String[] choix = parFiliere.get(l[2]);
+            // 2 à 4 compétences selon l'étudiant, pour varier les taux
+            for (int k = 0; k < 2 + (i++ % 3); k++) e.getCompetences().add(competences.get(choix[(k + i) % choix.length]));
             res.add(e);
         }
+        // Sara (compte de démonstration principal) : profil data
+        utilisateurRepository.findByEmailIgnoreCase("sara.alaoui@usms.ac.ma").map(u -> (Etudiant) u).ifPresent(sara -> {
+            for (String c : new String[] {"Python", "SQL", "Machine Learning", "React"}) sara.getCompetences().add(competences.get(c));
+        });
         return res;
     }
 
@@ -218,30 +228,30 @@ public class JeuDeDemo implements CommandLineRunner {
         LocalDate debutEnCours = AUJOURDHUI.minusDays(50);
         LocalDate debutInit = AUJOURDHUI.plusDays(6);
         DefOffre[] defs = {
-                new DefOffre("atlas", "PFE Plateforme de données temps réel", pfe, debutEnCours, 4, "Casablanca", 4, debutEnCours.minusDays(20), StatutOffre.CLOTUREE, "IID,GINF", "Java,Spring Boot,SQL"),
-                new DefOffre("conseil", "Stage d'initiation support informatique", ini, debutInit, 1, "Rabat", 3, debutInit.minusDays(3), pub, "IID,GINF,GRT", ""),
-                new DefOffre("atlas", "PFE Application web de gestion RH", pfe, d(2027, 2, 1), 5, "Casablanca", 3, d(2027, 1, 15), pub, "IID,GINF", "Java,React"),
+                new DefOffre("atlas", "PFE Plateforme de données temps réel", pfe, debutEnCours, 4, "Casablanca", 4, debutEnCours.minusDays(20), StatutOffre.CLOTUREE, "IID,GI", "Java,Spring Boot,SQL"),
+                new DefOffre("conseil", "Stage d'initiation support informatique", ini, debutInit, 1, "Rabat", 3, debutInit.minusDays(3), pub, "IID,GI,IRIC", ""),
+                new DefOffre("atlas", "PFE Application web de gestion RH", pfe, d(2027, 2, 1), 5, "Casablanca", 3, d(2027, 1, 15), pub, "IID,GI", "Java,React"),
                 new DefOffre("mds", "PFE Détection de fraude par Machine Learning", pfe, d(2027, 2, 1), 6, "Rabat", 2, d(2027, 1, 15), pub, "IID", "Python,Machine Learning"),
-                new DefOffre("amal", "PFE Tableau de bord du risque de crédit", pfe, d(2027, 2, 15), 5, "Casablanca", 2, d(2027, 1, 20), pub, "IID,GINF", "SQL,Python"),
-                new DefOffre("telco", "PFE Supervision d'un réseau 5G", pfe, d(2027, 2, 1), 5, "Rabat", 2, d(2027, 1, 10), pub, "GRT", "Réseaux,Python"),
+                new DefOffre("amal", "PFE Tableau de bord du risque de crédit", pfe, d(2027, 2, 15), 5, "Casablanca", 2, d(2027, 1, 20), pub, "IID,GI", "SQL,Python"),
+                new DefOffre("telco", "PFE Supervision d'un réseau 5G", pfe, d(2027, 2, 1), 5, "Rabat", 2, d(2027, 1, 10), pub, "IRIC", "Réseaux,Python"),
                 new DefOffre("jorf", "PFE Optimisation de la chaîne logistique", pfe, d(2027, 2, 1), 4, "Jorf Lasfar", 2, d(2027, 1, 15), pub, "GIND", "Lean,Gestion de projet"),
-                new DefOffre("ocp", "PFE Traitement des eaux industrielles", pfe, d(2027, 2, 1), 5, "Khouribga", 2, d(2027, 1, 15), pub, "GPE", "Gestion de projet"),
-                new DefOffre("sahara", "PFE Supervision d'une centrale solaire", pfe, d(2027, 2, 15), 5, "Ouarzazate", 2, d(2027, 1, 25), pub, "GINF,GRT,GPE", "Python,Réseaux"),
-                new DefOffre("mds", "Stage d'été Data Engineering", ete, d(2027, 7, 1), 2, "Rabat", 3, d(2027, 5, 15), pub, "IID,GINF", "Python,SQL,Docker"),
-                new DefOffre("atlas", "Stage d'été Développement mobile", ete, d(2027, 7, 1), 2, "Casablanca", 2, d(2027, 5, 31), pub, "IID,GINF", "React"),
-                new DefOffre("telco", "Stage d'été Administration réseaux", ete, d(2027, 7, 1), 2, "Rabat", 3, d(2027, 5, 31), pub, "GRT", "Réseaux"),
-                new DefOffre("jorf", "Stage d'été Maintenance industrielle", ete, d(2027, 7, 1), 3, "Jorf Lasfar", 3, d(2027, 5, 31), pub, "GIND,GPE", "Lean"),
-                new DefOffre("agro", "Stage d'été Qualité et procédés", ete, d(2027, 7, 5), 2, "Agadir", 2, d(2027, 6, 1), pub, "GPE,GIND", "Gestion de projet"),
+                new DefOffre("ocp", "PFE Traitement des eaux industrielles", pfe, d(2027, 2, 1), 5, "Khouribga", 2, d(2027, 1, 15), pub, "GPEE", "Gestion de projet"),
+                new DefOffre("sahara", "PFE Supervision d'une centrale solaire", pfe, d(2027, 2, 15), 5, "Ouarzazate", 2, d(2027, 1, 25), pub, "GI,IRIC,GPEE", "Python,Réseaux"),
+                new DefOffre("mds", "Stage d'été Data Engineering", ete, d(2027, 7, 1), 2, "Rabat", 3, d(2027, 5, 15), pub, "IID,GI", "Python,SQL,Docker"),
+                new DefOffre("atlas", "Stage d'été Développement mobile", ete, d(2027, 7, 1), 2, "Casablanca", 2, d(2027, 5, 31), pub, "IID,GI", "React"),
+                new DefOffre("telco", "Stage d'été Administration réseaux", ete, d(2027, 7, 1), 2, "Rabat", 3, d(2027, 5, 31), pub, "IRIC", "Réseaux"),
+                new DefOffre("jorf", "Stage d'été Maintenance industrielle", ete, d(2027, 7, 1), 3, "Jorf Lasfar", 3, d(2027, 5, 31), pub, "GIND,GPEE", "Lean"),
+                new DefOffre("agro", "Stage d'été Qualité et procédés", ete, d(2027, 7, 5), 2, "Agadir", 2, d(2027, 6, 1), pub, "GPEE,GIND", "Gestion de projet"),
                 new DefOffre("amal", "Stage d'été Analyse financière automatisée", ete, d(2027, 7, 1), 2, "Casablanca", 2, d(2027, 5, 15), pub, "IID", "Python,SQL"),
-                new DefOffre("ocp", "Stage d'initiation découverte du site minier", ini, d(2027, 7, 1), 1, "Khouribga", 5, d(2027, 5, 31), pub, "GIND,GPE,IID", ""),
-                new DefOffre("agro", "Stage d'initiation industrie agroalimentaire", ini, d(2027, 7, 15), 1, "Agadir", 4, d(2027, 6, 15), pub, "GPE", ""),
-                new DefOffre("sahara", "Stage d'initiation énergies renouvelables", ini, d(2027, 7, 1), 2, "Ouarzazate", 3, d(2027, 6, 1), pub, "GRT,GPE,GIND", ""),
-                new DefOffre("conseil", "PFE Transformation digitale d'un cabinet", pfe, d(2027, 2, 15), 4, "Rabat", 1, d(2027, 1, 31), pub, "GINF,GIND", "Gestion de projet,Java"),
-                new DefOffre("mds", "PFE Assistant conversationnel pour le service client", pfe, d(2027, 3, 1), 5, "Rabat", 2, d(2027, 2, 10), StatutOffre.EN_ATTENTE, "IID,GINF", "Python,Machine Learning"),
-                new DefOffre("telco", "Stage d'été Cybersécurité", ete, d(2027, 7, 1), 2, "Rabat", 2, d(2027, 6, 1), StatutOffre.EN_ATTENTE, "GRT,GINF", "Réseaux"),
-                new DefOffre("jorf", "PFE Jumeau numérique d'une ligne de production", pfe, d(2027, 3, 1), 6, "Jorf Lasfar", 1, d(2027, 2, 1), StatutOffre.EN_ATTENTE, "GIND,GINF", "Python"),
+                new DefOffre("ocp", "Stage d'initiation découverte du site minier", ini, d(2027, 7, 1), 1, "Khouribga", 5, d(2027, 5, 31), pub, "GIND,GPEE,IID", ""),
+                new DefOffre("agro", "Stage d'initiation industrie agroalimentaire", ini, d(2027, 7, 15), 1, "Agadir", 4, d(2027, 6, 15), pub, "GPEE", ""),
+                new DefOffre("sahara", "Stage d'initiation énergies renouvelables", ini, d(2027, 7, 1), 2, "Ouarzazate", 3, d(2027, 6, 1), pub, "IRIC,GPEE,GIND", ""),
+                new DefOffre("conseil", "PFE Transformation digitale d'un cabinet", pfe, d(2027, 2, 15), 4, "Rabat", 1, d(2027, 1, 31), pub, "GI,GIND", "Gestion de projet,Java"),
+                new DefOffre("mds", "PFE Assistant conversationnel pour le service client", pfe, d(2027, 3, 1), 5, "Rabat", 2, d(2027, 2, 10), StatutOffre.EN_ATTENTE, "IID,GI", "Python,Machine Learning"),
+                new DefOffre("telco", "Stage d'été Cybersécurité", ete, d(2027, 7, 1), 2, "Rabat", 2, d(2027, 6, 1), StatutOffre.EN_ATTENTE, "IRIC,GI", "Réseaux"),
+                new DefOffre("jorf", "PFE Jumeau numérique d'une ligne de production", pfe, d(2027, 3, 1), 6, "Jorf Lasfar", 1, d(2027, 2, 1), StatutOffre.EN_ATTENTE, "GIND,GI", "Python"),
                 new DefOffre("agro", "Stage d'été Supply chain", ete, d(2027, 7, 1), 2, "Agadir", 2, d(2027, 5, 15), StatutOffre.BROUILLON, "GIND", "Lean"),
-                new DefOffre("amal", "PFE Application bancaire mobile", pfe, d(2027, 3, 1), 4, "Casablanca", 2, d(2027, 2, 1), StatutOffre.REFUSEE, "GINF", "React"),
+                new DefOffre("amal", "PFE Application bancaire mobile", pfe, d(2027, 3, 1), 4, "Casablanca", 2, d(2027, 2, 1), StatutOffre.REFUSEE, "GI", "React"),
                 new DefOffre("sahara", "Stage d'été Analyse de données énergétiques", ete, d(2027, 6, 15), 2, "Ouarzazate", 2, d(2027, 4, 30), StatutOffre.BROUILLON, "IID", "Python")};
         List<Offre> res = new ArrayList<>();
         for (DefOffre x : defs) {
@@ -450,7 +460,7 @@ public class JeuDeDemo implements CommandLineRunner {
         ancienne.setCloturee(true);
         em.persist(ancienne);
         String[][] anciens = {{"Ghita", "Benslimane", "IID"}, {"Achraf", "Mouline", "IID"}, {"Sanaa", "Tounsi", "IID"},
-                {"Driss", "Lazrak", "GINF"}, {"Houda", "Bennani", "GINF"}, {"Marouane", "Sefrioui", "GINF"}};
+                {"Driss", "Lazrak", "GI"}, {"Houda", "Bennani", "GI"}, {"Marouane", "Sefrioui", "GI"}};
         String[][] defs = {{"atlas", "PFE Portail de suivi des commandes", "Casablanca"}, {"mds", "PFE Prévision des ventes", "Rabat"},
                 {"ocp", "PFE Tableau de bord de production", "Khouribga"}};
         List<Offre> offres = new ArrayList<>();
@@ -469,7 +479,7 @@ public class JeuDeDemo implements CommandLineRunner {
             o.setEntreprise(ent.get(x[0]));
             o.setAnneeUniversitaire(ancienne);
             o.getFilieres().add(filieres.get("IID"));
-            o.getFilieres().add(filieres.get("GINF"));
+            o.getFilieres().add(filieres.get("GI"));
             em.persist(o);
             offres.add(o);
         }

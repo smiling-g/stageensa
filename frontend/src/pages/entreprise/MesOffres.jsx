@@ -1,7 +1,7 @@
 // F2.1 à F2.3 : publication des offres (RG7 à RG14).
 import { useState } from "react";
 import { api } from "../../services/api";
-import { Bouton, Champ, Chargement, DUREES, EnTete, Fenetre, Fiche, Filtres, Maitre, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { Bouton, Champ, Chargement, DUREES, EnTete, Fenetre, Fiche, Filtres, Maitre, Rebours, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 
 const FILTRES = [{ id: "ALL", label: "Toutes" }, { id: "BROUILLON", label: "Brouillons" }, { id: "EN_ATTENTE", label: "En attente" }, { id: "PUBLIEE", label: "Publiées" }, { id: "REFUSEE", label: "Refusées" }, { id: "CLOTUREE", label: "Clôturées" }];
 const VIDE = { titre: "", description: "", type: "PFE", dureeMois: 4, dateDebut: "", dateFin: "", lieu: "", nombrePlaces: 1, dateLimite: "", filiereIds: [], competenceIds: [] };
@@ -43,7 +43,7 @@ export default function MesOffres() {
                   { label: "Offre", cell: (x) => <><strong>{x.titre}</strong><small>{x.lieu} · {x.anneeUniversitaire}</small></> },
                   { label: "Type", cell: (x) => <TypeOffre t={x.type} /> },
                   { label: "Places", cell: (x) => x.nombrePlaces },
-                  { label: "Date limite", cell: (x) => fmtDate(x.dateLimite) },
+                  { label: "Date limite", cell: (x) => <>{fmtDate(x.dateLimite)}{x.statut === "PUBLIEE" && <small><Rebours date={x.dateLimite} /></small>}</> },
                   { label: "Statut", cell: (x) => <Statut s={x.statut} /> },
                 ]}
                 lignes={liste.filter((x) => filtre === "ALL" || x.statut === filtre)}
