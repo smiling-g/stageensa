@@ -16,7 +16,8 @@ général (\F{1.2}, \rg{3}).
 \capture{23-connexion.jpg}{Connexion par profil (F1.4)}{0.8}
 Chaque profil se connecte avec son e-mail et son mot de passe (\F{1.4}). Le serveur compare le mot de passe
 à son empreinte BCrypt (\rg{1}) puis renvoie un jeton JWT valable 8 heures, joint ensuite à chaque requête.
-Un compte désactivé ou une entreprise non encore validée ne peut pas se connecter (\rg{3}, \rg{5}).
+Un compte désactivé est refusé (\rg{5}) ; une entreprise non encore validée peut se connecter mais ne
+peut pas publier d'offre (\rg{3}).
 
 % =====================================================================
 \section{Espace étudiant}
