@@ -83,7 +83,7 @@ class ReglesMetierTest {
     void rg16_pfeReserveALaDerniereAnnee_etALaFiliere() {
         connecter("yassine.elidrissi@usms.ac.ma"); // IID, 4e année
         refusAvecRegle("RG16", () -> postuler("PFE Application web de gestion RH"));
-        refusAvecRegle("RG16", () -> postuler("Stage d'été Administration réseaux")); // offre GRT
+        refusAvecRegle("RG16", () -> postuler("Stage d'été Administration réseaux")); // offre IRIC
     }
 
     @Test
@@ -107,7 +107,7 @@ class ReglesMetierTest {
     void rg47_tauxDePlacement_signeesSurEtudiantsDeLaFiliere() {
         connecter("coordinateur@ensa.ma");
         var tableau = tableauDeBord.coordinateur(null);
-        assertEquals(5, tableau.placementParFiliere().size());
+        assertEquals(7, tableau.placementParFiliere().size()); // les 7 filières réelles de l'ENSA Khouribga
         for (var f : tableau.placementParFiliere()) {
             long signees = em.createQuery("""
                     select count(distinct c.candidature.etudiant.id) from Convention c
@@ -124,9 +124,9 @@ class ReglesMetierTest {
 
     @Test
     void rg6_coordinateurDeFiliereNeVoitQueSaFiliere() {
-        connecter("coord.ginf@ensa.ma");
+        connecter("coord.gi@ensa.ma");
         var tableau = tableauDeBord.coordinateur(null);
-        assertEquals(List.of("GINF"), tableau.placementParFiliere().stream().map(f -> f.code()).toList());
+        assertEquals(List.of("GI"), tableau.placementParFiliere().stream().map(f -> f.code()).toList());
     }
 
     @Test

@@ -22,6 +22,9 @@ public class Filiere {
     // RG16 : la dernière année de la filière donne accès aux PFE
     private int nombreAnnees;
 
+    // Département de l'ENSA Khouribga auquel la filière est rattachée
+    private String departement;
+
     public Filiere(String code, String nom, int nombreAnnees) {
         this.code = code;
         this.nom = nom;

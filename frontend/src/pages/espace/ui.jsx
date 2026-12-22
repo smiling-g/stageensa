@@ -81,6 +81,69 @@ export function ondeAuClic(e) {
   setTimeout(() => o.remove(), 600);
 }
 
+/* ---------- valeurs ajoutées (hors cahier des charges) ---------- */
+/** Compte à rebours vers une date (échéance) : « J-3 », « dans 5 h », « dépassé ». Mis à jour chaque minute. */
+export function Rebours({ date, finDeJournee = true, prefixe = "" }) {
+  const [maintenant, setMaintenant] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setMaintenant(Date.now()), 60000);
+    return () => clearInterval(t);
+  }, []);
+  if (!date) return null;
+  // Une date seule (AAAA-MM-JJ) vaut jusqu'à la fin de ce jour-là
+  const cible = new Date(String(date).length <= 10 ? `${date}T${finDeJournee ? "23:59:59" : "00:00:00"}` : date).getTime();
+  const reste = cible - maintenant;
+  const heures = reste / 3600000;
+  // Jours calendaires : le 25 vu le 22 donne J-3, quelle que soit l'heure
+  const minuit = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const jours = Math.round((minuit(cible) - minuit(maintenant)) / 86400000);
+  let texte, niveau;
+  if (reste <= 0) (texte = "dépassé"), (niveau = "passe");
+  else if (heures < 1) (texte = `dans ${Math.max(1, Math.round(reste / 60000))} min`), (niveau = "urgent");
+  else if (heures < 24) (texte = `dans ${Math.round(heures)} h`), (niveau = "urgent");
+  else if (jours <= 0) (texte = "aujourd'hui"), (niveau = "urgent");
+  else (texte = `J-${jours}`), (niveau = jours <= 3 ? "bientot" : "ok");
+  return (
+    <span className={`es-rebours es-rebours--${niveau}`} title={new Date(cible).toLocaleString("fr-FR")}>
+      {CI.clock}
+      {prefixe}{texte}
+    </span>
+  );
+}
+
+/** Part des compétences demandées par l'offre que l'étudiant possède (même calcul que le serveur). */
+export function tauxCompatibilite(competenceIdsEtudiant, competencesOffre) {
+  const demandees = (competencesOffre || []).map((c) => c.id ?? c);
+  // Rien à comparer si l'offre ne demande rien ou si l'étudiant n'a pas encore renseigné ses compétences
+  if (!demandees.length || !competenceIdsEtudiant?.length) return null;
+  const possedees = new Set(competenceIdsEtudiant || []);
+  return Math.round((100 * demandees.filter((id) => possedees.has(id)).length) / demandees.length);
+}
+
+/** Pastille circulaire du taux de compatibilité. */
+export function Compatibilite({ taux, detail }) {
+  if (taux == null) return null;
+  const niveau = taux >= 70 ? "fort" : taux >= 40 ? "moyen" : "faible";
+  return (
+    <span className={`es-compat es-compat--${niveau}`} title={detail || "Part des compétences demandées que l'étudiant possède"} style={{ "--p": taux }}>
+      <i><b>{taux}%</b></i>
+      <span>compatible</span>
+    </span>
+  );
+}
+
+/** Bouton cœur des offres favorites. */
+export function Coeur({ actif, onClick }) {
+  return (
+    <button type="button" className={`es-coeur ${actif ? "is-on" : ""}`} aria-pressed={actif} aria-label={actif ? "Retirer des favoris" : "Ajouter aux favoris"}
+      title={actif ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={(e) => (e.stopPropagation(), onClick())}>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2.1 0 3.6 1.2 5.4 3.2C13.8 6.2 15.3 5 17.4 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z" />
+      </svg>
+    </button>
+  );
+}
+
 /* ---------- chargement des données ---------- */
 export function useApi(chemin, deps = []) {
   const [etat, setEtat] = useState({ data: null, erreur: "", charge: true });
@@ -399,7 +462,7 @@ export function Echeances({ items }) {
           </span>
           <div>
             <p>{e.libelle}</p>
-            <small>{fmtDate(e.date)}</small>
+            <small>{fmtDate(e.date)} {!e.libelle.includes("RETARD") && <Rebours date={e.date} />}</small>
           </div>
         </li>
       ))}

@@ -1,7 +1,7 @@
 // F3.4 : traitement des candidatures (RG18 à RG21).
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
-import { Bouton, BoutonPdf, Champ, Chargement, EnTete, Fenetre, Fiche, Maitre, Motif, Statut, Tableau, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
+import { Bouton, BoutonPdf, Champ, Chargement, Compatibilite, EnTete, Fenetre, Fiche, Maitre, Motif, Statut, Tableau, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
 
 export default function Candidatures() {
   const offres = useApi("/api/offres/mes-offres");
@@ -42,6 +42,7 @@ export default function Candidatures() {
               <Tableau
                 colonnes={[
                   { label: "Étudiant", cell: (x) => <><strong>{x.etudiant.nomComplet}</strong><small>{x.etudiant.filiere} · {x.etudiant.anneeEtude}e année</small></> },
+                  { label: "Compatibilité", cell: (x) => (x.compatibilite == null ? <small>—</small> : <Compatibilite taux={x.compatibilite} detail="Part des compétences de l'offre présentes dans le profil de l'étudiant (indicatif)" />) },
                   { label: "Reçue le", cell: (x) => fmtDate(x.dateCandidature) },
                   { label: "Statut", cell: (x) => <Statut s={x.confirmee ? "CONFIRMEE" : x.statut} /> },
                 ]}

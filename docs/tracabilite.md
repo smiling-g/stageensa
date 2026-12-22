@@ -118,3 +118,15 @@ Mis à jour le 22/12/2026, après le Jour 4.
 - 22/12/2026 (jours 1 à 3) : relecture du sujet règle par règle. Corrigé : RG6 (un enseignant ne voit que les conventions de ses étudiants encadrés ou de ses jurys), RG30 (format des numéros des données de démo), RG38 (le rapport final n'exige plus la fin du stage, seule la soutenance a lieu après), RG46 (seuils des mentions passés en paramètres).
 - 22/12/2026 (jour 4) : relecture complète du sujet (objectifs, acteurs, concepts, F1 à F7, RG1 à RG48, travail demandé, technologies, livrables). Module 1 complet côté back. Ajouté pendant la vérification : endpoint des paramètres pour le coordinateur (RG46). Reste prévu : tableaux de bord, journal, notifications consultables, clôture d'année, données de démo, tests (J5) ; interface (J6) ; e-mails, CSV, README, D1, D3, D4 (Nouhaila) ; mise à jour du D2.
 - 22/12/2026 (jours 5 et 6) : relecture complète du sujet. Module 7 fait (sauf e-mail et CSV : Nouhaila), RG47 et RG48 complets, données de démo conformes, 16 tests, interface des 4 profils testée dans le navigateur. Corrigé pendant la vérification : une 10e entreprise validée dans la démo, liste des soutenances à planifier limitée aux stages terminés ou avec rapport final (RG38), jeton périmé envoyé à la connexion. Nom affiché : Stage-NI-ENSAKH (NI = Nouhaila et Ichraq). Ajouts visuels hors sujet : animations (sans changement de règle).
+
+## Valeurs ajoutées (hors cahier des charges, aucune règle modifiée)
+
+| Fonctionnalité | Où | Test |
+|---|---|---|
+| Offres favorites de l'étudiant | entité `OffreFavorite`, `/api/favoris`, cœur sur les offres, onglet « Mes favoris » | `FonctionnalitesBonusTest` |
+| Taux de compatibilité étudiant / offre (compétences) | `Compatibilite.taux`, colonne côté entreprise, pastille et tri côté étudiant | `FonctionnalitesBonusTest` |
+| Comptes à rebours des échéances (confirmation RG22, date limite, entretiens) | composant `Rebours` | navigateur |
+| Mode sombre mémorisé | bouton lune/soleil, variables CSS | navigateur |
+| Animations (transitions, cascade, compteurs, confettis) | `Espace.css`, `ui.jsx` | navigateur |
+| Filières réelles de l'ENSA Khouribga et départements | `ReferentielInitial` (tous environnements) | `ReglesMetierTest` |
+

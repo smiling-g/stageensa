@@ -74,6 +74,15 @@ export const NAV = {
 
 export default function EspaceLayout({ role }) {
   const session = getSession();
+  // Valeur ajoutée : mode sombre, mémorisé sur cet appareil (par défaut : réglage du système)
+  const [sombre, setSombre] = useState(() => {
+    const choix = localStorage.getItem("stageniensakh.theme");
+    return choix ? choix === "sombre" : !!window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+  });
+  const basculerTheme = () => {
+    localStorage.setItem("stageniensakh.theme", sombre ? "clair" : "sombre");
+    setSombre(!sombre);
+  };
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
@@ -141,7 +150,7 @@ export default function EspaceLayout({ role }) {
   };
 
   return (
-    <div className="coord">
+    <div className={`coord ${sombre ? "es-sombre" : ""}`}>
       <div className={`co-overlay ${menu ? "is-on" : ""}`} onClick={() => setMenu(false)} />
       <aside className={`co-side ${menu ? "is-open" : ""}`}>
         <Link to="/" className="co-brand" aria-label="Stage-NI-ENSAKH, accueil">
@@ -194,6 +203,9 @@ export default function EspaceLayout({ role }) {
               ))}
             </div>
           )}
+          <button className="co-icon-btn es-theme" aria-label={sombre ? "Passer en mode clair" : "Passer en mode sombre"} title={sombre ? "Mode clair" : "Mode sombre"} onClick={basculerTheme}>
+            {sombre ? CI.sun : CI.moon}
+          </button>
           <div className={`es-bell ${badges.notifs > 0 ? "es-bell--ring" : ""}`}>
             <button className="co-icon-btn" aria-label="Notifications" onClick={ouvrirCloche}>
               {CI.bell}

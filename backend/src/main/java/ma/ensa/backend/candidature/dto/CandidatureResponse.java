@@ -21,7 +21,8 @@ public record CandidatureResponse(
         EtudiantResume etudiant,
         OffreResume offre,
         List<PieceResume> pieces,
-        List<EntretienResume> entretiens) {
+        List<EntretienResume> entretiens,
+        Integer compatibilite) {
 
     public record EtudiantResume(Long id, String nomComplet, String numeroEtudiant, String email, String filiere, int anneeEtude) {
     }
@@ -48,6 +49,8 @@ public record CandidatureResponse(
                 new OffreResume(o.getId(), o.getTitre(), o.getType(), o.getEntreprise().getId(),
                         o.getEntreprise().getRaisonSociale(), o.getLieu()),
                 c.getPieces().stream().map(p -> new PieceResume(p.getId(), p.getType(), p.getNomFichier(), p.getFichier().getTaille())).toList(),
-                c.getEntretiens().stream().map(en -> new EntretienResume(en.getId(), en.getDateHeure(), en.getLieu(), en.getLienVisio())).toList());
+                c.getEntretiens().stream().map(en -> new EntretienResume(en.getId(), en.getDateHeure(), en.getLieu(), en.getLienVisio())).toList(),
+                // Valeur ajoutée : compétences de l'étudiant comparées à celles de l'offre
+                ma.ensa.backend.commun.Compatibilite.taux(e.getCompetences(), o.getCompetences()));
     }
 }
