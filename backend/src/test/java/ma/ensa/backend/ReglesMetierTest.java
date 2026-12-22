@@ -24,6 +24,7 @@ import ma.ensa.backend.compte.CompteService;
 import ma.ensa.backend.compte.dto.CompteDtos.ConnexionRequest;
 import ma.ensa.backend.offre.Offre;
 import ma.ensa.backend.securite.JwtService;
+import ma.ensa.backend.tableaudebord.ExportService;
 import ma.ensa.backend.tableaudebord.TableauDeBordService;
 import ma.ensa.backend.transversal.JournalController;
 import ma.ensa.backend.utilisateur.Utilisateur;
@@ -43,6 +44,7 @@ class ReglesMetierTest {
     @Autowired private JournalController journal;
     @Autowired private AuthService authService;
     @Autowired private CompteService compteService;
+    @Autowired private ExportService exportService;
     @Autowired private UtilisateurRepository utilisateurRepository;
     @Autowired private JwtService jwtService;
     @Autowired private EntityManager em;
@@ -182,5 +184,31 @@ class ReglesMetierTest {
         assertThrows(AccesRefuseException.class, () -> compteService.refuserEntreprise(attente, "motif"));
         connecter("coordinateur@ensa.ma");
         assertEquals("VALIDE", compteService.validerEntreprise(attente).statutCompte().toString());
+    }
+
+    @Test
+    void seulLeCoordinateurGeneralCreeDesCoordinateurs() {
+        connecter("coord.gi@ensa.ma");
+        var req = new ma.ensa.backend.compte.dto.CompteDtos.CompteRequest("pirate@ensa.ma", "Pirate", "Coord", "MotDePasse123", null);
+        assertThrows(AccesRefuseException.class, () -> compteService.creerCoordinateur(req));
+        connecter("coordinateur@ensa.ma");
+        assertNotNull(compteService.creerCoordinateur(req).id());
+    }
+
+    @Test
+    void exportsCsvF74RespectentLaFiliere() {
+        connecter("coordinateur@ensa.ma");
+        String general = new String(exportService.conventions(null).contenu(), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(general.startsWith("\uFEFFN° convention;Statut;"), general.substring(0, 40));
+        connecter("coord.gi@ensa.ma");
+        var gi = exportService.conventions(null);
+        String texte = new String(gi.contenu(), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(gi.nom().startsWith("conventions-GI-"), gi.nom());
+        // RG6 : chaque ligne de données concerne la filière GI
+        texte.lines().skip(1).forEach(l -> assertEquals("GI", l.split(";")[4], l));
+        assertTrue(general.lines().count() >= texte.lines().count());
+        String sansStage = new String(exportService.etudiantsSansStage(null).contenu(), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(sansStage.contains("N° étudiant;Nom;Prénom"));
+        assertNotNull(exportService.soutenances(null));
     }
 }

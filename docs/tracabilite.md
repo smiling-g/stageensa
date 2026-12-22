@@ -76,7 +76,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | F7.1 | Notifications application + e-mail | ✅ application (`/api/notifications`, cloche) + e-mail à chaque notification (`EmailService`, Spring Mail, SMTP Resend, envoi après validation de la transaction) |
 | F7.2 | Tableau de bord étudiant | ✅ |
 | F7.3 | Tableau de bord coordinateur (SQL d'agrégation, graphiques) | ✅ (graphiques : courbe, anneau, barres) |
-| F7.4 | Export CSV | 👤 |
+| F7.4 | Export CSV | ✅ `/api/exports/{etudiants-sans-stage,conventions,soutenances}` (CSV « ; » + BOM pour Excel, filtré par filière RG6 et par année), boutons du tableau de bord ; `ReglesMetierTest` |
 | F7.5 | Journal consultable par le coordinateur | ✅ entité `JournalAction`, `/api/journal`, écran Journal |
 
 ## Travail demandé (partie B) et livrables
@@ -134,3 +134,5 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | Comptes coordinateurs gérés par le coordinateur général seulement ; coordinateur principal jamais supprimé ni désactivé | `CompteService.verifierGestionCoordinateur` | `ReglesMetierTest` |
 | Confirmation avant déconnexion ; session gardée en revenant à l'accueil | `EspaceLayout`, `Navbar` | navigateur |
 | Hypothèse F1.6 : comptes entreprises validés par le coordinateur général seul (une entreprise n'a pas de filière, RG7) ; les coordinateurs de filière consultent | `CompteService.coordinateurGeneral`, `NotificationService.notifierCoordinateurGeneral` | `ReglesMetierTest` |
+| Création des comptes coordinateurs réservée au coordinateur général | `CompteService.creerCoordinateur` | `ReglesMetierTest` |
+| F7.1 : e-mail seulement pour les événements importants (18 types), les autres restent dans la cloche | `EmailService.IMPORTANTS` | `MotDePasseEtFiltreTest` |

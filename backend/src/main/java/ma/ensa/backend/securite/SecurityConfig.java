@@ -54,7 +54,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/health", "/api/auth/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/referentiel/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers("/api/comptes/**", "/api/taches/**", "/api/journal/**", "/api/annees/**").hasRole("COORDINATEUR")
+                        .requestMatchers("/api/comptes/**", "/api/taches/**", "/api/journal/**", "/api/annees/**", "/api/exports/**").hasRole("COORDINATEUR")
                         .requestMatchers(HttpMethod.PUT, "/api/parametres/**").hasRole("COORDINATEUR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o

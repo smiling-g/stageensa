@@ -12,6 +12,11 @@ export const CI = {
     </Icon>
   ),
   building: ICONS.entreprise,
+  download: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+    </svg>
+  ),
   sun: (
     <Icon>
       <circle cx="12" cy="12" r="4" />

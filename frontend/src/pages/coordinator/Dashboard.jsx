@@ -2,13 +2,23 @@
 import { Link, useOutletContext } from "react-router-dom";
 import { CI } from "./coordIcons";
 import { BarList, Donut, LineChart } from "./Charts";
-import { Chargement, Compteur, useApi } from "../espace/ui";
+import { Chargement, Compteur, useApi, useToast } from "../espace/ui";
+import { api } from "../../services/api";
+
+// F7.4 : exports CSV (ouverts directement par Excel)
+const EXPORTS = [
+  { id: "etudiants-sans-stage", label: "Étudiants sans stage" },
+  { id: "conventions", label: "Conventions" },
+  { id: "soutenances", label: "Soutenances" },
+];
 
 const BASE = "/espace/coordinateur";
 
 export default function Dashboard() {
   const { moi, anneeId } = useOutletContext();
   const etat = useApi(anneeId ? `/api/tableau-de-bord/coordinateur?anneeId=${anneeId}` : "/api/tableau-de-bord/coordinateur", [anneeId]);
+  const { action, element } = useToast();
+  const exporter = (id) => action(() => api.ouvrir(`/api/exports/${id}${anneeId ? `?anneeId=${anneeId}` : ""}`, `${id}.csv`), "Fichier CSV téléchargé.");
   const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
@@ -138,6 +148,18 @@ export default function Dashboard() {
                 )}
               </article>
             </section>
+
+            <article className="co-card">
+              <header className="co-card__head"><h3>Exporter (CSV / Excel)</h3><span className="co-pill">{d.annee}{moi?.filiere ? ` · ${moi.filiere}` : ""}</span></header>
+              <div className="co-exports">
+                {EXPORTS.map((x) => (
+                  <button key={x.id} type="button" className="co-btn co-btn--ghost" onClick={() => exporter(x.id)}>
+                    <i>{CI.download}</i> {x.label}
+                  </button>
+                ))}
+              </div>
+              {element}
+            </article>
 
             <article className="co-card">
               <header className="co-card__head"><h3>Activité récente</h3><Link to={`${BASE}/journal`} className="co-btn co-btn--ghost">Journal complet</Link></header>
