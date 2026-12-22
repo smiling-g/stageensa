@@ -207,8 +207,8 @@ public class TableauDeBordService {
                 .sorted(Comparator.comparingLong(ChargeEncadrant::charge).reversed()).toList();
 
         Map<String, Long> aTraiter = new LinkedHashMap<>();
-        // Les comptes entreprises ne sont pas rattachés à une filière : tous les coordinateurs les voient
-        aTraiter.put("comptes", compter("""
+        // Comptes entreprises : à traiter seulement par le coordinateur général (F1.6)
+        aTraiter.put("comptes", coord.getFiliere() != null ? 0L : compter("""
                 select count(en) from Entreprise en where en.statutCompte = ma.ensa.backend.utilisateur.StatutCompteEntreprise.EN_ATTENTE""",
                 Map.of()));
         aTraiter.put("offres", offres.getOrDefault("EN_ATTENTE", 0L));

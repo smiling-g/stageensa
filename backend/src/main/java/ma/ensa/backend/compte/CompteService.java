@@ -137,10 +137,22 @@ public class CompteService {
                 .sorted(Comparator.comparing(Utilisateur::getDateCreation)).map(UtilisateurResponse::de).toList();
     }
 
+    /**
+     * Choix de conception pour F1.6 : une entreprise n'appartient à aucune filière (RG7), sa validation revient donc
+     * au coordinateur général, comme un service des stages central. Les coordinateurs de filière consultent la liste sans décider.
+     */
+    private Coordinateur coordinateurGeneral() {
+        Coordinateur coord = utilisateurCourant.coordinateur();
+        if (coord.getFiliere() != null) {
+            throw new AccesRefuseException("La validation des comptes entreprises revient au coordinateur général");
+        }
+        return coord;
+    }
+
     /** F1.6, RG3, RG45 : l'entreprise validée peut publier des offres. */
     @Transactional
     public UtilisateurResponse validerEntreprise(Long id) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = coordinateurGeneral();
         Entreprise en = entrepriseEnAttente(id);
         en.setStatutCompte(StatutCompteEntreprise.VALIDE);
         historiqueService.enregistrer(coord, "ENTREPRISE", en.getId(), Decision.VALIDE, null);
@@ -151,7 +163,7 @@ public class CompteService {
     /** F1.6, RG45 : refus motivé et historisé. */
     @Transactional
     public UtilisateurResponse refuserEntreprise(Long id, String motif) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = coordinateurGeneral();
         Entreprise en = entrepriseEnAttente(id);
         en.setStatutCompte(StatutCompteEntreprise.REFUSE);
         historiqueService.enregistrer(coord, "ENTREPRISE", en.getId(), Decision.REFUSE, motif.trim());

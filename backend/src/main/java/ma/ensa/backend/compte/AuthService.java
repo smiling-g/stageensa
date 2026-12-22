@@ -100,7 +100,7 @@ public class AuthService {
                 req.responsable().trim());
         en.setMotDePasse(passwordEncoder.encode(req.motDePasse()));
         utilisateurRepository.save(en);
-        notificationService.notifierCoordinateurs(null, "ENTREPRISE_A_VALIDER",
+        notificationService.notifierCoordinateurGeneral("ENTREPRISE_A_VALIDER",
                 "Nouvelle entreprise à valider : " + en.getRaisonSociale() + " (" + en.getVille() + ").");
         historiqueService.tracer(en, "Inscription entreprise", en.getRaisonSociale() + " : en attente de validation (RG3)");
         return UtilisateurResponse.de(en);

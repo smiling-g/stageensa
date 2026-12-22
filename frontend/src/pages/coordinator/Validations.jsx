@@ -8,7 +8,7 @@ import { Bouton, Chargement, EnTete, Fiche, Filtres, Maitre, Motif, Recherche, S
 const TYPES = {
   comptes: {
     titre: "Comptes entreprises",
-    sous: "Une entreprise validée peut publier des offres (RG3).",
+    sous: "Une entreprise validée peut publier des offres (RG3). La validation revient au coordinateur général.",
     chemin: "/api/comptes?role=ENTREPRISE",
     statut: (r) => r.statutCompte,
     filtres: [{ id: "EN_ATTENTE", label: "En attente" }, { id: "VALIDE", label: "Validés" }, { id: "REFUSE", label: "Refusés" }, { id: "ALL", label: "Tous" }],
@@ -75,7 +75,9 @@ const TYPES = {
 
 export default function Validations({ type }) {
   const cfg = TYPES[type];
-  const { annee, lectureSeule, rafraichir } = useOutletContext();
+  const { annee, lectureSeule, rafraichir, moi } = useOutletContext();
+  // Comptes entreprises : un coordinateur de filière consulte sans décider (validation par le coordinateur général)
+  const consultationSeule = type === "comptes" && !!moi?.filiere;
   const etat = useApi(cfg.chemin);
   const [filtre, setFiltre] = useState(cfg.filtres[0].id);
   const [q, setQ] = useState("");
@@ -119,8 +121,9 @@ export default function Validations({ type }) {
                         />
                       ) : (
                         <div className="co-actions__row">
-                          {cfg.peutDecider(r) && <Bouton variante="primary" icone="check" onClick={async () => (await action(() => cfg.valider(r), cfg.ok, true)) && apres()}>Valider</Bouton>}
-                          {cfg.peutDecider(r) && <Bouton onClick={() => setMode("refus")}>Refuser</Bouton>}
+                          {cfg.peutDecider(r) && !consultationSeule && <Bouton variante="primary" icone="check" onClick={async () => (await action(() => cfg.valider(r), cfg.ok, true)) && apres()}>Valider</Bouton>}
+                          {cfg.peutDecider(r) && !consultationSeule && <Bouton onClick={() => setMode("refus")}>Refuser</Bouton>}
+                          {cfg.peutDecider(r) && consultationSeule && <small>Décision réservée au coordinateur général.</small>}
                           {type === "conventions" && ["BROUILLON", "A_VALIDER", "VALIDEE"].includes(r.statut) && <Bouton variante="danger" onClick={() => setMode("annulation")}>Annuler la convention</Bouton>}
                         </div>
                       )}

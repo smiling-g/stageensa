@@ -133,4 +133,4 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | Filtre « entreprise » du catalogue (complète F2.4) et recherche par nom d'entreprise | `/api/offres/entreprises`, liste déroulante | `MotDePasseEtFiltreTest` |
 | Comptes coordinateurs gérés par le coordinateur général seulement ; coordinateur principal jamais supprimé ni désactivé | `CompteService.verifierGestionCoordinateur` | `ReglesMetierTest` |
 | Confirmation avant déconnexion ; session gardée en revenant à l'accueil | `EspaceLayout`, `Navbar` | navigateur |
-
+| Hypothèse F1.6 : comptes entreprises validés par le coordinateur général seul (une entreprise n'a pas de filière, RG7) ; les coordinateurs de filière consultent | `CompteService.coordinateurGeneral`, `NotificationService.notifierCoordinateurGeneral` | `ReglesMetierTest` |

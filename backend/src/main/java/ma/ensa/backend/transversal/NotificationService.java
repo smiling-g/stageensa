@@ -42,6 +42,13 @@ public class NotificationService {
 
     /** Notifie les coordinateurs de la filière (et ceux sans filière, qui voient tout). */
     @Transactional
+    /** Choix de conception (F1.6) : les comptes entreprises sont validés par le coordinateur général seul. */
+    public void notifierCoordinateurGeneral(String type, String message) {
+        utilisateurRepository.findByRole(Role.COORDINATEUR).stream()
+                .filter(u -> u instanceof Coordinateur c && c.getFiliere() == null)
+                .forEach(u -> notifier(u, type, message));
+    }
+
     public void notifierCoordinateurs(Filiere filiere, String type, String message) {
         utilisateurRepository.findByRole(Role.COORDINATEUR).stream()
                 .filter(u -> u instanceof Coordinateur c && (c.getFiliere() == null
