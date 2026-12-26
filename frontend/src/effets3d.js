@@ -1,0 +1,45 @@
+// Style 3D : les cartes s'inclinent sous la souris, avec un reflet de lumière qui suit le pointeur.
+// Un seul écouteur pour tout le site (délégation) : aucune page n'a besoin d'être modifiée.
+// Désactivé sur écran tactile et si l'utilisateur a demandé moins d'animations (accessibilité).
+
+const CARTES = ".co-tile, .co-card:not(.co-tablecard), .es-offre, .es-reco__item, [data-incliner]";
+
+function remettre(el) {
+  el.classList.remove("t3d-actif");
+  el.style.removeProperty("--rx");
+  el.style.removeProperty("--ry");
+}
+
+export function activerEffets3D() {
+  if (typeof window === "undefined" || !window.matchMedia) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+
+  let actif = null;
+  let image = 0;
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      // Une fenêtre ouverte au-dessus d'une carte ne doit pas la faire bouger
+      const el = e.target.closest?.(".es-modal") ? null : e.target.closest?.(CARTES);
+      if (actif && actif !== el) remettre(actif);
+      actif = el;
+      if (!el) return;
+      cancelAnimationFrame(image);
+      image = requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width;
+        const y = (e.clientY - r.top) / r.height;
+        // Les grandes cartes s'inclinent moins, pour rester lisibles
+        const max = r.width > 560 ? 2.5 : r.width > 360 ? 5 : 8;
+        el.style.setProperty("--rx", `${((0.5 - y) * max).toFixed(2)}deg`);
+        el.style.setProperty("--ry", `${((x - 0.5) * max).toFixed(2)}deg`);
+        el.style.setProperty("--gx", `${(x * 100).toFixed(1)}%`);
+        el.style.setProperty("--gy", `${(y * 100).toFixed(1)}%`);
+        el.classList.add("t3d-actif");
+      });
+    },
+    { passive: true },
+  );
+  document.addEventListener("pointerleave", () => actif && (remettre(actif), (actif = null)));
+}

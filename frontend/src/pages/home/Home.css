@@ -748,3 +748,196 @@
     white-space: nowrap;
   }
 }
+
+/* ===== En-tête 3D : texte à gauche, scène qui tourne à droite ===== */
+.home .hero-3d {
+  position: relative;
+  z-index: 1;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+}
+@media (min-width: 980px) {
+  .home .hero-3d {
+    grid-template-columns: 1.05fr 1fr;
+    gap: 1rem;
+  }
+  .home .hero-3d .hero {
+    text-align: left;
+    margin: 0;
+    padding-right: 0;
+  }
+  .home .hero-3d .hero p {
+    margin: 0;
+  }
+  .home .hero-3d .hero__cta {
+    justify-content: flex-start;
+  }
+}
+.home .hero h1 {
+  text-shadow: 0 2px 0 rgba(90, 10, 16, 0.35), 0 12px 30px rgba(40, 4, 8, 0.35);
+}
+
+.home .scene3d {
+  --mx: 0;
+  --my: 0;
+  --rayon: 225px;
+  position: relative;
+  height: 470px;
+  perspective: 1100px;
+  perspective-origin: 50% 40%;
+}
+.home .scene3d__monde {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(-24deg - var(--my) * 6deg)) rotateY(calc(var(--mx) * 16deg));
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* disque lumineux au sol, vu en perspective */
+.home .scene3d__sol {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 470px;
+  height: 470px;
+  margin: -235px 0 0 -235px;
+  border-radius: 50%;
+  transform: translateY(150px) rotateX(90deg);
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.18) 0 2px, transparent 3px) 0 0 / 26px 26px,
+    radial-gradient(circle, rgba(243, 217, 164, 0.35), rgba(95, 13, 20, 0) 68%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 80px rgba(243, 217, 164, 0.25);
+}
+.home .scene3d__anneau {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-style: preserve-3d;
+  animation: scene3d-tour 30s linear infinite;
+}
+.home .scene3d:hover .scene3d__anneau {
+  animation-play-state: paused;
+}
+.home .scene3d__carte {
+  position: absolute;
+  transform-style: preserve-3d;
+  transform: rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(var(--rayon))
+    rotateY(calc(var(--i) * -360deg / var(--n)));
+}
+.home .scene3d__face {
+  position: relative;
+  width: 172px;
+  margin: -40px 0 0 -86px;
+  padding: 0.75rem 0.85rem 0.8rem 2.65rem;
+  border-radius: 14px;
+  color: var(--ink);
+  background: linear-gradient(160deg, #fff 0%, #fff4ef 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -3px 0 rgba(141, 20, 24, 0.12),
+    0 4px 0 rgba(120, 18, 26, 0.25),
+    0 22px 34px -12px rgba(30, 2, 6, 0.6);
+  animation: scene3d-contre 30s linear infinite;
+}
+.home .scene3d:hover .scene3d__face {
+  animation-play-state: paused;
+}
+.home .scene3d__carte strong {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+.home .scene3d__carte small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+.home .scene3d__puce {
+  position: absolute;
+  left: 0.7rem;
+  top: 50%;
+  width: 1.55rem;
+  height: 1.55rem;
+  margin-top: -0.78rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--red-deep);
+  background: var(--c);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.1);
+}
+.home .scene3d__noyau {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -54%) translateZ(0);
+  transform-style: preserve-3d;
+  animation: scene3d-flotte 5s ease-in-out infinite;
+  filter: drop-shadow(0 26px 24px rgba(30, 2, 6, 0.5));
+}
+.home .scene3d__halo {
+  position: absolute;
+  inset: -40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 200, 0.55), transparent 65%);
+  animation: scene3d-respire 5s ease-in-out infinite;
+}
+/* médaillon blanc en relief qui porte le logo */
+.home .scene3d__medaillon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #ffffff 0%, #fff4ef 55%, #f1d9d4 100%);
+  box-shadow:
+    inset 0 3px 2px rgba(255, 255, 255, 0.9),
+    inset 0 -8px 14px rgba(141, 20, 24, 0.18),
+    0 0 0 6px rgba(255, 255, 255, 0.18),
+    0 0 0 14px rgba(255, 255, 255, 0.07);
+}
+@keyframes scene3d-tour {
+  to { transform: rotateY(-360deg); }
+}
+@keyframes scene3d-contre {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+@keyframes scene3d-flotte {
+  0%, 100% { transform: translate(-50%, -54%) translateY(0); }
+  50% { transform: translate(-50%, -54%) translateY(-12px); }
+}
+@keyframes scene3d-respire {
+  0%, 100% { opacity: 0.65; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+@media (max-width: 979px) {
+  .home .scene3d { height: 360px; --rayon: 160px; margin-top: -1.5rem; }
+  .home .scene3d__face { width: 142px; margin-left: -71px; padding-left: 2.4rem; }
+  .home .scene3d__medaillon { width: 120px; height: 120px; }
+  .home .scene3d__sol { width: 360px; height: 360px; margin: -180px 0 0 -180px; transform: translateY(125px) rotateX(90deg); }
+}
+@media (max-width: 520px) {
+  .home .scene3d { height: 300px; --rayon: 120px; }
+  .home .scene3d__face { width: 120px; margin-left: -60px; }
+  .home .scene3d__carte small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .scene3d__anneau,
+  .home .scene3d__face,
+  .home .scene3d__noyau,
+  .home .scene3d__halo { animation: none; }
+}
+
+/* ===== Cartes des acteurs : plus de profondeur ===== */
+.home .flip {
+  filter: drop-shadow(0 22px 26px rgba(40, 4, 8, 0.35));
+}
