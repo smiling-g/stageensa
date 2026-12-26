@@ -19,6 +19,10 @@ import ma.ensa.backend.commun.PageResponse;
 import ma.ensa.backend.commun.ResourceNotFoundException;
 import ma.ensa.backend.offre.dto.OffreRequest;
 import ma.ensa.backend.offre.dto.OffreResponse;
+import ma.ensa.backend.offre.dto.RecommandationResponse;
+import ma.ensa.backend.commun.Compatibilite;
+import ma.ensa.backend.utilisateur.Etudiant;
+import java.util.Comparator;
 import ma.ensa.backend.referentiel.AnneeUniversitaire;
 import ma.ensa.backend.referentiel.AnneeUniversitaireRepository;
 import ma.ensa.backend.referentiel.Competence;
@@ -95,6 +99,34 @@ public class OffreService {
         var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(taille, 1), 50),
                 Sort.by("dateLimite").ascending());
         return PageResponse.de(offreRepository.findAll(spec, pageable).map(OffreResponse::de));
+    }
+
+    /**
+     * Valeur ajoutée « Recommandé pour vous » : les offres visibles (RG11) de la filière de l'étudiant, PFE seulement en
+     * dernière année (RG16), auxquelles il n'a pas encore postulé (RG15), classées par taux de compatibilité avec ses
+     * compétences puis par date limite la plus proche. Seules les offres compatibles à au moins 1 % sont proposées.
+     */
+    @Transactional(readOnly = true)
+    public List<RecommandationResponse> recommandees(int nombre) {
+        Etudiant etudiant = utilisateurCourant.etudiant();
+        if (etudiant.getCompetences().isEmpty()) return List.of();
+        Specification<Offre> spec = Specification.allOf(
+                OffreSpecifications.visibles(),
+                OffreSpecifications.pourFiliere(etudiant.getFiliere().getId()));
+        return offreRepository.findAll(spec).stream()
+                .filter(o -> o.getType() != TypeOffre.PFE || etudiant.estEnDerniereAnnee())
+                .filter(o -> !candidatureRepository.existsByEtudiantIdAndOffreId(etudiant.getId(), o.getId()))
+                .map(o -> new Score(o, Compatibilite.taux(etudiant.getCompetences(), o.getCompetences())))
+                .filter(s -> s.taux() != null && s.taux() > 0)
+                .sorted(Comparator.comparing(Score::taux).reversed()
+                        .thenComparing(s -> s.offre().getDateLimite()))
+                .limit(Math.max(1, Math.min(nombre, 6)))
+                .map(s -> new RecommandationResponse(OffreResponse.de(s.offre()), s.taux()))
+                .toList();
+    }
+
+    /** Une offre et son taux de compatibilité avec l'étudiant (null si l'offre ne demande aucune compétence). */
+    private record Score(Offre offre, Integer taux) {
     }
 
     /** Détail d'une offre. RG6 / RG11 : un étudiant ne voit que les offres visibles. */

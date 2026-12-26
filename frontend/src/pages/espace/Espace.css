@@ -234,3 +234,14 @@ small .es-rebours { margin-left: 0.3rem; }
 .es-sombre .es-skeleton span { background: linear-gradient(90deg, #2a1a1f 0%, #3a262c 40%, #2a1a1f 80%); background-size: 800px 100%; }
 .es-sombre .co-top { background: rgba(18, 10, 12, 0.88); border-color: var(--line); }
 .es-sombre .co-content, .es-sombre .co-main { background: var(--bg); }
+
+/* Valeur ajoutée : « Recommandé pour vous » en haut du catalogue étudiant */
+.es-reco { margin-bottom: 1rem; }
+.es-reco__liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
+.es-reco__item { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; text-align: left;
+  padding: 0.8rem 0.9rem; border: 1px solid var(--line, #eadede); border-radius: 12px; background: var(--surface, #fff);
+  color: inherit; font: inherit; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
+.es-reco__item:hover { transform: translateY(-2px); border-color: var(--red, #b91f1f); box-shadow: 0 6px 18px rgba(185, 31, 31, 0.12); }
+.es-reco__texte { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.es-reco__texte strong { font-size: 0.95rem; }
+.es-reco__texte small { color: var(--muted); font-size: 0.8rem; }

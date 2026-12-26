@@ -71,13 +71,14 @@ public final class CompteDtos {
             LocalDateTime dateCreation,
             String numeroEtudiant, String nom, String prenom, String filiere, Integer anneeEtude, Boolean derniereAnnee,
             List<String> competences, List<Long> competenceIds, String liensProfessionnels, Boolean cvDisponible,
-            String raisonSociale, String secteur, String ville, String responsable, StatutCompteEntreprise statutCompte) {
+            String raisonSociale, String secteur, String ville, String responsable, StatutCompteEntreprise statutCompte,
+            Boolean logoDisponible) {
 
         public static UtilisateurResponse de(Utilisateur u) {
             String numero = null, nom = null, prenom = null, filiere = null, liens = null;
             String rs = null, secteur = null, ville = null, resp = null;
             Integer annee = null;
-            Boolean derniere = null, cv = null;
+            Boolean derniere = null, cv = null, logo = null;
             List<String> comp = null;
             List<Long> compIds = null;
             StatutCompteEntreprise statut = null;
@@ -98,12 +99,13 @@ public final class CompteDtos {
                 ville = en.getVille();
                 resp = en.getResponsable();
                 statut = en.getStatutCompte();
+                logo = en.getLogo() != null;
             } else if (u instanceof Coordinateur c && c.getFiliere() != null) {
                 filiere = c.getFiliere().getCode();
             }
             return new UtilisateurResponse(u.getId(), u.getEmail(), u.getRole(), u.isActif(), u.getNomComplet(),
                     u.getDateCreation(), numero, nom, prenom, filiere, annee, derniere, comp, compIds, liens, cv,
-                    rs, secteur, ville, resp, statut);
+                    rs, secteur, ville, resp, statut, logo);
         }
     }
 

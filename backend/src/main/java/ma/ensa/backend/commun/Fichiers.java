@@ -9,7 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
-/** Outils pour les fichiers PDF envoyés et téléchargés. */
+/** Outils pour les fichiers envoyés et téléchargés (PDF, et images pour le logo des entreprises). */
 public final class Fichiers {
 
     private Fichiers() {
@@ -33,6 +33,38 @@ public final class Fichiers {
         } catch (IOException e) {
             throw new BusinessException(libelle + " : lecture du fichier impossible");
         }
+    }
+
+    /** Vérifie qu'un fichier envoyé est une vraie image PNG ou JPG (signature des premiers octets) de taille acceptable. */
+    public static Fichier image(MultipartFile f, String libelle, long tailleMaxOctets) {
+        if (f == null || f.isEmpty()) {
+            throw new BusinessException(libelle + " : fichier obligatoire");
+        }
+        if (f.getSize() > tailleMaxOctets) {
+            throw new BusinessException(libelle + " : image trop volumineuse (" + (tailleMaxOctets / 1024) + " Ko maximum)");
+        }
+        byte[] octets;
+        try {
+            octets = f.getBytes();
+        } catch (IOException e) {
+            throw new BusinessException(libelle + " : lecture du fichier impossible");
+        }
+        boolean png = octets.length > 8 && (octets[0] & 0xFF) == 0x89 && octets[1] == 'P' && octets[2] == 'N' && octets[3] == 'G';
+        boolean jpg = octets.length > 3 && (octets[0] & 0xFF) == 0xFF && (octets[1] & 0xFF) == 0xD8 && (octets[2] & 0xFF) == 0xFF;
+        if (!png && !jpg) {
+            throw new BusinessException(libelle + " : seuls les formats PNG et JPG sont acceptés");
+        }
+        String type = png ? MediaType.IMAGE_PNG_VALUE : MediaType.IMAGE_JPEG_VALUE;
+        String nom = f.getOriginalFilename() == null ? libelle + (png ? ".png" : ".jpg") : f.getOriginalFilename();
+        return new Fichier(nom, type, octets);
+    }
+
+    /** Réponse HTTP qui affiche le fichier avec son vrai type (image, PDF...). */
+    public static ResponseEntity<byte[]> afficher(Fichier f) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(f.getTypeMime()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename(f.getNom()).build().toString())
+                .body(f.getContenu());
     }
 
     /** Charge vraiment le fichier (relation LAZY) tant que la transaction est ouverte. */

@@ -51,6 +51,12 @@ public class OffreController {
         return offreService.entreprisesDuCatalogue();
     }
 
+    // Valeur ajoutée : « Recommandé pour vous » (étudiant), selon ses compétences
+    @GetMapping("/recommandees")
+    public List<ma.ensa.backend.offre.dto.RecommandationResponse> recommandees(@RequestParam(defaultValue = "3") int nombre) {
+        return offreService.recommandees(nombre);
+    }
+
     @GetMapping("/{id}")
     public OffreResponse detail(@PathVariable Long id) {
         return offreService.detail(id);

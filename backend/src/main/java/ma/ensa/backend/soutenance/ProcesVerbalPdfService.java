@@ -1,117 +1,110 @@
 package ma.ensa.backend.soutenance;
 
-import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 import org.springframework.stereotype.Service;
 
+import com.lowagie.text.Chunk;
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
-import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
-import com.lowagie.text.Phrase;
+import com.lowagie.text.Rectangle;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
-import com.lowagie.text.pdf.PdfWriter;
 
+import ma.ensa.backend.commun.PdfMiseEnPage;
 import ma.ensa.backend.suivi.EvaluationTuteur;
 
-/** F6.5, RG43 : génère le procès-verbal de soutenance (OpenPDF). */
+/** F6.5, RG43 : génère le procès-verbal de soutenance (OpenPDF), avec la mise en page commune. */
 @Service
 public class ProcesVerbalPdfService {
 
     private static final DateTimeFormatter DATE_HEURE = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm");
-    private static final Color ROUGE = new Color(0xB9, 0x1F, 0x1F);
-    private static final Color FOND = new Color(0xF5, 0xEB, 0xEB);
-    private static final Font TITRE = new Font(Font.HELVETICA, 16, Font.BOLD, ROUGE);
-    private static final Font SECTION = new Font(Font.HELVETICA, 12, Font.BOLD, ROUGE);
-    private static final Font NORMAL = new Font(Font.HELVETICA, 10);
-    private static final Font GRAS = new Font(Font.HELVETICA, 10, Font.BOLD);
+    private static final Font GRANDE_NOTE = new Font(Font.HELVETICA, 26, Font.BOLD, PdfMiseEnPage.ROUGE_FONCE);
+    private static final Font DECISION = new Font(Font.HELVETICA, 13, Font.BOLD, PdfMiseEnPage.ROUGE_FONCE);
 
     public byte[] generer(Soutenance s, Double moyenneJury, EvaluationTuteur evaluation) {
         var c = s.getConvention();
         var etudiant = c.getCandidature().getEtudiant();
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
-        Document doc = new Document(PageSize.A4, 50, 50, 50, 50);
-        PdfWriter.getInstance(doc, sortie);
-        doc.open();
+        Document doc = PdfMiseEnPage.ouvrir(sortie, "PV · Convention N° " + c.getNumero());
+        PdfMiseEnPage.entete(doc);
+        PdfMiseEnPage.titre(doc, "PROCÈS-VERBAL DE SOUTENANCE", "Projet de fin d'études",
+                "Année universitaire " + c.getAnneeUniversitaire().getLibelle() + "   ·   Convention N° " + c.getNumero());
 
-        Paragraph entete = new Paragraph("Université Sultan Moulay Slimane\nÉcole Nationale des Sciences Appliquées de Khouribga", GRAS);
-        entete.setAlignment(Element.ALIGN_CENTER);
-        doc.add(entete);
-        Paragraph titre = new Paragraph("\nPROCÈS-VERBAL DE SOUTENANCE\nProjet de fin d'études", TITRE);
-        titre.setAlignment(Element.ALIGN_CENTER);
-        doc.add(titre);
-        Paragraph annee = new Paragraph("Année universitaire " + c.getAnneeUniversitaire().getLibelle()
-                + "  —  Convention N° " + c.getNumero() + "\n\n", GRAS);
-        annee.setAlignment(Element.ALIGN_CENTER);
-        doc.add(annee);
+        PdfMiseEnPage.section(doc, "1", "Le candidat");
+        doc.add(PdfMiseEnPage.tableau(
+                "Étudiant(e)", etudiant.getNomComplet() + " — n° " + etudiant.getNumeroEtudiant(),
+                "Filière", etudiant.getFiliere().getNom(),
+                "Sujet", c.getSujet(),
+                "Entreprise", c.getCandidature().getOffre().getEntreprise().getRaisonSociale(),
+                "Soutenance", s.getDateHeure().format(DATE_HEURE) + ", " + s.getSalle().getNom()));
 
-        doc.add(new Paragraph("Le candidat", SECTION));
-        PdfPTable infos = new PdfPTable(new float[] {1.3f, 3.7f});
-        infos.setWidthPercentage(100);
-        infos.setSpacingBefore(4);
-        infos.setSpacingAfter(10);
-        ligne(infos, "Étudiant(e)", etudiant.getNomComplet() + " (n° " + etudiant.getNumeroEtudiant() + ")");
-        ligne(infos, "Filière", etudiant.getFiliere().getNom());
-        ligne(infos, "Sujet", c.getSujet());
-        ligne(infos, "Entreprise", c.getCandidature().getOffre().getEntreprise().getRaisonSociale());
-        ligne(infos, "Soutenance", s.getDateHeure().format(DATE_HEURE) + ", " + s.getSalle().getNom());
-        doc.add(infos);
-
-        doc.add(new Paragraph("Le jury", SECTION));
-        PdfPTable jury = new PdfPTable(new float[] {2.5f, 1.5f, 1f});
+        PdfMiseEnPage.section(doc, "2", "Le jury");
+        PdfPTable jury = new PdfPTable(new float[] {2.6f, 1.6f, 0.9f});
         jury.setWidthPercentage(100);
-        jury.setSpacingBefore(4);
-        jury.setSpacingAfter(10);
-        for (String h : new String[] {"Membre", "Rôle", "Note /20"}) entete(jury, h);
+        jury.setSpacingAfter(6);
+        for (String h : new String[] {"Membre", "Rôle", "Note /20"}) {
+            PdfPCell cell = PdfMiseEnPage.cellule(h, PdfMiseEnPage.GRAS);
+            cell.setBackgroundColor(PdfMiseEnPage.FOND);
+            jury.addCell(cell);
+        }
         for (MembreJury m : s.getJury().getMembres()) {
-            jury.addCell(new Phrase(m.getEnseignant().getNomComplet(), NORMAL));
-            jury.addCell(new Phrase(libelle(m.getRole()), NORMAL));
-            jury.addCell(new Phrase(note(m.getNote()), NORMAL));
+            jury.addCell(PdfMiseEnPage.cellule(m.getEnseignant().getNomComplet(), PdfMiseEnPage.NORMAL));
+            jury.addCell(PdfMiseEnPage.cellule(libelle(m.getRole()), PdfMiseEnPage.NORMAL));
+            PdfPCell n = PdfMiseEnPage.cellule(note(m.getNote()), PdfMiseEnPage.NORMAL);
+            n.setHorizontalAlignment(Element.ALIGN_CENTER);
+            jury.addCell(n);
         }
         doc.add(jury);
 
-        doc.add(new Paragraph("Résultat", SECTION));
-        PdfPTable res = new PdfPTable(new float[] {1.3f, 3.7f});
+        PdfMiseEnPage.section(doc, "3", "Résultat");
+        PdfPTable res = new PdfPTable(new float[] {3f, 2f});
         res.setWidthPercentage(100);
-        res.setSpacingBefore(4);
-        res.setSpacingAfter(10);
-        ligne(res, "Moyenne du jury", note(moyenneJury) + " / 20");
-        ligne(res, "Évaluation du tuteur", note(evaluation.calculerMoyenne()) + " / 20");
-        ligne(res, "Note finale", note(c.getNoteFinale()) + " / 20");
-        ligne(res, "Décision", Boolean.TRUE.equals(c.getAdmis()) ? "ADMIS(E)" : "AJOURNÉ(E)");
-        ligne(res, "Mention", c.getMention() == null ? "-" : libelle(c.getMention()));
+        res.setSpacingAfter(6);
+        PdfPTable detail = PdfMiseEnPage.tableau(new float[] {1.9f, 3.1f},
+                "Moyenne du jury", note(moyenneJury) + " / 20",
+                "Évaluation du tuteur", note(evaluation.calculerMoyenne()) + " / 20",
+                "Pondération", "Jury et tuteur selon les paramètres de l'école (RG41)");
+        PdfPCell gauche = new PdfPCell(detail);
+        gauche.setBorder(Rectangle.NO_BORDER);
+        gauche.setPaddingRight(8);
+        res.addCell(gauche);
+
+        Paragraph finale = new Paragraph();
+        finale.add(new Chunk("Note finale\n", PdfMiseEnPage.GRAS));
+        finale.add(new Chunk(note(c.getNoteFinale()) + " / 20\n", GRANDE_NOTE));
+        finale.add(new Chunk((Boolean.TRUE.equals(c.getAdmis()) ? "ADMIS(E)" : "AJOURNÉ(E)")
+                + (c.getMention() == null ? "" : "  ·  Mention " + libelle(c.getMention())), DECISION));
+        finale.setAlignment(Element.ALIGN_CENTER);
+        finale.setLeading(26);
+        PdfPCell droite = new PdfPCell();
+        droite.addElement(finale);
+        droite.setBackgroundColor(PdfMiseEnPage.FOND);
+        droite.setBorderColor(PdfMiseEnPage.ROUGE);
+        droite.setBorderWidth(1.2f);
+        droite.setPadding(8);
+        droite.setPaddingBottom(12);
+        droite.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        res.addCell(droite);
         doc.add(res);
 
-        doc.add(new Paragraph("Procès-verbal validé le " + LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                + ". Les notes sont verrouillées (RG43).\n\n", NORMAL));
-        PdfPTable signatures = new PdfPTable(s.getJury().getMembres().size());
-        signatures.setWidthPercentage(100);
-        for (MembreJury m : s.getJury().getMembres()) {
-            PdfPCell cell = new PdfPCell(new Phrase(libelle(m.getRole()) + "\n" + m.getEnseignant().getNomComplet() + "\n\n\nSignature :", GRAS));
-            cell.setFixedHeight(80);
-            signatures.addCell(cell);
+        doc.add(PdfMiseEnPage.texte("Procès-verbal validé le " + PdfMiseEnPage.date(LocalDate.now())
+                + ". Les notes sont verrouillées (RG43) : toute modification exige un déverrouillage motivé par le coordinateur."));
+
+        var membres = s.getJury().getMembres();
+        String[] titres = new String[membres.size()];
+        String[] noms = new String[membres.size()];
+        for (int i = 0; i < membres.size(); i++) {
+            titres[i] = libelle(membres.get(i).getRole());
+            noms[i] = membres.get(i).getEnseignant().getNomComplet();
         }
-        doc.add(signatures);
+        PdfMiseEnPage.signatures(doc, titres, noms);
         doc.close();
         return sortie.toByteArray();
-    }
-
-    private static void ligne(PdfPTable t, String cle, String valeur) {
-        PdfPCell k = new PdfPCell(new Phrase(cle, GRAS));
-        k.setBackgroundColor(FOND);
-        t.addCell(k);
-        t.addCell(new PdfPCell(new Phrase(valeur == null ? "-" : valeur, NORMAL)));
-    }
-
-    private static void entete(PdfPTable t, String texte) {
-        PdfPCell cell = new PdfPCell(new Phrase(texte, GRAS));
-        cell.setBackgroundColor(FOND);
-        t.addCell(cell);
     }
 
     private static String note(Double n) {

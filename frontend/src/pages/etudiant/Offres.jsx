@@ -19,6 +19,8 @@ export default function Offres() {
   const competences = useApi("/api/referentiel/competences");
   const entreprises = useApi("/api/offres/entreprises");
   const mes = useApi("/api/candidatures/mes-candidatures");
+  // Valeur ajoutée : « Recommandé pour vous » (offres de sa filière les plus compatibles avec ses compétences)
+  const recos = useApi("/api/offres/recommandees?nombre=3");
   const [ouverte, setOuverte] = useState(null);
   const { action, element } = useToast();
   const dejaPostule = (id) => (mes.data || []).some((c) => c.offre.id === id);
@@ -52,6 +54,22 @@ export default function Offres() {
           </select>
         </label>
       </div>
+      {vue === "toutes" && recos.data?.length > 0 && (
+        <Carte titre="⭐ Recommandé pour vous" extra={<small>offres de votre filière les plus proches de vos compétences</small>} className="es-reco">
+          <div className="es-reco__liste">
+            {recos.data.map(({ offre: o, compatibilite }) => (
+              <button key={o.id} type="button" className="es-reco__item" onClick={() => setOuverte(o)}>
+                <span className="es-reco__texte">
+                  <TypeOffre t={o.type} />
+                  <strong>{o.titre}</strong>
+                  <small>{o.entreprise.raisonSociale} · {o.lieu} · avant le {fmtDate(o.dateLimite)}</small>
+                </span>
+                <Compatibilite taux={compatibilite} />
+              </button>
+            ))}
+          </div>
+        </Carte>
+      )}
       {!moi?.competenceIds?.length && <p className="es-alert">Ajoutez vos compétences dans « Mon profil » pour voir votre taux de compatibilité avec chaque offre.</p>}
       {vue === "toutes" && <div className="co-toolbar">
         <div className="es-inline">
@@ -113,7 +131,7 @@ export default function Offres() {
           onFermer={() => setOuverte(null)}
           onPostuler={async (champs) => {
             const ok = await action(() => api.envoyer("/api/candidatures", { offreId: ouverte.id, ...champs }), "Candidature envoyée : l'entreprise est notifiée.");
-            if (ok) (setOuverte(null), mes.recharger());
+            if (ok) (setOuverte(null), mes.recharger(), recos.recharger());
           }}
         />
       )}

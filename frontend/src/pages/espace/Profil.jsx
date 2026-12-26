@@ -87,6 +87,45 @@ function ProfilEtudiant({ moi, setMoi, action, montrer }) {
   );
 }
 
+// Logo de l'entreprise : affiché en haut à droite du PDF de la convention (sinon, logo NIStage ENSAKH)
+function LogoEntreprise({ moi, setMoi, action }) {
+  const [apercu, setApercu] = useState(null);
+  const present = moi?.logoDisponible;
+  useEffect(() => {
+    if (!present) return undefined;
+    let url = null;
+    api.image("/api/profil/logo").then((u) => { url = u; setApercu(u); }).catch(() => setApercu(null));
+    return () => url && URL.revokeObjectURL(url);
+  }, [present, moi]);
+  const deposer = async (e) => {
+    const fichier = e.target.files[0];
+    if (!fichier) return;
+    const r = await action(() => api.envoyer("/api/profil/logo", { fichier }), "Logo enregistré : il figurera sur vos prochaines conventions.");
+    if (r) setMoi(r);
+    e.target.value = "";
+  };
+  const retirer = async () => {
+    const r = await action(() => api.del("/api/profil/logo"), "Logo retiré.");
+    if (r) { setMoi(r); setApercu(null); }
+  };
+  return (
+    <div className="es-section">
+      <h4>Logo (PNG ou JPG, 1 Mo maximum)</h4>
+      <p className="es-muted" style={{ margin: "0 0 10px" }}>Il apparaît en haut des conventions de stage validées après son dépôt.</p>
+      <div className="es-inline" style={{ alignItems: "center", gap: 12 }}>
+        {present && apercu && (
+          <img src={apercu} alt="Logo de l'entreprise" style={{ height: 56, maxWidth: 140, objectFit: "contain", background: "#fff", border: "1px solid var(--es-bord, #e3d3d3)", borderRadius: 8, padding: 4 }} />
+        )}
+        <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
+          {present ? "Remplacer le logo" : "Déposer un logo"}
+          <input type="file" accept="image/png,image/jpeg" hidden onChange={deposer} />
+        </label>
+        {present && <Bouton icone="x" onClick={retirer}>Retirer</Bouton>}
+      </div>
+    </div>
+  );
+}
+
 function ProfilEntreprise({ moi, setMoi, action }) {
   const [f, setF] = useState({ raisonSociale: "", secteur: "", ville: "", responsable: "" });
   useEffect(() => {
@@ -108,6 +147,7 @@ function ProfilEntreprise({ moi, setMoi, action }) {
         <div className="es-actions">
           <Bouton variante="primary" icone="check" onClick={async () => { const r = await action(() => api.put("/api/profil/entreprise", f), "Profil enregistré."); if (r) setMoi(r); }}>Enregistrer</Bouton>
         </div>
+        <LogoEntreprise moi={moi} setMoi={setMoi} action={action} />
       </Carte>
       <Carte titre="Tuteurs en entreprise" extra={<small>désignés dans les conventions (RG25)</small>}>
         <Tableau

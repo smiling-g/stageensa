@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.*;
+import ma.ensa.backend.commun.Fichier;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -25,6 +26,10 @@ public class Entreprise extends Utilisateur {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatutCompteEntreprise statutCompte = StatutCompteEntreprise.EN_ATTENTE;
+
+    // Logo de l'entreprise (PNG ou JPG), affiché sur le PDF de la convention ; facultatif
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
+    private Fichier logo;
 
     // Composition : les tuteurs appartiennent à l'entreprise
     @OneToMany(mappedBy = "entreprise", cascade = CascadeType.ALL, orphanRemoval = true)

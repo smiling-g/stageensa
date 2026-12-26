@@ -1,0 +1,292 @@
+package ma.ensa.backend.commun;
+
+import java.awt.Color;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+
+import com.lowagie.text.Chunk;
+import com.lowagie.text.Document;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.Image;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.Rectangle;
+import com.lowagie.text.pdf.ColumnText;
+import com.lowagie.text.pdf.PdfContentByte;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfPageEventHelper;
+import com.lowagie.text.pdf.PdfWriter;
+
+/**
+ * Mise en page commune des PDF officiels (convention, procès-verbal) : en-tête avec logos, bandeau de titre,
+ * sections numérotées, tableaux clairs, cadres de signature et pied de page.
+ */
+public final class PdfMiseEnPage {
+
+    public static final Color ROUGE = new Color(0xB9, 0x1F, 0x1F);
+    public static final Color ROUGE_FONCE = new Color(0x7A, 0x12, 0x12);
+    public static final Color FOND = new Color(0xFA, 0xF1, 0xF1);
+    public static final Color BORDURE = new Color(0xE3, 0xD3, 0xD3);
+    public static final Color GRIS = new Color(0x6B, 0x5E, 0x5E);
+    public static final Color TEXTE = new Color(0x2A, 0x1E, 0x1E);
+
+    public static final Font NORMAL = new Font(Font.HELVETICA, 10, Font.NORMAL, TEXTE);
+    public static final Font GRAS = new Font(Font.HELVETICA, 10, Font.BOLD, TEXTE);
+    public static final Font PETIT_GRIS = new Font(Font.HELVETICA, 8, Font.NORMAL, GRIS);
+    private static final Font ECOLE = new Font(Font.HELVETICA, 11, Font.BOLD, TEXTE);
+    private static final Font UNIVERSITE = new Font(Font.HELVETICA, 9, Font.NORMAL, GRIS);
+    private static final Font TITRE = new Font(Font.HELVETICA, 17, Font.BOLD, Color.WHITE);
+    private static final Font SOUS_TITRE = new Font(Font.HELVETICA, 11, Font.NORMAL, Color.WHITE);
+    private static final Font REFERENCE = new Font(Font.HELVETICA, 9, Font.BOLD, GRIS);
+    private static final Font SECTION = new Font(Font.HELVETICA, 12, Font.BOLD, ROUGE_FONCE);
+    private static final Font NUMERO = new Font(Font.HELVETICA, 10, Font.BOLD, Color.WHITE);
+    private static final Font RAISON_SOCIALE = new Font(Font.HELVETICA, 11, Font.BOLD, ROUGE_FONCE);
+
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private PdfMiseEnPage() {
+    }
+
+    /** Ouvre un document A4 avec le pied de page « NIStage ENSAKH · référence · page ». */
+    public static Document ouvrir(ByteArrayOutputStream sortie, String reference) {
+        Document doc = new Document(PageSize.A4, 45, 45, 36, 56);
+        PdfWriter writer = PdfWriter.getInstance(doc, sortie);
+        writer.setPageEvent(new PiedDePage(reference));
+        doc.open();
+        return doc;
+    }
+
+    /** En-tête officiel du procès-verbal : logo de l'ENSA, nom de l'école, logo NIStage ENSAKH. */
+    public static void entete(Document doc) {
+        PdfPTable t = new PdfPTable(new float[] {1.25f, 3f, 1.25f});
+        t.setWidthPercentage(100);
+        t.addCell(celluleImage(ressource("logo-ensa.png"), 92, 58, Element.ALIGN_LEFT));
+        t.addCell(celluleEcole());
+        t.addCell(celluleImage(ressource("logo-nistage.png"), 92, 58, Element.ALIGN_RIGHT));
+        doc.add(t);
+        traitRouge(doc);
+    }
+
+    /**
+     * En-tête de la convention avec les trois parties : logo de l'ENSA, nom de l'école, logo NIStage ENSAKH,
+     * puis logo de l'entreprise. Sans logo (ou logo illisible), le nom de l'entreprise est écrit à sa place.
+     */
+    public static void enteteAvecEntreprise(Document doc, byte[] logoEntreprise, String nomEntreprise) {
+        PdfPTable t = new PdfPTable(new float[] {1.15f, 2.5f, 0.7f, 1.35f});
+        t.setWidthPercentage(100);
+        t.addCell(celluleImage(ressource("logo-ensa.png"), 88, 56, Element.ALIGN_LEFT));
+        t.addCell(celluleEcole());
+        t.addCell(celluleImage(ressource("logo-nistage.png"), 44, 56, Element.ALIGN_CENTER));
+        Image logo = logoEntreprise == null ? null : image(logoEntreprise);
+        if (logo != null) {
+            t.addCell(celluleImage(logo, 104, 56, Element.ALIGN_RIGHT));
+        } else {
+            PdfPCell nom = sansBordure(new PdfPCell(new Phrase(nomEntreprise, RAISON_SOCIALE)));
+            nom.setHorizontalAlignment(Element.ALIGN_RIGHT);
+            nom.setVerticalAlignment(Element.ALIGN_MIDDLE);
+            t.addCell(nom);
+        }
+        doc.add(t);
+        traitRouge(doc);
+    }
+
+    private static PdfPCell celluleEcole() {
+        Paragraph ecole = new Paragraph();
+        ecole.add(new Chunk("Université Sultan Moulay Slimane\n", UNIVERSITE));
+        ecole.add(new Chunk("École Nationale des Sciences Appliquées\nde Khouribga", ECOLE));
+        ecole.setAlignment(Element.ALIGN_CENTER);
+        ecole.setLeading(13);
+        PdfPCell centre = sansBordure(new PdfPCell());
+        centre.addElement(ecole);
+        centre.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        return centre;
+    }
+
+    private static void traitRouge(Document doc) {
+        PdfPTable ligne = new PdfPTable(1);
+        ligne.setWidthPercentage(100);
+        ligne.setSpacingBefore(8);
+        PdfPCell trait = new PdfPCell();
+        trait.setFixedHeight(2.2f);
+        trait.setBorder(Rectangle.NO_BORDER);
+        trait.setBackgroundColor(ROUGE);
+        ligne.addCell(trait);
+        doc.add(ligne);
+    }
+
+    /** Bandeau rouge avec le titre, le sous-titre, puis la ligne de référence (numéro, année). */
+    public static void titre(Document doc, String titre, String sousTitre, String reference) {
+        PdfPTable t = new PdfPTable(1);
+        t.setWidthPercentage(100);
+        t.setSpacingBefore(14);
+        Paragraph p = new Paragraph();
+        p.add(new Chunk(titre + "\n", TITRE));
+        p.add(new Chunk(sousTitre, SOUS_TITRE));
+        p.setAlignment(Element.ALIGN_CENTER);
+        p.setLeading(20);
+        PdfPCell c = new PdfPCell();
+        c.addElement(p);
+        c.setBackgroundColor(ROUGE);
+        c.setBorder(Rectangle.NO_BORDER);
+        c.setPaddingTop(6);
+        c.setPaddingBottom(12);
+        t.addCell(c);
+        doc.add(t);
+
+        Paragraph ref = new Paragraph(reference, REFERENCE);
+        ref.setAlignment(Element.ALIGN_CENTER);
+        ref.setSpacingBefore(6);
+        ref.setSpacingAfter(10);
+        doc.add(ref);
+    }
+
+    /** Titre de section avec une pastille numérotée. */
+    public static void section(Document doc, String numero, String titre) {
+        PdfPTable t = new PdfPTable(new float[] {0.32f, 9.68f});
+        t.setWidthPercentage(100);
+        t.setSpacingBefore(6);
+        t.setSpacingAfter(4);
+        PdfPCell n = new PdfPCell(new Phrase(numero, NUMERO));
+        n.setBackgroundColor(ROUGE);
+        n.setBorder(Rectangle.NO_BORDER);
+        n.setHorizontalAlignment(Element.ALIGN_CENTER);
+        n.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        n.setPaddingBottom(4);
+        t.addCell(n);
+        PdfPCell l = new PdfPCell(new Phrase(titre, SECTION));
+        l.setBorder(Rectangle.BOTTOM);
+        l.setBorderColor(BORDURE);
+        l.setPaddingLeft(8);
+        l.setPaddingBottom(5);
+        t.addCell(l);
+        doc.add(t);
+    }
+
+    /** Tableau « intitulé | valeur » (paires de chaînes). */
+    public static PdfPTable tableau(String... cles) {
+        return tableau(new float[] {1.35f, 3.65f}, cles);
+    }
+
+    /** Même tableau, avec des largeurs de colonnes choisies. */
+    public static PdfPTable tableau(float[] largeurs, String... cles) {
+        PdfPTable t = new PdfPTable(largeurs);
+        t.setWidthPercentage(100);
+        t.setSpacingAfter(6);
+        for (int i = 0; i < cles.length; i += 2) {
+            PdfPCell k = cellule(cles[i], GRAS);
+            k.setBackgroundColor(FOND);
+            t.addCell(k);
+            t.addCell(cellule(cles[i + 1] == null || cles[i + 1].isBlank() ? "-" : cles[i + 1], NORMAL));
+        }
+        return t;
+    }
+
+    /** Cellule de tableau au style commun (bordure claire, marges intérieures). */
+    public static PdfPCell cellule(String texte, Font police) {
+        PdfPCell c = new PdfPCell(new Phrase(texte, police));
+        c.setBorderColor(BORDURE);
+        c.setPadding(6);
+        c.setPaddingTop(4);
+        return c;
+    }
+
+    /** Paragraphe de texte courant, justifié. */
+    public static Paragraph texte(String texte) {
+        Paragraph p = new Paragraph(texte, NORMAL);
+        p.setAlignment(Element.ALIGN_JUSTIFIED);
+        p.setLeading(14);
+        p.setSpacingAfter(6);
+        return p;
+    }
+
+    /** Cadres de signature : un par signataire (titre en gras, nom éventuel, « Signature et cachet »). */
+    public static void signatures(Document doc, String[] titres, String[] noms) {
+        PdfPTable t = new PdfPTable(titres.length);
+        t.setWidthPercentage(100);
+        t.setSpacingBefore(12);
+        for (int i = 0; i < titres.length; i++) {
+            Paragraph p = new Paragraph();
+            p.add(new Chunk(titres[i] + "\n", GRAS));
+            if (noms != null && noms[i] != null) p.add(new Chunk(noms[i] + "\n", NORMAL));
+            p.setLeading(13);
+            PdfPCell c = new PdfPCell();
+            c.addElement(p);
+            Paragraph mention = new Paragraph("\n\nSignature et cachet", PETIT_GRIS);
+            c.addElement(mention);
+            c.setFixedHeight(86);
+            c.setBorderColor(BORDURE);
+            c.setPadding(8);
+            t.addCell(c);
+        }
+        doc.add(t);
+    }
+
+    public static String date(LocalDate d) {
+        return d == null ? "-" : d.format(DATE);
+    }
+
+    // ===================== Outils internes =====================
+
+    private static PdfPCell celluleImage(Image img, float largeurMax, float hauteurMax, int alignement) {
+        img.scaleToFit(largeurMax, hauteurMax);
+        PdfPCell c = sansBordure(new PdfPCell(img, false));
+        c.setHorizontalAlignment(alignement);
+        c.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        c.setFixedHeight(hauteurMax + 4);
+        return c;
+    }
+
+    private static PdfPCell sansBordure(PdfPCell c) {
+        c.setBorder(Rectangle.NO_BORDER);
+        return c;
+    }
+
+    private static Image image(byte[] octets) {
+        try {
+            return Image.getInstance(octets);
+        } catch (Exception e) {
+            return null; // logo illisible : on affichera le nom de l'entreprise
+        }
+    }
+
+    private static Image ressource(String nom) {
+        try (InputStream in = PdfMiseEnPage.class.getResourceAsStream("/pdf/" + nom)) {
+            if (in == null) throw new IllegalStateException("Ressource PDF manquante : " + nom);
+            return Image.getInstance(in.readAllBytes());
+        } catch (IOException e) {
+            throw new IllegalStateException("Lecture impossible : " + nom, e);
+        }
+    }
+
+    /** Pied de page de chaque page : trait fin, plateforme et date à gauche, référence et page à droite. */
+    private static final class PiedDePage extends PdfPageEventHelper {
+        private final String reference;
+
+        PiedDePage(String reference) {
+            this.reference = reference;
+        }
+
+        @Override
+        public void onEndPage(PdfWriter writer, Document document) {
+            PdfContentByte cb = writer.getDirectContent();
+            float y = document.bottom() - 18;
+            cb.setColorStroke(BORDURE);
+            cb.setLineWidth(0.6f);
+            cb.moveTo(document.left(), y + 10);
+            cb.lineTo(document.right(), y + 10);
+            cb.stroke();
+            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT,
+                    new Phrase("Document généré par NIStage ENSAKH le " + LocalDate.now().format(DATE), PETIT_GRIS),
+                    document.left(), y, 0);
+            ColumnText.showTextAligned(cb, Element.ALIGN_RIGHT,
+                    new Phrase(reference + "  ·  Page " + writer.getPageNumber(), PETIT_GRIS),
+                    document.right(), y, 0);
+        }
+    }
+}
