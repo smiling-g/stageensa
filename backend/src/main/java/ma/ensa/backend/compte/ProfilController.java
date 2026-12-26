@@ -3,6 +3,7 @@ package ma.ensa.backend.compte;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -48,6 +49,21 @@ public class ProfilController {
     @GetMapping("/cv")
     public ResponseEntity<byte[]> cv() {
         return Fichiers.telecharger(profilService.cv());
+    }
+
+    @PostMapping(path = "/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UtilisateurResponse deposerLogo(@RequestPart MultipartFile fichier) {
+        return profilService.deposerLogo(fichier);
+    }
+
+    @GetMapping("/logo")
+    public ResponseEntity<byte[]> logo() {
+        return Fichiers.afficher(profilService.logo());
+    }
+
+    @DeleteMapping("/logo")
+    public UtilisateurResponse supprimerLogo() {
+        return profilService.supprimerLogo();
     }
 
     @PutMapping("/entreprise")

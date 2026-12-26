@@ -91,6 +91,11 @@ export const api = {
     Object.entries(champs).forEach(([k, v]) => v !== undefined && v !== null && v !== "" && f.append(k, v));
     return requete(methode, c, { formulaire: f });
   },
+  /** Lit un fichier protégé (image du logo par exemple) et renvoie une adresse locale affichable. */
+  async image(chemin) {
+    const rep = await requete("GET", chemin, { brut: true });
+    return URL.createObjectURL(await rep.blob());
+  },
   /** Télécharge un fichier protégé (PDF) et l'ouvre dans un nouvel onglet. */
   async ouvrir(chemin, nom = "document.pdf") {
     const rep = await requete("GET", chemin, { brut: true });

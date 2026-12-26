@@ -27,6 +27,7 @@ import ma.ensa.backend.utilisateur.Utilisateur;
 public class ProfilService {
 
     private static final long TAILLE_MAX_CV = 5L * 1024 * 1024;
+    private static final long TAILLE_MAX_LOGO = 1024L * 1024;
 
     private final UtilisateurCourant utilisateurCourant;
     private final CompetenceRepository competenceRepository;
@@ -72,6 +73,28 @@ public class ProfilService {
         Etudiant e = utilisateurCourant.etudiant();
         if (e.getCv() == null) throw new ResourceNotFoundException("Aucun CV déposé");
         return Fichiers.charger(e.getCv());
+    }
+
+    /** Logo de l'entreprise (PNG/JPG, 1 Mo max), repris sur les prochains PDF de convention. */
+    @Transactional
+    public UtilisateurResponse deposerLogo(MultipartFile fichier) {
+        Entreprise en = utilisateurCourant.entreprise();
+        en.setLogo(Fichiers.image(fichier, "Logo", TAILLE_MAX_LOGO));
+        return UtilisateurResponse.de(en);
+    }
+
+    @Transactional(readOnly = true)
+    public Fichier logo() {
+        Entreprise en = utilisateurCourant.entreprise();
+        if (en.getLogo() == null) throw new ResourceNotFoundException("Aucun logo déposé");
+        return Fichiers.charger(en.getLogo());
+    }
+
+    @Transactional
+    public UtilisateurResponse supprimerLogo() {
+        Entreprise en = utilisateurCourant.entreprise();
+        en.setLogo(null);
+        return UtilisateurResponse.de(en);
     }
 
     @Transactional
