@@ -16,4 +16,8 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
     // RG4 : numéro d'étudiant unique
     @org.springframework.data.jpa.repository.Query("select count(e) > 0 from Etudiant e where e.numeroEtudiant = :numero")
     boolean numeroEtudiantExiste(String numero);
+
+    // Compte étudiant correspondant à une ligne de la liste de l'école
+    @org.springframework.data.jpa.repository.Query("select e from Etudiant e where e.numeroEtudiant = :numero")
+    Optional<ma.ensa.backend.utilisateur.Etudiant> etudiantParNumero(String numero);
 }

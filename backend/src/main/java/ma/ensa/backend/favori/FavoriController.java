@@ -60,8 +60,8 @@ public class FavoriController {
         Offre o = offreRepository.findById(offreId)
                 .orElseThrow(() -> new ResourceNotFoundException("Offre " + offreId + " introuvable"));
         // Seules les offres que l'étudiant peut voir (RG11) peuvent être mises en favori
-        if (!o.estVisible()) {
-            throw new BusinessException("Seule une offre publiée et encore ouverte peut être ajoutée aux favoris (RG11)");
+        if (!o.estVisiblePour(e.getFiliere())) {
+            throw new BusinessException("Seule une offre publiée pour votre filière et encore ouverte peut être ajoutée aux favoris (RG11)");
         }
         favoriRepository.save(new OffreFavorite(e, o));
     }

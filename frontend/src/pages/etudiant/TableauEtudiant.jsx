@@ -22,8 +22,8 @@ export default function TableauEtudiant() {
             </p>
           </section>
           <section className="co-tiles">
-            <Tuile Lien={Link} i={0} icone="file" valeur={d.candidaturesActives} label="Candidatures actives" sous={`sur ${d.maxActives} maximum (RG17)`} to={`${BASE}/candidatures`} />
-            <Tuile Lien={Link} i={1} icone="check" valeur={d.candidaturesEnCours.filter((c) => c.statut === "ACCEPTEE").length} label="Acceptées" sous="à confirmer sous 7 jours (RG22)" to={`${BASE}/candidatures`} />
+            <Tuile Lien={Link} i={0} icone="file" valeur={d.candidaturesActives} label="Candidatures actives" sous={`sur ${d.maxActives} maximum`} to={`${BASE}/candidatures`} />
+            <Tuile Lien={Link} i={1} icone="check" valeur={d.candidaturesEnCours.filter((c) => c.statut === "ACCEPTEE").length} label="Acceptées" sous="à confirmer sous 7 jours" to={`${BASE}/candidatures`} />
             <Tuile Lien={Link} i={2} icone="calendar" valeur={d.candidaturesParStatut.ENTRETIEN || 0} label="Entretiens" sous="planifiés" to={`${BASE}/candidatures`} />
             <Tuile Lien={Link} i={3} icone="bell" valeur={d.notificationsNonLues} label="Notifications" sous="non lues" to={`${BASE}/notifications`} />
           </section>
@@ -48,7 +48,7 @@ export default function TableauEtudiant() {
                   <Link className="co-btn co-btn--ghost" to={`${BASE}/convention`}>Voir la convention</Link>
                 </>
               ) : (
-                <p className="co-empty">Pas encore de convention : elle est créée automatiquement quand vous confirmez une candidature acceptée (RG24).</p>
+                <p className="co-empty">Pas encore de convention : elle est créée automatiquement quand vous confirmez une candidature acceptée.</p>
               )}
             </Carte>
             <Carte titre="Prochaines échéances" extra={<span className="co-count">{d.echeances.length}</span>}>

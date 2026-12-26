@@ -17,7 +17,7 @@ export function DetailConvention({ c, montrer }) {
   return (
     <>
       <dl className="co-dl">
-        {[["Numéro", c.numero || "attribué à la validation (RG30)"], ["Étudiant", `${c.etudiant} (${c.filiere})`], ["Entreprise", c.entreprise],
+        {[["Numéro", c.numero || "attribué à la validation"], ["Étudiant", `${c.etudiant} (${c.filiere})`], ["Entreprise", c.entreprise],
           ["Tuteur", c.tuteur ? `${c.tuteur.prenom} ${c.tuteur.nom}${c.tuteur.fonction ? ", " + c.tuteur.fonction : ""}` : "à désigner par l'entreprise"],
           ["Période", c.dateDebut ? `${fmtDate(c.dateDebut)} → ${fmtDate(c.dateFin)}` : "—"], ["Sujet", c.sujet], ["Missions", c.missions],
           ["Gratification", c.gratificationMensuelle ? `${Number(c.gratificationMensuelle).toLocaleString("fr-FR")} MAD / mois` : "Aucune"],
@@ -31,7 +31,7 @@ export function DetailConvention({ c, montrer }) {
       </div>
       {c.avenants.length > 0 && (
         <div className="co-history">
-          <h4>Avenants (RG29)</h4>
+          <h4>Avenants</h4>
           <ul>{c.avenants.map((a) => <li key={a.id}><strong>{fmtDate(a.dateAvenant)}</strong> · {a.motif}<p>{a.modification}</p></li>)}</ul>
         </div>
       )}
@@ -50,7 +50,7 @@ export default function Convention() {
   };
   return (
     <>
-      <EnTete titre="Ma convention de stage" sous="Créée automatiquement à la confirmation du stage (RG24), complétée par l'entreprise puis validée par le coordinateur." />
+      <EnTete titre="Ma convention de stage" sous="Créée automatiquement à la confirmation du stage, complétée par l'entreprise puis validée par le coordinateur." />
       <Chargement etat={etat}>
         {(liste) =>
           liste.length === 0 ? (
@@ -63,7 +63,7 @@ export default function Convention() {
                 {c.statut === "A_VALIDER" && <p className="es-alert">La convention attend la validation du coordinateur.</p>}
                 {c.statut === "VALIDEE" && (
                   <div className="es-alert es-alert--ok">
-                    Convention validée : téléchargez le PDF, faites-le signer, puis déposez la version signée avant le {fmtDate(c.dateDebut)} (RG27).
+                    Convention validée : téléchargez le PDF, faites-le signer, puis déposez la version signée avant le {fmtDate(c.dateDebut)}.
                     <div className="es-actions">
                       <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
                         Déposer la version signée (PDF)

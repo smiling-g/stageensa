@@ -79,7 +79,7 @@ public class GlobalExceptionHandler {
     private ResponseEntity<Map<String, Object>> reponse(HttpStatus statut, String message) {
         Map<String, Object> corps = new LinkedHashMap<>();
         corps.put("status", statut.value());
-        corps.put("message", message);
+        corps.put("message", MessagesUtilisateur.sansRepere(message));
         corps.put("date", LocalDateTime.now().toString());
         return ResponseEntity.status(statut).body(corps);
     }

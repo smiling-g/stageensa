@@ -68,7 +68,7 @@ public class ProcesVerbalPdfService {
         PdfPTable detail = PdfMiseEnPage.tableau(new float[] {1.9f, 3.1f},
                 "Moyenne du jury", note(moyenneJury) + " / 20",
                 "Évaluation du tuteur", note(evaluation.calculerMoyenne()) + " / 20",
-                "Pondération", "Jury et tuteur selon les paramètres de l'école (RG41)");
+                "Pondération", "Jury et tuteur selon les paramètres de l'école");
         PdfPCell gauche = new PdfPCell(detail);
         gauche.setBorder(Rectangle.NO_BORDER);
         gauche.setPaddingRight(8);
@@ -93,7 +93,7 @@ public class ProcesVerbalPdfService {
         doc.add(res);
 
         doc.add(PdfMiseEnPage.texte("Procès-verbal validé le " + PdfMiseEnPage.date(LocalDate.now())
-                + ". Les notes sont verrouillées (RG43) : toute modification exige un déverrouillage motivé par le coordinateur."));
+                + ". Les notes sont verrouillées : toute modification exige un déverrouillage motivé par le coordinateur."));
 
         var membres = s.getJury().getMembres();
         String[] titres = new String[membres.size()];

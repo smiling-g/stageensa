@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 import jakarta.validation.Valid;
 import ma.ensa.backend.compte.dto.CompteDtos.CompteRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.ImportResponse;
+import ma.ensa.backend.compte.dto.CompteDtos.ReferenceRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.ReferenceResponse;
 import ma.ensa.backend.compte.dto.CompteDtos.UtilisateurResponse;
 import ma.ensa.backend.offre.dto.MotifRequest;
@@ -96,5 +98,23 @@ public class CompteController {
     @PostMapping(path = "/liste-ecole", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ImportResponse importerListe(@RequestPart MultipartFile fichier) {
         return compteService.importerListe(fichier);
+    }
+
+    // F1.1 : ajout, correction et retrait d'un étudiant de la liste, un par un
+    @PostMapping("/liste-ecole/etudiants")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReferenceResponse ajouterALaListe(@Valid @RequestBody ReferenceRequest req) {
+        return compteService.ajouterALaListe(req);
+    }
+
+    @PutMapping("/liste-ecole/etudiants/{id}")
+    public ReferenceResponse modifierDansLaListe(@PathVariable Long id, @Valid @RequestBody ReferenceRequest req) {
+        return compteService.modifierDansLaListe(id, req);
+    }
+
+    @DeleteMapping("/liste-ecole/etudiants/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void retirerDeLaListe(@PathVariable Long id) {
+        compteService.retirerDeLaListe(id);
     }
 }

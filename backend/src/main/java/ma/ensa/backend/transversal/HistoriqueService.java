@@ -33,7 +33,7 @@ public class HistoriqueService {
         h.setTypeEntite(typeEntite);
         h.setIdEntite(idEntite);
         h.setDecision(decision);
-        h.setMotif(motif);
+        h.setMotif(ma.ensa.backend.commun.MessagesUtilisateur.sansRepere(motif));
         historiqueRepository.save(h);
         String libelle = LIBELLES.getOrDefault(typeEntite, typeEntite) + " n° " + idEntite;
         tracer(auteur, decision == Decision.VALIDE ? "Validation" : "Refus",
@@ -46,8 +46,8 @@ public class HistoriqueService {
         JournalAction j = new JournalAction();
         j.setAuteur(auteur == null ? "Système" : auteur.getNomComplet());
         j.setRoleAuteur(auteur == null ? null : auteur.getRole().name());
-        j.setAction(action);
-        j.setDetails(details);
+        j.setAction(ma.ensa.backend.commun.MessagesUtilisateur.sansRepere(action));
+        j.setDetails(ma.ensa.backend.commun.MessagesUtilisateur.sansRepere(details));
         journalRepository.save(j);
     }
 }

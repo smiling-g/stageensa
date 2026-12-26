@@ -2,7 +2,9 @@ package ma.ensa.backend.offre;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import ma.ensa.backend.referentiel.AnneeUniversitaire;
@@ -79,10 +81,26 @@ public class Offre {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private AnneeUniversitaire anneeUniversitaire;
 
+    // F2.3 : une décision par filière (voir ValidationFiliere)
+    @OneToMany(mappedBy = "offre", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ValidationFiliere> validations = new ArrayList<>();
+
     // RG11 : visible des étudiants seulement si PUBLIEE et date limite non dépassée
     public boolean estVisible() {
         return statut == StatutOffre.PUBLIEE
                 && dateLimite != null
                 && !dateLimite.isBefore(LocalDate.now());
+    }
+
+    /** Ligne de validation de cette filière (null si l'offre ne s'adresse pas à elle ou n'a pas été soumise). */
+    public ValidationFiliere validationPour(Filiere filiere) {
+        if (filiere == null) return null;
+        return validations.stream().filter(v -> v.getFiliere().getId().equals(filiere.getId())).findFirst().orElse(null);
+    }
+
+    /** RG11 + F2.3 : visible des étudiants de cette filière seulement si le coordinateur de la filière l'a validée. */
+    public boolean estVisiblePour(Filiere filiere) {
+        ValidationFiliere v = validationPour(filiere);
+        return estVisible() && v != null && v.getStatut() == StatutValidationFiliere.VALIDEE;
     }
 }

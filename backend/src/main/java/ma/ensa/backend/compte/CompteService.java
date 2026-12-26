@@ -19,6 +19,7 @@ import ma.ensa.backend.commun.BusinessException;
 import ma.ensa.backend.commun.ResourceNotFoundException;
 import ma.ensa.backend.compte.dto.CompteDtos.CompteRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.ImportResponse;
+import ma.ensa.backend.compte.dto.CompteDtos.ReferenceRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.ReferenceResponse;
 import ma.ensa.backend.compte.dto.CompteDtos.UtilisateurResponse;
 import ma.ensa.backend.offre.OffreRepository;
@@ -220,6 +221,96 @@ public class CompteService {
                 .toList();
     }
 
+    /** F1.1 : ajoute un étudiant à la liste (inscrit en cours d'année, par exemple), sans fichier CSV. */
+    @Transactional
+    public ReferenceResponse ajouterALaListe(ReferenceRequest req) {
+        Coordinateur coord = utilisateurCourant.coordinateur();
+        String numero = req.numeroEtudiant().trim();
+        if (referenceRepository.findByNumeroEtudiant(numero).isPresent()) {
+            throw new BusinessException("Ce numéro étudiant est déjà dans la liste de l'école");
+        }
+        EtudiantReference r = new EtudiantReference();
+        r.setNumeroEtudiant(numero);
+        remplirReference(r, req, coord);
+        r.setAnneeUniversitaire(anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElse(null));
+        referenceRepository.save(r);
+        historiqueService.tracer(coord, "Liste de l'école : ajout", r.getPrenom() + " " + r.getNom() + " (" + numero + ")");
+        return ReferenceResponse.de(r, utilisateurRepository.numeroEtudiantExiste(numero));
+    }
+
+    /**
+     * F1.1 : corrige une ligne de la liste. Si l'étudiant a déjà créé son compte, ses informations
+     * (nom, prénom, e-mail, filière, année, numéro) sont corrigées aussi dans son compte.
+     */
+    @Transactional
+    public ReferenceResponse modifierDansLaListe(Long id, ReferenceRequest req) {
+        Coordinateur coord = utilisateurCourant.coordinateur();
+        EtudiantReference r = referenceDuCoordinateur(id, coord);
+        String ancienNumero = r.getNumeroEtudiant();
+        String numero = req.numeroEtudiant().trim();
+        if (!numero.equals(ancienNumero) && referenceRepository.findByNumeroEtudiant(numero).isPresent()) {
+            throw new BusinessException("Ce numéro étudiant est déjà dans la liste de l'école");
+        }
+        r.setNumeroEtudiant(numero);
+        remplirReference(r, req, coord);
+        utilisateurRepository.etudiantParNumero(ancienNumero).ifPresent(e -> {
+            String email = r.getEmail();
+            if (!email.equalsIgnoreCase(e.getEmail()) && utilisateurRepository.existsByEmailIgnoreCase(email)) {
+                throw new BusinessException("Cette adresse e-mail est déjà utilisée par un autre compte");
+            }
+            e.setEmail(email);
+            e.setNumeroEtudiant(numero);
+            e.setNom(r.getNom());
+            e.setPrenom(r.getPrenom());
+            e.setFiliere(r.getFiliere());
+            e.setAnneeEtude(r.getAnneeEtude());
+        });
+        historiqueService.tracer(coord, "Liste de l'école : correction", r.getPrenom() + " " + r.getNom() + " (" + numero + ")");
+        return ReferenceResponse.de(r, utilisateurRepository.numeroEtudiantExiste(numero));
+    }
+
+    /**
+     * F1.1 : retire un étudiant de la liste (il quitte l'école). S'il a un compte, celui-ci est désactivé (RG5) :
+     * il ne peut plus se connecter, mais ses candidatures, conventions et notes restent dans l'historique.
+     */
+    @Transactional
+    public void retirerDeLaListe(Long id) {
+        Coordinateur coord = utilisateurCourant.coordinateur();
+        EtudiantReference r = referenceDuCoordinateur(id, coord);
+        utilisateurRepository.etudiantParNumero(r.getNumeroEtudiant()).ifPresent(e -> {
+            e.setActif(false);
+            historiqueService.enregistrer(coord, "COMPTE", e.getId(), Decision.REFUSE, "Désactivation : étudiant retiré de la liste de l'école");
+        });
+        historiqueService.tracer(coord, "Liste de l'école : retrait", r.getPrenom() + " " + r.getNom() + " (" + r.getNumeroEtudiant() + ")");
+        referenceRepository.delete(r);
+    }
+
+    private EtudiantReference referenceDuCoordinateur(Long id, Coordinateur coord) {
+        EtudiantReference r = referenceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Étudiant introuvable dans la liste de l'école"));
+        if (coord.getFiliere() != null && !coord.getFiliere().getId().equals(r.getFiliere().getId())) {
+            throw new AccesRefuseException("Cet étudiant n'appartient pas à votre filière (RG6)");
+        }
+        return r;
+    }
+
+    // Mêmes contrôles que l'import CSV : filière connue et dans le périmètre (RG6), année valide, e-mail
+    private void remplirReference(EtudiantReference r, ReferenceRequest req, Coordinateur coord) {
+        Filiere filiere = filiereRepository.findAll().stream().filter(f -> f.getCode().equalsIgnoreCase(req.filiere().trim()))
+                .findFirst().orElseThrow(() -> new BusinessException("Filière inconnue : " + req.filiere().trim()));
+        if (coord.getFiliere() != null && !coord.getFiliere().getId().equals(filiere.getId())) {
+            throw new BusinessException("La filière " + filiere.getCode() + " est hors de votre périmètre (RG6)");
+        }
+        if (req.anneeEtude() < 1 || req.anneeEtude() > filiere.getNombreAnnees()) {
+            throw new BusinessException("L'année d'étude doit être entre 1 et " + filiere.getNombreAnnees());
+        }
+        r.setNom(req.nom().trim());
+        r.setPrenom(req.prenom().trim());
+        r.setEmail(req.email().trim().toLowerCase());
+        r.setFiliere(filiere);
+        r.setAnneeEtude(req.anneeEtude());
+    }
+
     /**
      * Import CSV (séparateur ; ou ,), une ligne par étudiant : numero;nom;prenom;email;filiere;annee.
      * Une première ligne d'en-tête est ignorée. Un numéro déjà présent est mis à jour.
@@ -249,7 +340,7 @@ public class CompteService {
                     continue;
                 }
                 if (coord.getFiliere() != null && !coord.getFiliere().getId().equals(filiere.getId())) {
-                    erreurs.add("Ligne " + numero + " : filière " + filiere.getCode() + " hors de votre périmètre (RG6)");
+                    erreurs.add("Ligne " + numero + " : filière " + filiere.getCode() + " hors de votre périmètre");
                     continue;
                 }
                 int anneeEtude;

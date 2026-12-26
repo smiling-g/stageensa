@@ -8,7 +8,7 @@ import { Bouton, Chargement, EnTete, Fiche, Filtres, Maitre, Motif, Recherche, S
 const TYPES = {
   comptes: {
     titre: "Comptes entreprises",
-    sous: "Une entreprise validée peut publier des offres (RG3). La validation revient au coordinateur général.",
+    sous: "Une entreprise validée peut publier des offres. La validation revient au coordinateur général.",
     chemin: "/api/comptes?role=ENTREPRISE",
     statut: (r) => r.statutCompte,
     filtres: [{ id: "EN_ATTENTE", label: "En attente" }, { id: "VALIDE", label: "Validés" }, { id: "REFUSE", label: "Refusés" }, { id: "ALL", label: "Tous" }],
@@ -29,9 +29,9 @@ const TYPES = {
   },
   offres: {
     titre: "Offres de stage et de PFE",
-    sous: "Un refus exige un motif visible de l'entreprise, qui peut corriger son offre (RG9).",
+    sous: "Chaque coordinateur de filière décide pour sa filière : les étudiants d'une filière ne voient l'offre que si leur coordinateur l'a validée. Un refus exige un motif visible de l'entreprise.",
     chemin: "/api/offres/en-attente",
-    statut: (r) => r.statut,
+    statut: () => "EN_ATTENTE",
     filtres: [{ id: "EN_ATTENTE", label: "En attente" }],
     texte: (r) => [r.titre, r.entreprise.raisonSociale, r.lieu].join(" "),
     colonnes: [
@@ -44,16 +44,19 @@ const TYPES = {
     titreFiche: (r) => r.titre,
     lignes: (r) => [["Entreprise", r.entreprise.raisonSociale], ["Type", TYPES_OFFRE[r.type]], ["Période", `${fmtDate(r.dateDebut)} → ${fmtDate(r.dateFin)} (${r.dureeMois} mois)`],
       ["Lieu", r.lieu], ["Places", r.nombrePlaces], ["Date limite", fmtDate(r.dateLimite)], ["Filières", r.filieres.map((f) => f.code).join(", ")],
-      ["Compétences", r.competences.map((c) => c.nom).join(", ")], ["Description", r.description]],
-    peutDecider: (r) => r.statut === "EN_ATTENTE",
+      ["Compétences", r.competences.map((c) => c.nom).join(", ")], ["Décision par filière", decisionsParFiliere(r)], ["Description", r.description]],
+    // Seul le coordinateur de la filière décide, et seulement tant que sa filière est en attente
+    peutDecider: (r, moi) => r.validations.some((v) => v.statut === "EN_ATTENTE" && (!moi?.filiere || v.filiere === moi.filiere)),
+    consultation: (moi) => !moi?.filiere,
+    messageConsultation: "Chaque coordinateur de filière valide l'offre pour sa filière.",
     valider: (r) => api.post(`/api/offres/${r.id}/valider`),
     refuser: (r, motif) => api.post(`/api/offres/${r.id}/refuser`, { motif }),
-    ok: "Offre validée : elle est visible des étudiants.",
-    ko: "Offre refusée : l'entreprise peut la corriger.",
+    ok: "Offre validée pour votre filière : ses étudiants la voient maintenant.",
+    ko: "Offre refusée pour votre filière : l'entreprise est notifiée.",
   },
   conventions: {
     titre: "Conventions de stage",
-    sous: "À la validation, le PDF est généré avec un numéro unique CONV-ANNÉE-NNNN (RG30). Validation obligatoire avant le début du stage (RG27).",
+    sous: "À la validation, le PDF est généré avec un numéro unique CONV-ANNÉE-NNNN. Validation obligatoire avant le début du stage.",
     chemin: "/api/conventions/mes-conventions",
     statut: (r) => r.statut,
     filtres: [{ id: "A_VALIDER", label: "À valider" }, { id: "VALIDEE", label: "Validées" }, { id: "SIGNEE", label: "Signées" }, { id: "BROUILLON", label: "Brouillons" }, { id: "REFUSEE", label: "Refusées" }, { id: "ANNULEE", label: "Annulées" }, { id: "ALL", label: "Toutes" }],
@@ -73,11 +76,18 @@ const TYPES = {
   },
 };
 
+const LIBELLES_DECISION = { EN_ATTENTE: "en attente", VALIDEE: "validée", REFUSEE: "refusée" };
+
+// Exemple : « GI : validée · IID : en attente »
+function decisionsParFiliere(offre) {
+  return (offre.validations || []).map((v) => `${v.filiere} : ${LIBELLES_DECISION[v.statut]}${v.motif ? ` (${v.motif})` : ""}`).join(" · ");
+}
+
 export default function Validations({ type }) {
   const cfg = TYPES[type];
   const { annee, lectureSeule, rafraichir, moi } = useOutletContext();
   // Comptes entreprises : un coordinateur de filière consulte sans décider (validation par le coordinateur général)
-  const consultationSeule = type === "comptes" && !!moi?.filiere;
+  const consultationSeule = cfg.consultation ? cfg.consultation(moi) : type === "comptes" && !!moi?.filiere;
   const etat = useApi(cfg.chemin);
   const [filtre, setFiltre] = useState(cfg.filtres[0].id);
   const [q, setQ] = useState("");
@@ -121,15 +131,15 @@ export default function Validations({ type }) {
                         />
                       ) : (
                         <div className="co-actions__row">
-                          {cfg.peutDecider(r) && !consultationSeule && <Bouton variante="primary" icone="check" onClick={async () => (await action(() => cfg.valider(r), cfg.ok, true)) && apres()}>Valider</Bouton>}
-                          {cfg.peutDecider(r) && !consultationSeule && <Bouton onClick={() => setMode("refus")}>Refuser</Bouton>}
-                          {cfg.peutDecider(r) && consultationSeule && <small>Décision réservée au coordinateur général.</small>}
+                          {cfg.peutDecider(r, moi) && !consultationSeule && <Bouton variante="primary" icone="check" onClick={async () => (await action(() => cfg.valider(r), cfg.ok, true)) && apres()}>Valider</Bouton>}
+                          {cfg.peutDecider(r, moi) && !consultationSeule && <Bouton onClick={() => setMode("refus")}>Refuser</Bouton>}
+                          {cfg.peutDecider(r, moi) && consultationSeule && <small>{cfg.messageConsultation || "Décision réservée au coordinateur général."}</small>}
                           {type === "conventions" && ["BROUILLON", "A_VALIDER", "VALIDEE"].includes(r.statut) && <Bouton variante="danger" onClick={() => setMode("annulation")}>Annuler la convention</Bouton>}
                         </div>
                       )}
                     </footer>
                   )}
-                  {lectureSeule && <p className="co-readonly">Année archivée : aucune action possible (RG48).</p>}
+                  {lectureSeule && <p className="co-readonly">Année archivée : aucune action possible.</p>}
                 </Fiche>
               )
             }

@@ -22,7 +22,7 @@ export default function Soutenances() {
 
   return (
     <>
-      <EnTete titre="Soutenances" sous="Seuls les PFE sont soutenus (RG37), après la fin du stage et le dépôt du rapport final (RG38).">
+      <EnTete titre="Soutenances" sous="Seuls les PFE sont soutenus, après la fin du stage et le dépôt du rapport final.">
         {!lectureSeule && <Bouton onClick={() => setSalle(true)}>Ajouter une salle</Bouton>}
       </EnTete>
       <Carte titre="PFE à planifier" extra={<span className="co-count">{aPlanifier.length}</span>}>
@@ -30,7 +30,7 @@ export default function Soutenances() {
           colonnes={[
             { label: "Étudiant", cell: (s) => <><strong>{s.etudiant}</strong><small>{s.filiere} · {s.entreprise}</small></> },
             { label: "Sujet", cell: (s) => <span className="co-clamp">{s.sujet}</span> },
-            { label: "Fin du stage", cell: (s) => <>{fmtDate(s.dateFin)}<small>{s.rapportFinalDepose ? "rapport final déposé" : "rapport final manquant (RG38)"}</small></> },
+            { label: "Fin du stage", cell: (s) => <>{fmtDate(s.dateFin)}<small>{s.rapportFinalDepose ? "rapport final déposé" : "rapport final manquant"}</small></> },
             { label: "Encadrant", cell: (s) => s.enseignant || <em>à affecter</em> },
             { label: "", cell: (s) => !lectureSeule && <Bouton variante="primary" icone="calendar" onClick={() => setPlanif(s)}>Planifier</Bouton> },
           ]}
@@ -65,11 +65,11 @@ export default function Soutenances() {
           }
         </Chargement>
       </div>
-      {planif && <FormPlanifier stage={planif} onFermer={() => setPlanif(null)} onValider={async (corps) => (await action(() => api.post("/api/soutenances", corps), "Soutenance planifiée : l'étudiant et le jury sont notifiés (F6.4).")) && (setPlanif(null), recharger())} />}
+      {planif && <FormPlanifier stage={planif} onFermer={() => setPlanif(null)} onValider={async (corps) => (await action(() => api.post("/api/soutenances", corps), "Soutenance planifiée : l'étudiant et le jury sont notifiés.")) && (setPlanif(null), recharger())} />}
       {salle && <FormSalle onFermer={() => setSalle(false)} onValider={async (corps) => (await action(() => api.post("/api/soutenances/salles", corps), "Salle ajoutée.")) && setSalle(false)} />}
       {deverrou && (
         <Fenetre titre={`Déverrouiller les notes de ${deverrou.etudiant}`} onFermer={() => setDeverrou(null)}>
-          <p className="es-alert">Toute modification après le PV nécessite une demande motivée (RG43). Le motif est historisé.</p>
+          <p className="es-alert">Toute modification après le PV nécessite une demande motivée. Le motif est historisé.</p>
           <Motif libelle="Motif de la demande" bouton="Déverrouiller" onAnnuler={() => setDeverrou(null)}
             onValider={async (motif) => (await action(() => api.post(`/api/soutenances/${deverrou.id}/pv/deverrouiller`, { motif }), "Notes déverrouillées.")) && (setDeverrou(null), recharger())} />
         </Fenetre>

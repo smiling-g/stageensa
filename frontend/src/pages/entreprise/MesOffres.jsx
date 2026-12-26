@@ -25,7 +25,7 @@ export default function MesOffres() {
 
   return (
     <>
-      <EnTete titre="Mes offres" sous="Cycle : brouillon → en attente de validation → publiée → clôturée (RG9).">
+      <EnTete titre="Mes offres" sous="Cycle : brouillon → en attente de validation → publiée → clôturée.">
         <Bouton variante="primary" icone="offer" onClick={() => setEdition({ ...VIDE })}>Nouvelle offre</Bouton>
       </EnTete>
       <div className="co-toolbar">
@@ -62,7 +62,8 @@ export default function MesOffres() {
                     ["Type", TYPES_OFFRE[o.type]], ["Période", `${fmtDate(o.dateDebut)} → ${fmtDate(o.dateFin)} (${o.dureeMois} mois)`],
                     ["Lieu", o.lieu], ["Places", o.nombrePlaces], ["Date limite", fmtDate(o.dateLimite)],
                     ["Filières", o.filieres.map((f) => f.code).join(", ")], ["Compétences", o.competences.map((c) => c.nom).join(", ")],
-                    o.motifRefus && ["Motif du refus (RG9)", o.motifRefus], ["Description", o.description],
+                    o.validations?.length > 0 && ["Décision par filière", o.validations.map((v) => `${v.filiere} : ${{ EN_ATTENTE: "en attente", VALIDEE: "validée", REFUSEE: `refusée${v.motif ? ` (${v.motif})` : ""}` }[v.statut]}`).join(" · ")],
+                    o.motifRefus && ["Motif du refus", o.motifRefus], ["Description", o.description],
                   ]}
                 >
                   <footer className="co-actions">
@@ -72,7 +73,7 @@ export default function MesOffres() {
                       {o.statut === "REFUSEE" && <Bouton variante="primary" onClick={() => faire(() => api.post(`/api/offres/${o.id}/corriger`), "Offre repassée en brouillon : corrigez-la puis soumettez-la.")}>Corriger</Bouton>}
                       {o.statut === "PUBLIEE" && <Bouton onClick={() => window.confirm("Clôturer cette offre ?") && faire(() => api.post(`/api/offres/${o.id}/cloturer`), "Offre clôturée.")}>Clôturer</Bouton>}
                       {o.statut !== "CLOTUREE" && (
-                        <Bouton variante="danger" onClick={() => window.confirm("Supprimer cette offre ? Si elle a reçu des candidatures, elle sera clôturée à la place (RG14).") && faire(async () => { await api.del(`/api/offres/${o.id}`); setSel(null); }, "Offre supprimée ou clôturée (RG14).")}>
+                        <Bouton variante="danger" onClick={() => window.confirm("Supprimer cette offre ? Si elle a reçu des candidatures, elle sera clôturée à la place.") && faire(async () => { await api.del(`/api/offres/${o.id}`); setSel(null); }, "Offre supprimée ou clôturée.")}>
                           Supprimer
                         </Bouton>
                       )}
@@ -124,18 +125,18 @@ function FormOffre({ offre, onFermer, onEnregistrer }) {
       large
       pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" icone="check" onClick={() => onEnregistrer({ ...f, dureeMois: Number(f.dureeMois), nombrePlaces: Number(f.nombrePlaces) })}>Enregistrer</Bouton></>}
     >
-      {publiee && <p className="es-alert">Offre publiée : seules la description et la date limite peuvent évoluer (RG12).</p>}
+      {publiee && <p className="es-alert">Offre publiée : seules la description et la date limite peuvent évoluer.</p>}
       <div className="es-form">
         <Champ label="Titre" large><input disabled={publiee} value={f.titre} onChange={(e) => maj("titre", e.target.value)} /></Champ>
-        <Champ label="Type (RG8)"><select disabled={publiee} value={f.type} onChange={(e) => maj("type", e.target.value)}>{Object.entries(TYPES_OFFRE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Champ>
+        <Champ label="Type"><select disabled={publiee} value={f.type} onChange={(e) => maj("type", e.target.value)}>{Object.entries(TYPES_OFFRE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Champ>
         <Champ label={`Durée : ${min} à ${max} mois`}><input disabled={publiee} type="number" min={min} max={max} value={f.dureeMois} onChange={(e) => maj("dureeMois", e.target.value)} /></Champ>
         <Champ label="Date de début"><input disabled={publiee} type="date" value={f.dateDebut || ""} onChange={(e) => maj("dateDebut", e.target.value)} /></Champ>
         <Champ label="Date de fin"><input disabled={publiee} type="date" value={f.dateFin || ""} onChange={(e) => maj("dateFin", e.target.value)} /></Champ>
-        <Champ label="Date limite de candidature" aide="Après aujourd'hui et avant le début du stage (RG10)."><input type="date" value={f.dateLimite || ""} onChange={(e) => maj("dateLimite", e.target.value)} /></Champ>
+        <Champ label="Date limite de candidature" aide="Après aujourd'hui et avant le début du stage."><input type="date" value={f.dateLimite || ""} onChange={(e) => maj("dateLimite", e.target.value)} /></Champ>
         <Champ label="Nombre de places"><input disabled={publiee} type="number" min={1} value={f.nombrePlaces} onChange={(e) => maj("nombrePlaces", e.target.value)} /></Champ>
         <Champ label="Lieu" large><input disabled={publiee} value={f.lieu} onChange={(e) => maj("lieu", e.target.value)} /></Champ>
         <Champ label="Description et missions" large><textarea rows={4} value={f.description} onChange={(e) => maj("description", e.target.value)} /></Champ>
-        <Champ label="Filières visées (RG7)" large>
+        <Champ label="Filières visées" large>
           <div className="es-checks">{(filieres.data || []).map((x) => <label key={x.id} className={`es-check ${f.filiereIds.includes(x.id) ? "is-on" : ""}`}><input type="checkbox" disabled={publiee} checked={f.filiereIds.includes(x.id)} onChange={() => bascule("filiereIds", x.id)} />{x.code}</label>)}</div>
         </Champ>
         <Champ label="Compétences recherchées" large>

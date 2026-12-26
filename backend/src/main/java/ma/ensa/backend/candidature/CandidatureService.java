@@ -76,6 +76,11 @@ public class CandidatureService {
         if (!offre.estVisible()) {
             throw new BusinessException("Cette offre n'est pas ouverte aux candidatures (RG11)");
         }
+        // F2.3 : le coordinateur de sa filière doit l'avoir validée pour sa filière
+        if (offre.getFilieres().stream().anyMatch(f -> f.getId().equals(etudiant.getFiliere().getId()))
+                && !offre.estVisiblePour(etudiant.getFiliere())) {
+            throw new BusinessException("Cette offre n'est pas encore validée par le coordinateur de votre filière");
+        }
         // RG15 : une seule candidature par offre
         if (candidatureRepository.existsByEtudiantIdAndOffreId(etudiant.getId(), offreId)) {
             throw new BusinessException("Vous avez déjà postulé à cette offre (RG15)");

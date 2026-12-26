@@ -12,7 +12,7 @@ export default function Jurys() {
   const { action, montrer, element } = useToast();
   return (
     <>
-      <EnTete titre="Mes jurys de soutenance" sous="La saisie est possible à partir du début de la soutenance et jusqu'à la validation du procès-verbal (RG43)." />
+      <EnTete titre="Mes jurys de soutenance" sous="La saisie est possible à partir du début de la soutenance et jusqu'à la validation du procès-verbal." />
       <Chargement etat={etat}>
         {(liste) =>
           !liste.length ? (
@@ -30,7 +30,7 @@ export default function Jurys() {
                       <div className="es-section">
                         <h4>Ma note ({moiJury.role.toLowerCase()})</h4>
                         {s.pvValide ? (
-                          <p className="es-muted">{moiJury.note} / 20 · verrouillée (RG43)</p>
+                          <p className="es-muted">{moiJury.note} / 20 · verrouillée</p>
                         ) : (
                           <div className="es-inline">
                             <input className="es-input es-note" type="number" min={0} max={20} step={0.25} disabled={!commencee} placeholder={moiJury.note ?? "—"} value={notes[s.id] ?? ""} onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })} />

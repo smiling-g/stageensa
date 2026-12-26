@@ -38,11 +38,16 @@ public final class OffreSpecifications {
         };
     }
 
+    // F2.3 : offres validées par le coordinateur de cette filière (une offre IID + GI validée pour GI seulement
+    // n'apparaît pas pour IID)
     public static Specification<Offre> pourFiliere(Long filiereId) {
         return (r, q, cb) -> {
             if (filiereId == null) return null;
-            q.distinct(true);
-            return cb.equal(r.join("filieres").get("id"), filiereId);
+            var sq = q.subquery(Long.class);
+            var v = sq.from(ValidationFiliere.class);
+            sq.select(v.get("id")).where(cb.equal(v.get("offre"), r), cb.equal(v.get("filiere").get("id"), filiereId),
+                    cb.equal(v.get("statut"), StatutValidationFiliere.VALIDEE));
+            return cb.exists(sq);
         };
     }
 

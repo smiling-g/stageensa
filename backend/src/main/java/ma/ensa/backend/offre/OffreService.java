@@ -76,7 +76,9 @@ public class OffreService {
     /** F2.4 : entreprises qui ont au moins une offre visible (liste du filtre « entreprise » du catalogue). */
     @Transactional(readOnly = true)
     public List<OffreResponse.EntrepriseResume> entreprisesDuCatalogue() {
-        return offreRepository.findAll(OffreSpecifications.visibles()).stream()
+        Specification<Offre> spec = Specification.allOf(OffreSpecifications.visibles(),
+                OffreSpecifications.pourFiliere(filiereDeLEtudiant()));
+        return offreRepository.findAll(spec).stream()
                 .map(o -> o.getEntreprise())
                 .distinct()
                 .sorted(java.util.Comparator.comparing(e -> e.getRaisonSociale().toLowerCase()))
@@ -84,10 +86,15 @@ public class OffreService {
                 .toList();
     }
 
-    /** F2.4 : catalogue paginé avec filtres. RG11 : seulement les offres visibles. */
+    /**
+     * F2.4 : catalogue paginé avec filtres. RG11 : seulement les offres visibles. Un étudiant ne voit que les offres
+     * de sa filière (tous types, quelle que soit son année) validées par le coordinateur de sa filière.
+     */
     @Transactional(readOnly = true)
     public PageResponse<OffreResponse> catalogue(TypeOffre type, String ville, Long entrepriseId, Long competenceId,
             Long filiereId, String motCle, int page, int taille) {
+        Long filiereEtudiant = filiereDeLEtudiant();
+        if (filiereEtudiant != null) filiereId = filiereEtudiant;
         Specification<Offre> spec = Specification.allOf(
                 OffreSpecifications.visibles(),
                 OffreSpecifications.deType(type),
@@ -136,6 +143,9 @@ public class OffreService {
         var u = utilisateurCourant.get();
         boolean proprietaire = u instanceof Entreprise e && e.getId().equals(offre.getEntreprise().getId());
         boolean coordinateur = u instanceof Coordinateur;
+        if (u instanceof Etudiant etudiant && !offre.estVisiblePour(etudiant.getFiliere())) {
+            throw new ResourceNotFoundException("Offre introuvable ou non publiée pour votre filière (RG11)");
+        }
         if (!proprietaire && !coordinateur && !offre.estVisible()) {
             throw new ResourceNotFoundException("Offre introuvable ou non publiée (RG11)");
         }
@@ -150,12 +160,18 @@ public class OffreService {
                 .stream().map(OffreResponse::de).toList();
     }
 
-    /** F2.3 : offres à valider par le coordinateur. */
+    /**
+     * F2.3 : offres qui attendent une décision. Un coordinateur de filière voit celles où sa filière est encore en
+     * attente (même si une autre filière l'a déjà publiée) ; le coordinateur général les consulte toutes.
+     */
     @Transactional(readOnly = true)
     public List<OffreResponse> enAttente() {
         Coordinateur coordinateur = utilisateurCourant.coordinateur();
-        return offreRepository.findByStatutOrderByDateCreationAsc(StatutOffre.EN_ATTENTE).stream()
-                .filter(o -> concerneFiliere(coordinateur, o))
+        return java.util.stream.Stream.of(StatutOffre.EN_ATTENTE, StatutOffre.PUBLIEE)
+                .flatMap(s -> offreRepository.findByStatutOrderByDateCreationAsc(s).stream())
+                .filter(o -> o.getValidations().stream().anyMatch(v -> v.getStatut() == StatutValidationFiliere.EN_ATTENTE
+                        && (coordinateur.getFiliere() == null || v.getFiliere().getId().equals(coordinateur.getFiliere().getId()))))
+                .sorted(Comparator.comparing(Offre::getDateCreation))
                 .map(OffreResponse::de).toList();
     }
 
@@ -232,6 +248,10 @@ public class OffreService {
         verifierDateLimite(offre.getDateLimite(), offre.getDateDebut());
         offre.setStatut(StatutOffre.EN_ATTENTE);
         offre.setMotifRefus(null);
+        // F2.3 : une décision à prendre par filière concernée
+        offre.getValidations().clear();
+        offreRepository.flush();
+        offre.getFilieres().forEach(f -> offre.getValidations().add(new ValidationFiliere(offre, f, StatutValidationFiliere.EN_ATTENTE)));
         historiqueService.tracer(offre.getEntreprise(), "Soumission d'offre", "Offre n° " + offre.getId() + " « " + offre.getTitre() + " »");
         return OffreResponse.de(offre);
     }
@@ -281,34 +301,77 @@ public class OffreService {
 
     // ===================== Coordinateur =====================
 
-    /** F2.3, RG9 : EN_ATTENTE -> PUBLIEE. RG44 : notification. RG45 : historique. */
+    /**
+     * F2.3, RG9 : le coordinateur valide l'offre pour SA filière. Dès qu'une filière l'a validée, l'offre est PUBLIEE,
+     * mais seuls les étudiants des filières qui l'ont validée la voient. RG44 : notification. RG45 : historique.
+     */
     @Transactional
     public OffreResponse valider(Long id) {
         Coordinateur coordinateur = utilisateurCourant.coordinateur();
-        Offre offre = offreDuCoordinateur(id, coordinateur);
-        verifierStatut(offre, StatutOffre.EN_ATTENTE, "validée");
+        Offre offre = trouver(id);
+        ValidationFiliere ligne = ligneADecider(offre, coordinateur, "validée");
+        ligne.decider(coordinateur, StatutValidationFiliere.VALIDEE, null);
         offre.setStatut(StatutOffre.PUBLIEE);
-        historiqueService.enregistrer(coordinateur, "OFFRE", offre.getId(), Decision.VALIDE, null);
+        offre.setMotifRefus(null);
+        String filiere = ligne.getFiliere().getCode();
+        historiqueService.enregistrer(coordinateur, "OFFRE", offre.getId(), Decision.VALIDE, "Filière " + filiere);
         notificationService.notifier(offre.getEntreprise(), "OFFRE_VALIDEE",
-                "Votre offre « " + offre.getTitre() + " » est publiée.");
+                "Votre offre « " + offre.getTitre() + " » est publiée pour les étudiants de la filière " + filiere + ".");
         return OffreResponse.de(offre);
     }
 
-    /** F2.3, RG9 : EN_ATTENTE -> REFUSEE, motif obligatoire. */
+    /**
+     * F2.3, RG9 : refus pour SA filière, motif obligatoire. L'offre reste visible pour les filières qui l'ont validée ;
+     * elle n'est REFUSEE que lorsque toutes ses filières l'ont refusée.
+     */
     @Transactional
     public OffreResponse refuser(Long id, String motif) {
         Coordinateur coordinateur = utilisateurCourant.coordinateur();
-        Offre offre = offreDuCoordinateur(id, coordinateur);
-        verifierStatut(offre, StatutOffre.EN_ATTENTE, "refusée");
+        Offre offre = trouver(id);
+        ValidationFiliere ligne = ligneADecider(offre, coordinateur, "refusée");
         if (motif == null || motif.isBlank()) {
             throw new BusinessException("Le motif du refus est obligatoire (RG9)");
         }
-        offre.setStatut(StatutOffre.REFUSEE);
-        offre.setMotifRefus(motif.trim());
-        historiqueService.enregistrer(coordinateur, "OFFRE", offre.getId(), Decision.REFUSE, motif.trim());
+        ligne.decider(coordinateur, StatutValidationFiliere.REFUSEE, motif.trim());
+        String filiere = ligne.getFiliere().getCode();
+        boolean toutesRefusees = offre.getValidations().stream().allMatch(v -> v.getStatut() == StatutValidationFiliere.REFUSEE);
+        if (toutesRefusees) {
+            offre.setStatut(StatutOffre.REFUSEE);
+            offre.setMotifRefus(offre.getValidations().stream()
+                    .map(v -> v.getFiliere().getCode() + " : " + v.getMotif()).collect(java.util.stream.Collectors.joining(" ; ")));
+        }
+        historiqueService.enregistrer(coordinateur, "OFFRE", offre.getId(), Decision.REFUSE, "Filière " + filiere + " : " + motif.trim());
         notificationService.notifier(offre.getEntreprise(), "OFFRE_REFUSEE",
-                "Votre offre « " + offre.getTitre() + " » est refusée : " + motif.trim());
+                "Votre offre « " + offre.getTitre() + " » est refusée pour la filière " + filiere + " : " + motif.trim());
         return OffreResponse.de(offre);
+    }
+
+    /**
+     * La ligne de la filière du coordinateur, encore en attente. Le coordinateur général ne valide pas les offres :
+     * chaque coordinateur de filière décide pour sa filière (RG6).
+     */
+    private ValidationFiliere ligneADecider(Offre offre, Coordinateur coordinateur, String action) {
+        if (coordinateur.getFiliere() == null) {
+            throw new AccesRefuseException("Le coordinateur général consulte les offres sans les valider : "
+                    + "chaque coordinateur de filière décide pour sa filière");
+        }
+        ValidationFiliere ligne = offre.validationPour(coordinateur.getFiliere());
+        if (ligne == null) {
+            throw new AccesRefuseException("Cette offre ne concerne pas votre filière (RG6)");
+        }
+        if (offre.getStatut() != StatutOffre.EN_ATTENTE && offre.getStatut() != StatutOffre.PUBLIEE) {
+            throw new BusinessException("Une offre " + offre.getStatut() + " ne peut pas être " + action + " (RG9)");
+        }
+        if (ligne.getStatut() != StatutValidationFiliere.EN_ATTENTE) {
+            throw new BusinessException("Vous avez déjà " + (ligne.getStatut() == StatutValidationFiliere.VALIDEE ? "validé" : "refusé")
+                    + " cette offre pour la filière " + coordinateur.getFiliere().getCode());
+        }
+        return ligne;
+    }
+
+    // Filière de l'utilisateur connecté s'il est étudiant, sinon null (pas de restriction)
+    private Long filiereDeLEtudiant() {
+        return utilisateurCourant.estConnecte() && utilisateurCourant.get() instanceof Etudiant e && e.getFiliere() != null ? e.getFiliere().getId() : null;
     }
 
     // ===================== Système (appelé par le scheduler) =====================
@@ -337,20 +400,6 @@ public class OffreService {
             throw new AccesRefuseException("Cette offre ne vous appartient pas (RG6)");
         }
         return offre;
-    }
-
-    // RG6 : le coordinateur agit sur les offres de sa filière (aucune filière = toutes)
-    private Offre offreDuCoordinateur(Long id, Coordinateur coordinateur) {
-        Offre offre = trouver(id);
-        if (!concerneFiliere(coordinateur, offre)) {
-            throw new AccesRefuseException("Cette offre ne concerne pas votre filière (RG6)");
-        }
-        return offre;
-    }
-
-    private boolean concerneFiliere(Coordinateur c, Offre o) {
-        return c.getFiliere() == null
-                || o.getFilieres().stream().anyMatch(f -> f.getId().equals(c.getFiliere().getId()));
     }
 
     private void remplir(Offre offre, OffreRequest req) {
