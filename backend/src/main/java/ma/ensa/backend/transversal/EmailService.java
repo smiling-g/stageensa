@@ -80,10 +80,11 @@ public class EmailService {
     /**
      * F7.1 : e-mail « lors des événements importants » seulement ; les autres notifications restent dans l'application (cloche).
      * Évite aussi de dépasser le quota d'envoi du service d'e-mails.
+     * Choix d'Ichraq : pas d'e-mail au coordinateur pour une entreprise à valider (notification dans l'application seulement).
      */
     static final java.util.Set<String> IMPORTANTS = java.util.Set.of(
             "CANDIDATURE_ACCEPTEE", "CANDIDATURE_REFUSEE", "CANDIDATURE_CONFIRMEE", "ACCEPTATION_EXPIREE", "ENTRETIEN_PLANIFIE",
-            "OFFRE_VALIDEE", "OFFRE_REFUSEE", "COMPTE_VALIDE", "COMPTE_REFUSE", "ENTREPRISE_A_VALIDER",
+            "OFFRE_VALIDEE", "OFFRE_REFUSEE", "COMPTE_VALIDE", "COMPTE_REFUSE",
             "CONVENTION_VALIDEE", "CONVENTION_REFUSEE", "CONVENTION_ANNULEE", "CONVENTION_NON_SIGNEE",
             "AFFECTATION", "RAPPORT_EN_RETARD", "SOUTENANCE_PLANIFIEE", "RESULTAT_PFE");
 
