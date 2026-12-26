@@ -20,7 +20,7 @@ export function Utilisateurs() {
   const faire = async (fn, msg) => (await action(fn, msg)) && etat.recharger();
   return (
     <>
-      <EnTete titre="Utilisateurs" sous="Un compte désactivé ne peut plus se connecter ; un compte lié à des candidatures ou conventions ne peut pas être supprimé (RG5).">
+      <EnTete titre="Utilisateurs" sous="Un compte désactivé ne peut plus se connecter ; un compte lié à des candidatures ou conventions ne peut pas être supprimé.">
         <Bouton variante="primary" onClick={() => setCreation("ENSEIGNANT")}>Créer un enseignant</Bouton>
         {!moi?.filiere && <Bouton onClick={() => setCreation("COORDINATEUR")}>Créer un coordinateur</Bouton>}
       </EnTete>
@@ -44,7 +44,7 @@ export function Utilisateurs() {
                       // Comptes coordinateurs : gérés par le coordinateur général seulement ; le principal est protégé
                       : role === "COORDINATEUR" && (moi?.filiere || (!u.filiere && u.id === principal)) ? <small>{moi?.filiere ? "géré par le coordinateur général" : "coordinateur principal (protégé)"}</small> : (
                       <div className="es-inline">
-                        {u.actif ? <Bouton onClick={() => faire(() => api.post(`/api/comptes/${u.id}/desactiver`), "Compte désactivé (RG5).")}>Désactiver</Bouton>
+                        {u.actif ? <Bouton onClick={() => faire(() => api.post(`/api/comptes/${u.id}/desactiver`), "Compte désactivé.")}>Désactiver</Bouton>
                           : <Bouton onClick={() => faire(() => api.post(`/api/comptes/${u.id}/activer`), "Compte réactivé.")}>Activer</Bouton>}
                         <Bouton variante="danger" onClick={() => window.confirm(`Supprimer définitivement le compte de ${u.nomComplet} ?`) && faire(() => api.del(`/api/comptes/${u.id}`), "Compte supprimé.")}>Supprimer</Bouton>
                       </div>
@@ -73,7 +73,7 @@ function FormCompte({ role, onFermer, onValider }) {
         <Champ label="Prénom"><input value={f.prenom} onChange={(e) => setF({ ...f, prenom: e.target.value })} /></Champ>
         <Champ label="Nom"><input value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} /></Champ>
         <Champ label="E-mail" large><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Champ>
-        <Champ label="Mot de passe provisoire" aide="8 caractères minimum ; stocké haché (RG1)." large><input type="password" autoComplete="new-password" value={f.motDePasse} onChange={(e) => setF({ ...f, motDePasse: e.target.value })} /></Champ>
+        <Champ label="Mot de passe provisoire" aide="8 caractères minimum ; stocké haché." large><input type="password" autoComplete="new-password" value={f.motDePasse} onChange={(e) => setF({ ...f, motDePasse: e.target.value })} /></Champ>
         {role === "COORDINATEUR" && (
           <Champ label="Filière" aide="Vide = coordinateur général (toutes les filières)." large>
             <select value={f.filiereId} onChange={(e) => setF({ ...f, filiereId: e.target.value })}><option value="">Toutes les filières</option>{(filieres.data || []).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.nom}</option>)}</select>
@@ -89,7 +89,23 @@ export function ListeEcole() {
   const etat = useApi("/api/comptes/liste-ecole");
   const [q, setQ] = useState("");
   const [rapport, setRapport] = useState(null);
+  const [edition, setEdition] = useState(null); // {} = ajout, ligne = correction
+  const { moi } = useOutletContext();
   const { action, element } = useToast();
+  const enregistrer = async (corps) => {
+    const ajout = !edition.id;
+    const ok = await action(() => (ajout ? api.post("/api/comptes/liste-ecole/etudiants", corps) : api.put(`/api/comptes/liste-ecole/etudiants/${edition.id}`, corps)),
+      ajout ? "Étudiant ajouté : il peut maintenant créer son compte." : "Informations corrigées.");
+    if (ok) (setEdition(null), etat.recharger());
+  };
+  const retirer = async (r) => {
+    const message = r.compteCree
+      ? `Retirer ${r.prenom} ${r.nom} de la liste ? Son compte sera désactivé : il ne pourra plus se connecter, mais son historique est conservé.`
+      : `Retirer ${r.prenom} ${r.nom} de la liste de l'école ?`;
+    if (!window.confirm(message)) return;
+    const ok = await action(() => api.del(`/api/comptes/liste-ecole/etudiants/${r.id}`), r.compteCree ? "Étudiant retiré et compte désactivé." : "Étudiant retiré de la liste.");
+    if (ok) etat.recharger();
+  };
   const importer = async (e) => {
     const fichier = e.target.files[0];
     e.target.value = "";
@@ -100,8 +116,11 @@ export function ListeEcole() {
   const lignes = (etat.data || []).filter((r) => [r.nom, r.prenom, r.email, r.numeroEtudiant, r.filiere].join(" ").toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <EnTete titre="Liste de l'école" sous="Seuls les étudiants de cette liste peuvent créer leur compte (F1.1). Fichier CSV : numero;nom;prenom;email;filiere;annee">
-        <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>Importer un CSV<input type="file" accept=".csv,text/csv" hidden onChange={importer} /></label>
+      <EnTete titre="Liste de l'école" sous="Seuls les étudiants de cette liste peuvent créer leur compte. Fichier CSV : numero;nom;prenom;email;filiere;annee">
+        <div className="es-inline">
+          <Bouton icone="student" onClick={() => setEdition({})}>Ajouter un étudiant</Bouton>
+          <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>Importer un CSV<input type="file" accept=".csv,text/csv" hidden onChange={importer} /></label>
+        </div>
       </EnTete>
       {rapport && (
         <p className={`es-alert ${rapport.erreurs.length ? "" : "es-alert--ok"}`}>
@@ -119,14 +138,58 @@ export function ListeEcole() {
                 { label: "Numéro", cell: (r) => r.numeroEtudiant },
                 { label: "Filière", cell: (r) => `${r.filiere} · ${r.anneeEtude}e année${r.derniereAnnee ? " (dernière)" : ""}` },
                 { label: "Compte", cell: (r) => <Statut s={r.compteCree ? "ACTIF" : "BROUILLON"} label={r.compteCree ? "Créé" : "Pas encore inscrit"} /> },
+                {
+                  label: "",
+                  cell: (r) => (
+                    <div className="es-inline">
+                      <Bouton onClick={() => setEdition(r)}>Modifier</Bouton>
+                      <Bouton variante="danger" onClick={() => retirer(r)}>Retirer</Bouton>
+                    </div>
+                  ),
+                },
               ]}
               lignes={lignes}
             />
           )}
         </Chargement>
       </Carte>
+      {edition && <FormEtudiantListe ligne={edition} filiereImposee={moi?.filiere} onFermer={() => setEdition(null)} onValider={enregistrer} />}
       {element}
     </>
+  );
+}
+
+// Ajout ou correction d'un étudiant de la liste (un coordinateur de filière ne gère que sa filière)
+function FormEtudiantListe({ ligne, filiereImposee, onFermer, onValider }) {
+  const filieres = useApi("/api/referentiel/filieres");
+  const [f, setF] = useState({
+    numeroEtudiant: ligne.numeroEtudiant || "", nom: ligne.nom || "", prenom: ligne.prenom || "", email: ligne.email || "",
+    filiere: ligne.filiere || filiereImposee || "", anneeEtude: ligne.anneeEtude || 1,
+  });
+  const choix = (filieres.data || []).filter((x) => !filiereImposee || x.code === filiereImposee);
+  const max = (filieres.data || []).find((x) => x.code === f.filiere)?.nombreAnnees || 5;
+  return (
+    <Fenetre titre={ligne.id ? "Corriger les informations" : "Ajouter un étudiant"} onFermer={onFermer}
+      pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" icone="check" onClick={() => onValider({ ...f, anneeEtude: Number(f.anneeEtude) })}>{ligne.id ? "Enregistrer" : "Ajouter"}</Bouton></>}>
+      {ligne.compteCree && <p className="es-alert">Cet étudiant a déjà un compte : ses informations y seront corrigées aussi.</p>}
+      <div className="es-form">
+        <Champ label="Prénom"><input value={f.prenom} onChange={(e) => setF({ ...f, prenom: e.target.value })} /></Champ>
+        <Champ label="Nom"><input value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} /></Champ>
+        <Champ label="Numéro étudiant"><input value={f.numeroEtudiant} onChange={(e) => setF({ ...f, numeroEtudiant: e.target.value })} /></Champ>
+        <Champ label="E-mail"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Champ>
+        <Champ label="Filière">
+          <select value={f.filiere} onChange={(e) => setF({ ...f, filiere: e.target.value })}>
+            <option value="">Choisir…</option>
+            {choix.map((x) => <option key={x.id} value={x.code}>{x.code} · {x.nom}</option>)}
+          </select>
+        </Champ>
+        <Champ label="Année d'étude">
+          <select value={f.anneeEtude} onChange={(e) => setF({ ...f, anneeEtude: e.target.value })}>
+            {Array.from({ length: max }, (_, i) => i + 1).map((a) => <option key={a} value={a}>{a}e année</option>)}
+          </select>
+        </Champ>
+      </div>
+    </Fenetre>
   );
 }
 
@@ -137,7 +200,7 @@ export function Parametres() {
   const { action, element } = useToast();
   return (
     <>
-      <EnTete titre="Paramètres des règles" sous="Les valeurs numériques des règles ne sont pas écrites dans le code : elles sont modifiables ici (RG46)." />
+      <EnTete titre="Paramètres des règles" sous="Les valeurs numériques des règles ne sont pas écrites dans le code : elles sont modifiables ici." />
       <Carte className="co-tablecard">
         <Chargement etat={etat}>
           {(liste) => (
@@ -174,7 +237,7 @@ export function Annees() {
   const general = !moi?.filiere;
   return (
     <>
-      <EnTete titre="Années universitaires" sous="À la clôture, les données de l'année sont archivées et restent consultables en lecture seule (RG48)." />
+      <EnTete titre="Années universitaires" sous="À la clôture, les données de l'année sont archivées et restent consultables en lecture seule." />
       <div className="es-grid2">
         <Carte titre="Années" className="co-tablecard">
           <Chargement etat={etat}>

@@ -13,7 +13,7 @@ export default function Conventions() {
   const recharger = () => etat.recharger();
   return (
     <>
-      <EnTete titre="Conventions de stage" sous="Complétez le tuteur, la période, le sujet et les missions, puis soumettez au coordinateur (RG25, RG26)." />
+      <EnTete titre="Conventions de stage" sous="Complétez le tuteur, la période, le sujet et les missions, puis soumettez au coordinateur." />
       <Chargement etat={etat}>
         {(liste) => (
           <Maitre
@@ -55,7 +55,7 @@ export default function Conventions() {
         <FormCompleter c={c} onFermer={() => setForm(null)} onValider={async (corps) => (await action(() => api.put(`/api/conventions/${c.id}`, corps), "Convention complétée.")) && (setForm(null), recharger())} />
       )}
       {form?.type === "avenant" && c && (
-        <FormAvenant onFermer={() => setForm(null)} onValider={async (corps) => (await action(() => api.post(`/api/conventions/${c.id}/avenants`, corps), "Avenant ajouté (RG29).")) && (setForm(null), recharger())} />
+        <FormAvenant onFermer={() => setForm(null)} onValider={async (corps) => (await action(() => api.post(`/api/conventions/${c.id}/avenants`, corps), "Avenant ajouté.")) && (setForm(null), recharger())} />
       )}
       {element}
     </>
@@ -79,7 +79,7 @@ function FormCompleter({ c, onFermer, onValider }) {
         <Champ label="Fin du stage"><input type="date" value={f.dateFin} onChange={(e) => setF({ ...f, dateFin: e.target.value })} /></Champ>
         <Champ label="Sujet" large><input value={f.sujet} onChange={(e) => setF({ ...f, sujet: e.target.value })} /></Champ>
         <Champ label="Missions" large><textarea rows={4} value={f.missions} onChange={(e) => setF({ ...f, missions: e.target.value })} /></Champ>
-        <Champ label="Gratification mensuelle (MAD)" aide="Laissez vide si aucune ; sinon montant strictement positif (RG25)."><input type="number" min="0" step="50" value={f.gratificationMensuelle} onChange={(e) => setF({ ...f, gratificationMensuelle: e.target.value })} /></Champ>
+        <Champ label="Gratification mensuelle (MAD)" aide="Laissez vide si aucune ; sinon montant strictement positif."><input type="number" min="0" step="50" value={f.gratificationMensuelle} onChange={(e) => setF({ ...f, gratificationMensuelle: e.target.value })} /></Champ>
       </div>
     </Fenetre>
   );
@@ -89,7 +89,7 @@ function FormAvenant({ onFermer, onValider }) {
   const [f, setF] = useState({ motif: "", modification: "" });
   return (
     <Fenetre titre="Avenant à la convention signée" onFermer={onFermer} pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" onClick={() => onValider(f)}>Ajouter</Bouton></>}>
-      <p className="es-alert">Une convention signée n'est plus modifiable : toute modification passe par un avenant (RG29).</p>
+      <p className="es-alert">Une convention signée n'est plus modifiable : toute modification passe par un avenant.</p>
       <div className="es-form es-form--one">
         <Champ label="Motif"><input value={f.motif} onChange={(e) => setF({ ...f, motif: e.target.value })} /></Champ>
         <Champ label="Modification"><textarea rows={4} value={f.modification} onChange={(e) => setF({ ...f, modification: e.target.value })} /></Champ>

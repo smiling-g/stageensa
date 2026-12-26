@@ -42,7 +42,7 @@ export default function Offres() {
 
   return (
     <>
-      <EnTete titre="Offres de stage et de PFE" sous="Seules les offres publiées dont la date limite n'est pas dépassée sont affichées (RG11)." />
+      <EnTete titre="Offres de stage et de PFE" sous="Seules les offres publiées dont la date limite n'est pas dépassée sont affichées." />
       <div className="co-toolbar">
         <Filtres options={[{ id: "toutes", label: "Toutes les offres" }, { id: "favoris", label: "❤ Mes favoris" }]} valeur={vue} onChange={setVue}
           compte={(id) => (id === "favoris" ? favorisIds.data?.length || 0 : etat.data?.totalElements ?? "")} />
@@ -158,7 +158,7 @@ function DetailOffre({ offre: o, moi, taux, favori, onFavori, dejaPostule, onFer
       onFermer={onFermer}
       large
       pied={
-        dejaPostule ? <span className="es-muted">Vous avez déjà postulé à cette offre (RG15).</span>
+        dejaPostule ? <span className="es-muted">Vous avez déjà postulé à cette offre.</span>
           : form ? <><Bouton onClick={() => setForm(false)}>Retour</Bouton><Bouton variante="primary" icone="check" onClick={envoyer}>Envoyer ma candidature</Bouton></>
             : <Bouton variante="primary" onClick={() => setForm(true)}>Postuler</Bouton>
       }

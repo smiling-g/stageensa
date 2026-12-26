@@ -14,7 +14,7 @@ export default function Notifications() {
   };
   return (
     <>
-      <EnTete titre="Notifications" sous="Chaque changement d'état important vous est signalé ici (RG44).">
+      <EnTete titre="Notifications" sous="Chaque changement d'état important vous est signalé ici.">
         <Bouton variante="primary" icone="check" onClick={async () => (await action(() => api.post("/api/notifications/tout-lire"), "Tout est marqué comme lu."), etat.recharger(), rafraichir())}>
           Tout marquer comme lu
         </Bouton>

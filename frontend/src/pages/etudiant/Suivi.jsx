@@ -25,7 +25,7 @@ export function Rapports({ conventionId, montrer, peutCommenter, action }) {
                 {r.commentaires.map((c) => (
                   <p key={c.id} className="es-comment">
                     {c.contenu}
-                    <small>{c.auteur} ({c.role === "ENTREPRISE" ? "tuteur" : "encadrant"}) · {fmtDateHeure(c.dateHeure)} · horodaté, non supprimable (RG35)</small>
+                    <small>{c.auteur} ({c.role === "ENTREPRISE" ? "tuteur" : "encadrant"}) · {fmtDateHeure(c.dateHeure)} · horodaté, non supprimable</small>
                   </p>
                 ))}
                 {peutCommenter && (
@@ -60,8 +60,8 @@ export function CarteSoutenance({ s, montrer }) {
       {[["Date", `${fmtDateHeure(s.dateHeure)} → ${new Date(s.dateFin).toLocaleTimeString("fr-FR", { timeStyle: "short" })}`], ["Salle", s.salle],
         ["Jury", s.jury.map((m) => `${m.enseignant} (${m.role.toLowerCase()})`).join(", ")],
         ["Moyenne du jury", s.moyenneJury != null ? `${s.moyenneJury} / 20` : "notes en cours de saisie"],
-        ["Procès-verbal", s.pvValide ? "validé : notes verrouillées (RG43)" : "pas encore validé"],
-        s.noteFinale != null && ["Note finale (RG41)", `${s.noteFinale} / 20 · ${s.admis ? "admis" : "non admis"}${s.mention ? " · mention " + s.mention.replace("_", " ").toLowerCase() : ""}`],
+        ["Procès-verbal", s.pvValide ? "validé : notes verrouillées" : "pas encore validé"],
+        s.noteFinale != null && ["Note finale", `${s.noteFinale} / 20 · ${s.admis ? "admis" : "non admis"}${s.mention ? " · mention " + s.mention.replace("_", " ").toLowerCase() : ""}`],
       ].filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       {s.pvDisponible && <div><dt>PV</dt><dd><BoutonPdf chemin={`/api/soutenances/${s.id}/pv`} onErreur={(m) => montrer(m, true)}>Télécharger le PV</BoutonPdf></dd></div>}
     </dl>
@@ -87,12 +87,12 @@ export default function Suivi() {
   const deposerFinal = async (c, e) => {
     const fichier = e.target.files[0];
     e.target.value = "";
-    if (fichier && (await action(() => api.envoyer(`/api/soutenances/conventions/${c.id}/rapport-final`, { fichier }), "Rapport final déposé (RG38)."))) conventions.recharger();
+    if (fichier && (await action(() => api.envoyer(`/api/soutenances/conventions/${c.id}/rapport-final`, { fichier }), "Rapport final déposé."))) conventions.recharger();
   };
 
   return (
     <>
-      <EnTete titre="Suivi du stage et soutenance" sous="Un rapport d'avancement au moins tous les 15 jours pendant le stage (RG33)." />
+      <EnTete titre="Suivi du stage et soutenance" sous="Un rapport d'avancement au moins tous les 15 jours pendant le stage." />
       <Chargement etat={conventions}>
         {(liste) => {
           const signees = liste.filter((c) => c.statut === "SIGNEE");
@@ -110,16 +110,16 @@ export default function Suivi() {
                         <input type="file" accept="application/pdf" hidden onChange={(e) => deposerRapport(c, e)} />
                       </label>
                     </div>
-                    <p className="es-muted">Dépôt possible du {fmtDate(c.dateDebut)} jusqu'à 15 jours après le {fmtDate(c.dateFin)} (RG34).</p>
+                    <p className="es-muted">Dépôt possible du {fmtDate(c.dateDebut)} jusqu'à 15 jours après le {fmtDate(c.dateFin)}.</p>
                     <Rapports key={cle} conventionId={c.id} montrer={montrer} action={action} />
                   </Carte>
                   <Carte titre={c.type === "PFE" ? "Rapport final et soutenance" : "Validation du stage"}>
                     {c.type !== "PFE" ? (
-                      <p className="es-muted">Seuls les PFE donnent lieu à une soutenance (RG37) : ce stage est validé sur l'évaluation du tuteur.
+                      <p className="es-muted">Seuls les PFE donnent lieu à une soutenance : ce stage est validé sur l'évaluation du tuteur.
                         {c.noteFinale != null && <><br /><strong>Note finale : {c.noteFinale} / 20</strong></>}</p>
                     ) : (
                       <>
-                        <Champ label="Rapport final (PDF, 20 Mo maximum)" aide="À déposer avant la planification de la soutenance (RG38).">
+                        <Champ label="Rapport final (PDF, 20 Mo maximum)" aide="À déposer avant la planification de la soutenance.">
                           <div className="es-inline">
                             <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
                               Déposer le rapport final

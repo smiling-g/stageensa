@@ -78,22 +78,46 @@ public final class PdfMiseEnPage {
      * puis logo de l'entreprise. Sans logo (ou logo illisible), le nom de l'entreprise est écrit à sa place.
      */
     public static void enteteAvecEntreprise(Document doc, byte[] logoEntreprise, String nomEntreprise) {
-        PdfPTable t = new PdfPTable(new float[] {1.15f, 2.5f, 0.7f, 1.35f});
-        t.setWidthPercentage(100);
-        t.addCell(celluleImage(ressource("logo-ensa.png"), 88, 56, Element.ALIGN_LEFT));
-        t.addCell(celluleEcole());
-        t.addCell(celluleImage(ressource("logo-nistage.png"), 44, 56, Element.ALIGN_CENTER));
+        // Choix d'Ichraq : ENSA, puis l'entreprise, puis NIStage, avec des espaces égaux entre les logos
+        float hauteur = 56;
+        Image ensa = ressource("logo-ensa.png");
+        ensa.scaleToFit(110, hauteur);
+        Image nistage = ressource("logo-nistage.png");
+        nistage.scaleToFit(60, hauteur);
         Image logo = logoEntreprise == null ? null : image(logoEntreprise);
+        if (logo != null) logo.scaleToFit(130, hauteur);
+        float largeurEntreprise = logo != null ? logo.getScaledWidth() : 150;
+        float largeurPage = doc.getPageSize().getWidth() - doc.leftMargin() - doc.rightMargin();
+        float espace = (largeurPage - ensa.getScaledWidth() - largeurEntreprise - nistage.getScaledWidth()) / 2;
+
+        PdfPTable t = new PdfPTable(5);
+        t.setTotalWidth(new float[] {ensa.getScaledWidth(), espace, largeurEntreprise, espace, nistage.getScaledWidth()});
+        t.setLockedWidth(true);
+        t.addCell(celluleLogo(ensa, hauteur));
+        t.addCell(sansBordure(new PdfPCell()));
         if (logo != null) {
-            t.addCell(celluleImage(logo, 104, 56, Element.ALIGN_RIGHT));
+            t.addCell(celluleLogo(logo, hauteur));
         } else {
+            // Pas de logo (ou illisible) : le nom de l'entreprise à sa place
             PdfPCell nom = sansBordure(new PdfPCell(new Phrase(nomEntreprise, RAISON_SOCIALE)));
-            nom.setHorizontalAlignment(Element.ALIGN_RIGHT);
+            nom.setHorizontalAlignment(Element.ALIGN_CENTER);
             nom.setVerticalAlignment(Element.ALIGN_MIDDLE);
             t.addCell(nom);
         }
+        t.addCell(sansBordure(new PdfPCell()));
+        t.addCell(celluleLogo(nistage, hauteur));
         doc.add(t);
         traitRouge(doc);
+    }
+
+    // Logo déjà mis à l'échelle, centré dans une colonne de sa largeur exacte
+    private static PdfPCell celluleLogo(Image img, float hauteur) {
+        PdfPCell c = sansBordure(new PdfPCell(img, false));
+        c.setPadding(0);
+        c.setHorizontalAlignment(Element.ALIGN_CENTER);
+        c.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        c.setFixedHeight(hauteur + 4);
+        return c;
     }
 
     private static PdfPCell celluleEcole() {

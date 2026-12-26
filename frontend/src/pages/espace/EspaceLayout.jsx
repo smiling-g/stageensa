@@ -239,7 +239,7 @@ export default function EspaceLayout({ role }) {
         {annee?.cloturee && (
           <div className="co-banner" role="status">
             <span>{CI.lock}</span>
-            Année {annee.libelle} clôturée : données archivées, consultation en lecture seule (RG48).
+            Année {annee.libelle} clôturée : données archivées, consultation en lecture seule.
           </div>
         )}
         {role === "entreprise" && moi?.statutCompte && moi.statutCompte !== "VALIDE" && (
@@ -247,7 +247,7 @@ export default function EspaceLayout({ role }) {
             <span>{CI.clock}</span>
             {moi.statutCompte === "REFUSE"
               ? "Votre inscription a été refusée par le coordinateur."
-              : "Votre compte attend la validation du coordinateur : vous pouvez préparer vos offres, mais pas les publier (RG3)."}
+              : "Votre compte attend la validation du coordinateur : vous pouvez préparer vos offres, mais pas les publier."}
           </div>
         )}
 

@@ -27,6 +27,12 @@ public class UtilisateurCourant {
         this.utilisateurRepository = utilisateurRepository;
     }
 
+    /** Vrai si une requête porte un jeton (faux dans les tâches planifiées et les tests sans connexion). */
+    public boolean estConnecte() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken);
+    }
+
     public Utilisateur get() {
         Utilisateur u = utilisateurRepository.findById(idCourant())
                 .orElseThrow(() -> new AccesRefuseException("Utilisateur inconnu"));

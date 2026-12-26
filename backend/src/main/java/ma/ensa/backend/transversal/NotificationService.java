@@ -32,11 +32,11 @@ public class NotificationService {
         Notification n = new Notification();
         n.setDestinataire(destinataire);
         n.setType(type);
-        n.setMessage(message);
+        n.setMessage(ma.ensa.backend.commun.MessagesUtilisateur.sansRepere(message));
         notificationRepository.save(n);
         // RG44 : la même information part par e-mail (comptes actifs seulement, RG5)
         if (destinataire.isActif()) {
-            emailService.notification(destinataire, type, message);
+            emailService.notification(destinataire, type, n.getMessage());
         }
     }
 

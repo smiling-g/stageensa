@@ -49,7 +49,7 @@ function ProfilEtudiant({ moi, setMoi, action, montrer }) {
   };
   return (
     <div className="es-grid2">
-      <Carte titre="Mes informations" extra={<small>issues de la liste de l'école (RG4)</small>}>
+      <Carte titre="Mes informations" extra={<small>issues de la liste de l'école</small>}>
         <dl className="co-dl">
           {[["Nom", moi?.nomComplet], ["Numéro étudiant", moi?.numeroEtudiant], ["E-mail", moi?.email], ["Filière", moi?.filiere],
             ["Année", moi?.anneeEtude ? `${moi.anneeEtude}e année${moi.derniereAnnee ? " (dernière année : PFE possible)" : ""}` : "—"]].map(([k, v]) => (
@@ -149,7 +149,7 @@ function ProfilEntreprise({ moi, setMoi, action }) {
         </div>
         <LogoEntreprise moi={moi} setMoi={setMoi} action={action} />
       </Carte>
-      <Carte titre="Tuteurs en entreprise" extra={<small>désignés dans les conventions (RG25)</small>}>
+      <Carte titre="Tuteurs en entreprise" extra={<small>désignés dans les conventions</small>}>
         <Tableau
           colonnes={[{ label: "Tuteur", cell: (x) => <><strong>{x.prenom} {x.nom}</strong><small>{x.email}</small></> }, { label: "Fonction", cell: (x) => x.fonction || "—" }]}
           lignes={tuteurs.data}

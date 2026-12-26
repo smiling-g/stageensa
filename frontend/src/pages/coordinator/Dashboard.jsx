@@ -63,7 +63,7 @@ export default function Dashboard() {
               <article className="co-card co-card--dark">
                 <header className="co-card__head">
                   <div>
-                    <p className="co-eyebrow">Taux de placement (RG47)</p>
+                    <p className="co-eyebrow">Taux de placement</p>
                     <div className="co-bigstat">
                       <strong><Compteur valeur={d.tauxPlacement} decimales={1} suffixe="%" /></strong>
                       <span className="co-trend"><i>{CI.trend}</i> {d.kpis.signees} / {d.kpis.etudiants} étudiants avec convention signée</span>
@@ -109,7 +109,7 @@ export default function Dashboard() {
                 {d.repartitionVille.length ? <BarList items={d.repartitionVille.slice(0, 6)} /> : <p className="co-empty">Aucune offre publiée.</p>}
               </article>
               <article className="co-card">
-                <header className="co-card__head"><h3>Charge des encadrants</h3><small>maximum {d.chargeEncadrants[0]?.max ?? 8} (RG32)</small></header>
+                <header className="co-card__head"><h3>Charge des encadrants</h3><small>maximum {d.chargeEncadrants[0]?.max ?? 8}</small></header>
                 {d.chargeEncadrants.length ? (
                   <BarList items={d.chargeEncadrants.slice(0, 7).map((e) => ({ label: e.nom, value: e.charge, warn: e.charge >= e.max }))} max={d.chargeEncadrants[0]?.max || 8} format={(v) => `${v} / ${d.chargeEncadrants[0]?.max || 8}`} />
                 ) : <p className="co-empty">Aucun enseignant.</p>}

@@ -29,13 +29,13 @@ public class ParametreController {
 
     @GetMapping
     public List<ParametreResponse> lister() {
-        return parametreService.lister().stream().map(p -> new ParametreResponse(p.getCle(), p.getValeur(), p.getDescription())).toList();
+        return parametreService.lister().stream().map(p -> new ParametreResponse(p.getCle(), p.getValeur(), ma.ensa.backend.commun.MessagesUtilisateur.sansRepere(p.getDescription()))).toList();
     }
 
     @PutMapping("/{cle}")
     public ParametreResponse modifier(@PathVariable String cle, @Valid @RequestBody ParametreRequest req) {
         utilisateurCourant.coordinateur();
         var p = parametreService.modifier(cle, req.valeur());
-        return new ParametreResponse(p.getCle(), p.getValeur(), p.getDescription());
+        return new ParametreResponse(p.getCle(), p.getValeur(), ma.ensa.backend.commun.MessagesUtilisateur.sansRepere(p.getDescription()));
     }
 }

@@ -16,7 +16,7 @@ export default function MesEtudiants() {
   const c = liste.find((x) => x.id === sel);
   return (
     <>
-      <EnTete titre="Mes étudiants" sous="Vous ne voyez que les étudiants que vous encadrez (RG6)." />
+      <EnTete titre="Mes étudiants" sous="Vous ne voyez que les étudiants que vous encadrez." />
       <Chargement etat={etat}>
         {() =>
           !liste.length ? (

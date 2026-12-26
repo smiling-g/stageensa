@@ -54,6 +54,11 @@ public final class CompteDtos {
             @NotBlank @Size(min = 8, message = "doit contenir au moins 8 caractères") String nouveau) {
     }
 
+    /** F1.1 : ajout ou correction d'un étudiant de la liste de l'école, sans passer par un CSV. */
+    public record ReferenceRequest(@NotBlank String numeroEtudiant, @NotBlank String nom, @NotBlank String prenom,
+            @NotBlank @Email String email, @NotBlank String filiere, @jakarta.validation.constraints.Min(1) int anneeEtude) {
+    }
+
     public record ImportResponse(int ajoutes, int misAJour, List<String> erreurs) {
     }
 

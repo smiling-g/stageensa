@@ -18,7 +18,7 @@ export default function Candidatures() {
 
   return (
     <>
-      <EnTete titre="Mes candidatures" sous="Au plus 5 candidatures actives à la fois (RG17). Une candidature acceptée doit être confirmée dans les 7 jours (RG22)." />
+      <EnTete titre="Mes candidatures" sous="Au plus 5 candidatures actives à la fois. Une candidature acceptée doit être confirmée dans les 7 jours." />
       <div className="co-toolbar">
         <Filtres options={FILTRES} valeur={filtre} onChange={setFiltre} compte={(f) => liste.filter((x) => garde(f, x)).length} />
       </div>
@@ -51,7 +51,7 @@ export default function Candidatures() {
                     ["Entreprise", c.offre.entreprise],
                     ["Envoyée le", fmtDateHeure(c.dateCandidature)],
                     ["Pièces jointes", c.pieces.map((p) => p.nomFichier).join(", ")],
-                    c.motifRefus && ["Motif du refus (RG19)", c.motifRefus],
+                    c.motifRefus && ["Motif du refus", c.motifRefus],
                     c.dateAcceptation && ["Acceptée le", fmtDateHeure(c.dateAcceptation)],
                     c.statut === "ACCEPTEE" && !c.confirmee && ["À confirmer avant le", <>{fmtDateHeure(c.dateLimiteConfirmation)} <Rebours date={c.dateLimiteConfirmation} /></>],
                   ]}
@@ -65,7 +65,7 @@ export default function Candidatures() {
                   <footer className="co-actions">
                     <div className="co-actions__row">
                       {c.statut === "ACCEPTEE" && !c.confirmee && (
-                        <Bouton variante="primary" icone="check" onClick={() => window.confirm("Confirmer ce stage ? Vos autres candidatures acceptées seront annulées (RG22) et la convention sera créée (RG24).") && faire(`/api/candidatures/${c.id}/confirmer`, "Stage confirmé : votre convention est créée.", true)}>
+                        <Bouton variante="primary" icone="check" onClick={() => window.confirm("Confirmer ce stage ? Vos autres candidatures acceptées seront annulées et la convention sera créée.") && faire(`/api/candidatures/${c.id}/confirmer`, "Stage confirmé : votre convention est créée.", true)}>
                           Confirmer ce stage
                         </Bouton>
                       )}

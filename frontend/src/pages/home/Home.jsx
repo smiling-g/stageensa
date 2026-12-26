@@ -227,23 +227,19 @@ function ActorCard({ actor, pos }) {
             <strong>{actor.name}</strong>
           </div>
           <p>{actor.text}</p>
-          <div className="back__actions">
-            {session ? (
-              // Déjà connecté : pas de nouvelle connexion, on retourne à son espace
-              <a className="btn btn--white" href={`/espace/${session.role}`}>
-                Mon espace
-              </a>
-            ) : (
+          {/* Connecté : pas de bouton dans les cartes, « Mon espace » reste dans l'en-tête */}
+          {!session && (
+            <div className="back__actions">
               <a className="btn btn--white" href={`/login?role=${actor.id}`}>
                 Se connecter
               </a>
-            )}
-            {actor.canRegister && !session && (
-              <a className="btn btn--line" href={`/register/${actor.id}`}>
-                Créer un compte
-              </a>
-            )}
-          </div>
+              {actor.canRegister && (
+                <a className="btn btn--line" href={`/register/${actor.id}`}>
+                  Créer un compte
+                </a>
+              )}
+            </div>
+          )}
           {!actor.canRegister && <span className="back__note">{actor.note}</span>}
         </div>
       </div>

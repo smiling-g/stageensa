@@ -25,6 +25,8 @@ import ma.ensa.backend.convention.ConventionPdfService;
 import ma.ensa.backend.convention.StatutConvention;
 import ma.ensa.backend.offre.Offre;
 import ma.ensa.backend.offre.StatutOffre;
+import ma.ensa.backend.offre.StatutValidationFiliere;
+import ma.ensa.backend.offre.ValidationFiliere;
 import ma.ensa.backend.offre.TypeOffre;
 import ma.ensa.backend.referentiel.*;
 import ma.ensa.backend.soutenance.Mention;
@@ -64,6 +66,7 @@ public class JeuDeDemo implements CommandLineRunner {
     private final Map<String, Competence> competences = new HashMap<>();
     private final Map<String, TuteurEntreprise> tuteurs = new HashMap<>();
     private final List<Enseignant> enseignants = new ArrayList<>();
+    private final Map<String, Coordinateur> coordinateurs = new HashMap<>();
     private int numeroConvention2026;
     private int numeroEtudiant = 2400100;
 
@@ -97,9 +100,26 @@ public class JeuDeDemo implements CommandLineRunner {
         List<Offre> offres = offres(annee, ent);
         candidatures(annee, etudiants, offres);
         anneeArchivee(ent);
+        validationPartielle(offres);
         notificationsEtJournal();
         String hash = passwordEncoder.encode(motDePasseDemo);
         utilisateurRepository.findAll().stream().filter(u -> u.getMotDePasse() == null).forEach(u -> u.setMotDePasse(hash));
+    }
+
+    /**
+     * F2.3 : exemple de validation filière par filière. L'offre IID + GI « Assistant conversationnel » est validée
+     * par le coordinateur GI : elle est publiée pour les étudiants GI seulement, et attend la décision du
+     * coordinateur IID. Les autres offres reçoivent leurs lignes dans ValidationsOffresInitiales.
+     */
+    private void validationPartielle(List<Offre> offres) {
+        offres.stream().filter(o -> o.getTitre().startsWith("PFE Assistant conversationnel")).findFirst().ifPresent(o -> {
+            for (Filiere f : o.getFilieres()) {
+                ValidationFiliere v = new ValidationFiliere(o, f, StatutValidationFiliere.EN_ATTENTE);
+                if (f.getCode().equals("GI")) v.decider(coordinateurs.get("GI"), StatutValidationFiliere.VALIDEE, null);
+                o.getValidations().add(v);
+            }
+            o.setStatut(StatutOffre.PUBLIEE);
+        });
     }
 
     // ------------------------------------------------------------------ référentiels et comptes
@@ -120,7 +140,16 @@ public class JeuDeDemo implements CommandLineRunner {
         // RG6 : un coordinateur de filière ne voit que sa filière (le coordinateur id 1 est général)
         Coordinateur ginf = new Coordinateur("coord.gi@ensa.ma", "Berrada", "Samir");
         ginf.setFiliere(filieres.get("GI"));
-        utilisateurRepository.save(ginf);
+        coordinateurs.put("GI", utilisateurRepository.save(ginf));
+        // F2.3 : chaque filière a son coordinateur, qui valide les offres pour sa filière (noms fictifs)
+        String[][] autres = {{"IID", "Alami", "Hind"}, {"MGSI", "Bennis", "Omar"}, {"GPEE", "Cherkaoui", "Rim"},
+                {"GE", "Ziani", "Anas"}, {"IRIC", "Fikri", "Imane"}, {"GIND", "Naciri", "Walid"}};
+        for (String[] c : autres) {
+            if (filieres.get(c[0]) == null) continue;
+            Coordinateur coord = new Coordinateur("coord." + c[0].toLowerCase() + "@ensa.ma", c[1], c[2]);
+            coord.setFiliere(filieres.get(c[0]));
+            coordinateurs.put(c[0], utilisateurRepository.save(coord));
+        }
     }
 
     private Map<String, Entreprise> entreprises() {
@@ -268,7 +297,7 @@ public class JeuDeDemo implements CommandLineRunner {
             o.setDateLimite(x.limite());
             o.setStatut(x.statut());
             if (x.statut() == StatutOffre.REFUSEE) {
-                o.setMotifRefus("Missions trop vagues : précisez les livrables attendus et l'encadrement prévu (RG9).");
+                o.setMotifRefus("Missions trop vagues : précisez les livrables attendus et l'encadrement prévu.");
             }
             o.setEntreprise(ent.get(x.ent()));
             o.setAnneeUniversitaire(annee);
@@ -312,7 +341,7 @@ public class JeuDeDemo implements CommandLineRunner {
         for (Object[] c : confirmes) {
             Etudiant e = parNom.get((String) c[0]);
             Offre o = offres.get((Integer) c[1]);
-            if (!eligible(e, o)) throw new IllegalStateException("Jeu de démo incohérent (RG16) : " + c[0]);
+            if (!eligible(e, o)) throw new IllegalStateException("Jeu de démo incohérent : " + c[0]);
             // Dates passées et cohérentes : candidature, acceptation, puis confirmation sous 7 jours (RG22)
             LocalDate base = o.getDateLimite().isBefore(AUJOURDHUI) ? o.getDateLimite() : AUJOURDHUI.minusDays(18);
             Candidature cand = candidature(e, o, StatutCandidature.ACCEPTEE, base.minusDays(30));
@@ -524,16 +553,16 @@ public class JeuDeDemo implements CommandLineRunner {
         Utilisateur sara = utilisateurRepository.findByEmailIgnoreCase("sara.alaoui@usms.ac.ma").orElseThrow();
         Utilisateur coord = utilisateurRepository.findByEmailIgnoreCase("coordinateur@ensa.ma").orElseThrow();
         notification(sara, "ENTRETIEN_PLANIFIE", "Entretien planifié pour « PFE Application web de gestion RH » le "
-                + AUJOURDHUI.plusDays(3) + " à 10:30 (RG21).", 1, false);
+                + AUJOURDHUI.plusDays(3) + " à 10:30.", 1, false);
         notification(sara, "CANDIDATURE_ACCEPTEE", "Votre candidature à « PFE Tableau de bord du risque de crédit » est acceptée : "
-                + "confirmez-la dans les 7 jours (RG22).", 2, false);
+                + "confirmez-la dans les 7 jours.", 2, false);
         notification(sara, "CANDIDATURE_EXAMEN", "Banque Al Amal examine votre candidature.", 9, true);
         notification(coord, "CONVENTION_A_VALIDER", "Nouvelle convention à valider : Imad Naji chez Jorf Industries.", 1, false);
         notification(coord, "ENTREPRISE_A_VALIDER", "Nouvelle entreprise à valider : Nova Startup (Marrakech).", 3, false);
         Object[][] journal = {
                 {"Samir Berrada", "COORDINATEUR", "Validation", "Offre n° 12 « Stage d'été Data Engineering »", 9},
                 {"Coordinateur ENSAKH", "COORDINATEUR", "Validation", "Compte entreprise Atlas Digital", 20},
-                {"Système", null, "Tâches planifiées", "Clôture des offres échues (RG13), rappels de rapports (RG33)", 1},
+                {"Système", null, "Tâches planifiées", "Clôture des offres échues, rappels de rapports", 1},
                 {"Karima Benjelloun", "ENTREPRISE", "Soumission d'offre", "« PFE Assistant conversationnel pour le service client »", 2}};
         for (Object[] j : journal) {
             JournalAction a = new JournalAction();

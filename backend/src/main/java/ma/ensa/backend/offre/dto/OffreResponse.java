@@ -26,7 +26,12 @@ public record OffreResponse(
         EntrepriseResume entreprise,
         List<FiliereDto> filieres,
         List<CompetenceDto> competences,
-        String anneeUniversitaire) {
+        String anneeUniversitaire,
+        List<ValidationResume> validations) {
+
+    /** F2.3 : décision du coordinateur de chaque filière. */
+    public record ValidationResume(String filiere, String statut, String motif, String coordinateur) {
+    }
 
     public record EntrepriseResume(Long id, String raisonSociale, String secteur, String ville) {
     }
@@ -39,6 +44,8 @@ public record OffreResponse(
                 new EntrepriseResume(e.getId(), e.getRaisonSociale(), e.getSecteur(), e.getVille()),
                 o.getFilieres().stream().map(FiliereDto::de).toList(),
                 o.getCompetences().stream().map(CompetenceDto::de).toList(),
-                o.getAnneeUniversitaire().getLibelle());
+                o.getAnneeUniversitaire().getLibelle(),
+                o.getValidations().stream().map(v -> new ValidationResume(v.getFiliere().getCode(), v.getStatut().name(),
+                        v.getMotif(), v.getCoordinateur() == null ? null : v.getCoordinateur().getNomComplet())).toList());
     }
 }

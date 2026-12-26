@@ -58,14 +58,14 @@ export function Evaluation({ c, action, lectureSeule }) {
     return (
       <>
         <p className="es-big">{e.moyenne.toFixed(2)} <span className="es-muted">/ 20</span></p>
-        <p className="es-muted">Évaluée le {fmtDate(e.dateEvaluation)} · une seule évaluation par stage (RG36)</p>
+        <p className="es-muted">Évaluée le {fmtDate(e.dateEvaluation)} · une seule évaluation par stage</p>
         <dl className="co-dl">{e.notes.map((n) => <div key={n.critereId}><dt>{n.critere}</dt><dd>{n.note} / 20</dd></div>)}</dl>
         {e.appreciation && <p className="es-comment">{e.appreciation}</p>}
       </>
     );
   }
   if (lectureSeule) return <Vide>Pas encore évalué par le tuteur.</Vide>;
-  if (!termine) return <Vide>L'évaluation sera possible après la fin du stage, le {fmtDate(c.dateFin)} (RG36).</Vide>;
+  if (!termine) return <Vide>L'évaluation sera possible après la fin du stage, le {fmtDate(c.dateFin)}.</Vide>;
   const liste = criteres.data || [];
   return (
     <div className="es-form es-form--one">

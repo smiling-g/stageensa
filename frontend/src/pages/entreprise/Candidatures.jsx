@@ -24,13 +24,13 @@ export default function Candidatures() {
 
   return (
     <>
-      <EnTete titre="Candidatures reçues" sous="SOUMISE → EN_EXAMEN → ENTRETIEN → ACCEPTÉE ou REFUSÉE (RG18). Un refus exige un motif visible de l'étudiant (RG19)." />
+      <EnTete titre="Candidatures reçues" sous="SOUMISE → EN_EXAMEN → ENTRETIEN → ACCEPTÉE ou REFUSÉE. Un refus exige un motif visible de l'étudiant." />
       <div className="co-toolbar">
         <select className="es-input" style={{ maxWidth: 520 }} value={offreId || ""} onChange={(e) => (setOffreId(Number(e.target.value)), setSel(null))}>
           {liste.length === 0 && <option>Aucune offre publiée</option>}
           {liste.map((o) => <option key={o.id} value={o.id}>{o.titre} ({o.statut === "PUBLIEE" ? "publiée" : "clôturée"})</option>)}
         </select>
-        {offre && <span className="es-muted">{cands.filter((x) => x.statut === "ACCEPTEE").length} acceptée(s) sur {offre.nombrePlaces} place(s) (RG20)</span>}
+        {offre && <span className="es-muted">{cands.filter((x) => x.statut === "ACCEPTEE").length} acceptée(s) sur {offre.nombrePlaces} place(s)</span>}
       </div>
       <Chargement etat={offreId ? etat : { data: [], charge: false }}>
         {() => (
@@ -78,7 +78,7 @@ export default function Candidatures() {
                       <div className="co-actions__row">
                         {c.statut === "SOUMISE" && <Bouton variante="primary" onClick={() => faire(() => api.post(`/api/candidatures/${c.id}/examiner`), "Candidature mise en examen.")}>Mettre en examen</Bouton>}
                         {(c.statut === "EN_EXAMEN" || c.statut === "ENTRETIEN") && <Bouton variante="primary" icone="calendar" onClick={() => setEntretien(true)}>Planifier un entretien</Bouton>}
-                        {c.statut === "ENTRETIEN" && <Bouton variante="primary" icone="check" onClick={() => faire(() => api.post(`/api/candidatures/${c.id}/accepter`), "Candidature acceptée : l'étudiant a 7 jours pour confirmer (RG22).")}>Accepter</Bouton>}
+                        {c.statut === "ENTRETIEN" && <Bouton variante="primary" icone="check" onClick={() => faire(() => api.post(`/api/candidatures/${c.id}/accepter`), "Candidature acceptée : l'étudiant a 7 jours pour confirmer.")}>Accepter</Bouton>}
                         {(c.statut === "EN_EXAMEN" || c.statut === "ENTRETIEN") && <Bouton variante="danger" onClick={() => setRefus(true)}>Refuser</Bouton>}
                       </div>
                     )}
@@ -89,7 +89,7 @@ export default function Candidatures() {
           />
         )}
       </Chargement>
-      {entretien && c && <FormEntretien onFermer={() => setEntretien(false)} onValider={(corps) => faire(() => api.post(`/api/candidatures/${c.id}/entretiens`, corps), "Entretien planifié : l'étudiant est notifié (RG21).")} />}
+      {entretien && c && <FormEntretien onFermer={() => setEntretien(false)} onValider={(corps) => faire(() => api.post(`/api/candidatures/${c.id}/entretiens`, corps), "Entretien planifié : l'étudiant est notifié.")} />}
       {element}
     </>
   );
@@ -100,7 +100,7 @@ function FormEntretien({ onFermer, onValider }) {
   return (
     <Fenetre titre="Planifier un entretien" onFermer={onFermer} pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" onClick={() => onValider({ ...f, dateHeure: f.dateHeure ? f.dateHeure + ":00" : null })}>Planifier</Bouton></>}>
       <div className="es-form es-form--one">
-        <Champ label="Date et heure" aide="Doit être dans le futur (RG21)."><input type="datetime-local" value={f.dateHeure} onChange={(e) => setF({ ...f, dateHeure: e.target.value })} /></Champ>
+        <Champ label="Date et heure" aide="Doit être dans le futur."><input type="datetime-local" value={f.dateHeure} onChange={(e) => setF({ ...f, dateHeure: e.target.value })} /></Champ>
         <Champ label="Lieu"><input value={f.lieu} onChange={(e) => setF({ ...f, lieu: e.target.value })} /></Champ>
         <Champ label="Lien de visioconférence"><input value={f.lienVisio} onChange={(e) => setF({ ...f, lienVisio: e.target.value })} /></Champ>
       </div>
