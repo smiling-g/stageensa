@@ -10,6 +10,7 @@ import imgEtudiant from "./images/etudiant.jpg";
 import imgEntreprise from "./images/entreprise.jpg";
 import imgEnseignant from "./images/enseignant.jpg";
 import imgCoordinateur from "./images/coordinateur.jpg";
+import { direNis } from "../../components/nis";
 
 const ROLES = [
   {
@@ -108,6 +109,9 @@ export default function Login() {
       navigate(`/espace/${role.id}`, { state: { session } });
     } catch (err) {
       setServerError(err.message || "Connexion impossible. Réessayez dans un instant.");
+      // Conseil seulement si le serveur a répondu (identifiants refusés), pas s'il est injoignable
+      const conseil = err.status >= 400 && err.status < 500 ? " Vérifie ton e-mail, ton mot de passe et le profil choisi." : "";
+      direNis({ erreur: true, geste: "reflexion", texte: (err.message || "Connexion impossible.") + conseil, duree: 8000 });
     } finally {
       setLoading(false);
     }
@@ -143,7 +147,7 @@ export default function Login() {
               {role.hint}
             </p>
 
-            <form className="auth__card" onSubmit={onSubmit} noValidate>
+            <form className="auth__card" data-incliner="doux" onSubmit={onSubmit} noValidate>
               {serverError && (
                 <div className="auth__alert" role="alert">
                   {serverError}
@@ -235,7 +239,7 @@ export default function Login() {
         </section>
 
         {/* ===== Côté visuel : une image + un slogan par profil ===== */}
-        <aside className="auth__visual">
+        <aside className="auth__visual" data-parallaxe>
           {ROLES.map((r) => (
             <figure
               key={r.id}

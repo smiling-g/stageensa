@@ -1,0 +1,111 @@
+// Nis accompagne l'utilisateur sur tout le site : il parle à chaque page, dit bonjour après la connexion,
+// au revoir à la déconnexion, et réagit aux erreurs et aux réussites. On peut le ranger dans une pastille.
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { getSession } from "../services/api";
+import { messagePour } from "./messagesNis";
+import "./Nis.css";
+
+// three.js n'est chargé qu'après l'affichage de la page
+const Avatar3D = lazy(() => import("./Avatar3D"));
+
+const CLE_RANGE = "nistage.nis.range";
+const DUREE_BULLE = 11000;
+const PAGES_SANS_GUIDE = ["/apercu-avatar"];
+
+export default function GuideNis() {
+  const { pathname } = useLocation();
+  const nis = useRef(null);
+  const minuteur = useRef(0);
+  const [range, setRange] = useState(() => localStorage.getItem(CLE_RANGE) === "1");
+  const [bulle, setBulle] = useState(null); // { id, texte, geste, titre, erreur }
+  const [visible, setVisible] = useState(false);
+
+  const parler = useCallback((m) => {
+    if (!m) return setVisible(false);
+    setBulle({ ...m, id: Date.now() + Math.random() });
+    setVisible(true);
+    nis.current?.jouer(m.geste);
+    clearTimeout(minuteur.current);
+    minuteur.current = setTimeout(() => setVisible(false), m.duree || DUREE_BULLE);
+  }, []);
+
+  // À chaque page : bonjour (juste après la connexion), au revoir (juste après la déconnexion), ou l'aide de la page
+  // (petit délai : Nis parle une fois la nouvelle page affichée)
+  useEffect(() => {
+    const delai = setTimeout(() => {
+      const session = getSession();
+      const page = messagePour(pathname, session);
+      const aurevoir = sessionStorage.getItem("nis.au-revoir");
+      const bonjour = sessionStorage.getItem("nis.bonjour");
+      if (aurevoir !== null) {
+        sessionStorage.removeItem("nis.au-revoir");
+        parler({ geste: "au-revoir", titre: "À bientôt", texte: `À bientôt${aurevoir ? " " + aurevoir : ""} ! Tout est bien enregistré : tu retrouveras ton espace à ta prochaine connexion.` });
+      } else if (bonjour !== null && pathname.startsWith("/espace/")) {
+        sessionStorage.removeItem("nis.bonjour");
+        parler({ geste: "joie", titre: `Bonjour ${bonjour}`.trim(), texte: page ? page.texte : "Content de te revoir !" });
+      } else if (page) {
+        parler(page);
+      } else {
+        parler(null);
+      }
+    }, 250);
+    return () => clearTimeout(delai);
+  }, [pathname, parler]);
+
+  // Messages envoyés par les pages (erreur d'une règle, réussite d'une action…)
+  useEffect(() => {
+    const ecouter = (e) => {
+      const d = e.detail || {};
+      if (d.texte) parler({ geste: d.geste || "reflexion", texte: d.texte, titre: d.titre, erreur: d.erreur, duree: d.duree });
+      else if (d.geste) nis.current?.jouer(d.geste);
+    };
+    window.addEventListener("nis", ecouter);
+    return () => window.removeEventListener("nis", ecouter);
+  }, [parler]);
+
+  useEffect(() => () => clearTimeout(minuteur.current), []);
+
+  if (PAGES_SANS_GUIDE.includes(pathname)) return null;
+
+  const ranger = (oui) => {
+    localStorage.setItem(CLE_RANGE, oui ? "1" : "0");
+    setRange(oui);
+    if (!oui) setTimeout(() => parler({ geste: "salut", texte: "Me revoilà ! Clique sur moi pour revoir l'aide de la page." }), 500);
+  };
+
+  if (range) {
+    return (
+      <button className="nis-pastille" onClick={() => ranger(false)} title="Faire revenir Nis, le guide">
+        <span aria-hidden="true">🎓</span> Nis
+      </button>
+    );
+  }
+
+  const garder = () => clearTimeout(minuteur.current);
+  const relancer = () => {
+    clearTimeout(minuteur.current);
+    minuteur.current = setTimeout(() => setVisible(false), 5000);
+  };
+
+  return (
+    <aside className="nis-guide" aria-label="Nis, le guide du site" onMouseEnter={garder} onMouseLeave={relancer}>
+      {visible && bulle && (
+        <p key={bulle.id} className={`nis-bulle ${bulle.erreur ? "nis-bulle--erreur" : ""}`} role="status">
+          {(bulle.titre || bulle.erreur) && <span className="nis-guide__titre">{bulle.titre || "Action impossible"}</span>}
+          {bulle.texte}
+          <button className="nis-guide__fermer" onClick={() => setVisible(false)} aria-label="Fermer la bulle">×</button>
+        </p>
+      )}
+      <Suspense fallback={<div className="nis-guide__avatar" />}>
+        <Avatar3D
+          ref={nis}
+          className="nis-guide__avatar"
+          gesteInitial={bulle?.geste}
+          onClick={() => (visible ? setVisible(false) : parler(messagePour(pathname, getSession()) || { geste: "joie", texte: "Coucou ! Je suis Nis, ton guide sur NIStage." }))}
+        />
+      </Suspense>
+      <button className="nis-guide__reduire" onClick={() => ranger(true)}>Ranger Nis</button>
+    </aside>
+  );
+}

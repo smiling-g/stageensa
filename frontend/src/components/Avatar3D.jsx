@@ -4,6 +4,7 @@
 import { useEffect, useImperativeHandle, useRef } from "react";
 import * as THREE from "three";
 import logoUrl from "../pages/home/logo.png";
+import "./Nis.css";
 
 const ROUGE = 0xb91f1f;
 const OR = 0xf3c97a;
@@ -159,9 +160,10 @@ function construireNis() {
 /**
  * Nis en 3D. Props : taille (px, hauteur), className. Par ref : jouer("salut" | "joie" | "reflexion" | "au-revoir").
  */
-export default function Avatar3D({ ref, className = "", titre = "Nis, le guide de NIStage", onClick }) {
+export default function Avatar3D({ ref, className = "", titre = "Nis, le guide de NIStage", onClick, gesteInitial }) {
   const boite = useRef(null);
   const commandes = useRef({ jouer: () => {} });
+  const gesteDepart = useRef(gesteInitial);
 
   useImperativeHandle(ref, () => ({ jouer: (nom) => commandes.current.jouer(nom) }), []);
 
@@ -200,6 +202,8 @@ export default function Avatar3D({ ref, className = "", titre = "Nis, le guide d
       etat.geste = DUREES[nom] ? nom : null;
       etat.debut = maintenant();
     };
+
+    if (gesteDepart.current) setTimeout(() => cmd.jouer(gesteDepart.current), 300);
 
     const taille = () => {
       const { width, height } = conteneur.getBoundingClientRect();

@@ -31,7 +31,7 @@ export function activerEffets3D() {
         const x = (e.clientX - r.left) / r.width;
         const y = (e.clientY - r.top) / r.height;
         // Les grandes cartes s'inclinent moins, pour rester lisibles
-        const max = r.width > 560 ? 2.5 : r.width > 360 ? 5 : 8;
+        const max = el.dataset.incliner === "doux" ? 2 : r.width > 560 ? 2.5 : r.width > 360 ? 5 : 8;
         el.style.setProperty("--rx", `${((0.5 - y) * max).toFixed(2)}deg`);
         el.style.setProperty("--ry", `${((x - 0.5) * max).toFixed(2)}deg`);
         el.style.setProperty("--gx", `${(x * 100).toFixed(1)}%`);
@@ -42,4 +42,19 @@ export function activerEffets3D() {
     { passive: true },
   );
   document.addEventListener("pointerleave", () => actif && (remettre(actif), (actif = null)));
+
+  // Parallaxe : l'image d'un bloc [data-parallaxe] glisse et pivote à l'opposé de la souris (effet de profondeur)
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      const bloc = e.target.closest?.("[data-parallaxe]");
+      document.querySelectorAll("[data-parallaxe].px-actif").forEach((b) => b !== bloc && b.classList.remove("px-actif"));
+      if (!bloc) return;
+      const r = bloc.getBoundingClientRect();
+      bloc.style.setProperty("--px", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+      bloc.style.setProperty("--py", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+      bloc.classList.add("px-actif");
+    },
+    { passive: true },
+  );
 }
