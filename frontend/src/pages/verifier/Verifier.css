@@ -200,3 +200,51 @@
     transition: none;
   }
 }
+
+/* ===== Dans l'espace du coordinateur et de l'enseignant ===== */
+.verif-espace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 1rem;
+  align-items: start;
+}
+.verif-espace__outil { min-width: 0; }
+.verif-espace .verif-modes { margin-top: 0; }
+.verif-espace__etapes {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+.verif-espace__public { margin: 1rem 0 0; font-size: 0.84rem; }
+@media (max-width: 900px) {
+  .verif-espace { grid-template-columns: minmax(0, 1fr); }
+}
+/* Mode sombre de l'espace : l'outil reprend les couleurs de l'espace */
+.es-sombre .verif-espace .verif-modes,
+.es-sombre .verif-espace .auth__card,
+.es-sombre .verif-espace .verif-res {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+}
+.es-sombre .verif-espace .verif-res { border-left-color: var(--ton); }
+.es-sombre .verif-espace .field label,
+.es-sombre .verif-espace .verif-res h2,
+.es-sombre .verif-espace .verif-res__infos dd,
+.es-sombre .verif-espace .verif-depot strong { color: var(--ink); }
+.es-sombre .verif-espace .field__box,
+.es-sombre .verif-espace .verif-depot {
+  background: var(--tint-soft);
+  border-color: var(--line);
+}
+.es-sombre .verif-espace .field__box input { background: transparent; }
+.es-sombre .verif-espace .auth__alert { background: #3a181e; border-color: #5a2a30; color: #ff8a8c; }
+.verif-espace__public a {
+  color: var(--red);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
+import { LIMITE_MO } from "../../services/fichiers";
 import { confirmer } from "../espace/confirmer";
 import { libelle } from "../espace/libelles";
 import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Recherche, Statut, Tableau, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
@@ -118,7 +119,7 @@ export function ListeEcole() {
   const lignes = (etat.data || []).filter((r) => [r.nom, r.prenom, r.email, r.numeroEtudiant, r.filiere].join(" ").toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <EnTete titre="Liste de l'école" sous="Seuls les étudiants de cette liste peuvent créer leur compte. Fichier CSV : numero;nom;prenom;email;filiere;annee">
+      <EnTete titre="Liste de l'école" sous={`Seuls les étudiants de cette liste peuvent créer leur compte. Fichier CSV (${LIMITE_MO} Mo maximum) : numero;nom;prenom;email;filiere;annee`}>
         <div className="es-inline">
           <Bouton icone="student" onClick={() => setEdition({})}>Ajouter un étudiant</Bouton>
           <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>Importer un CSV<input type="file" accept=".csv,text/csv" hidden onChange={importer} /></label>

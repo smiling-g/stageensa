@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
+import { LIMITE_MO } from "../../services/fichiers";
 import { SECTEURS, VILLES } from "../../services/register";
 import { Bouton, BoutonPdf, Carte, Champ, EnTete, Tableau, useApi, useToast } from "./ui";
 
@@ -57,7 +58,7 @@ function ProfilEtudiant({ moi, setMoi, action, montrer }) {
           ))}
         </dl>
         <div className="es-section">
-          <h4>CV (PDF, 5 Mo maximum)</h4>
+          <h4>CV (PDF, {LIMITE_MO} Mo maximum)</h4>
           <div className="es-inline">
             {moi?.cvDisponible && <BoutonPdf chemin="/api/profil/cv" onErreur={(m) => montrer(m, true)}>Voir mon CV</BoutonPdf>}
             <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
@@ -100,7 +101,7 @@ function LogoEntreprise({ moi, setMoi, action }) {
   const deposer = async (e) => {
     const fichier = e.target.files[0];
     if (!fichier) return;
-    const r = await action(() => api.envoyer("/api/profil/logo", { fichier }), "Logo enregistré : il figurera sur vos prochaines conventions.");
+    const r = await action(() => api.envoyer("/api/profil/logo", { fichier }, "POST", 1), "Logo enregistré : il figurera sur vos prochaines conventions.");
     if (r) setMoi(r);
     e.target.value = "";
   };

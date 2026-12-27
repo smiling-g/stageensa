@@ -1,6 +1,7 @@
 // F5.2, F5.3, F6.1 : rapports d'avancement (RG33, RG34), commentaires (RG35), rapport final (RG38), soutenance et notes.
 import { useState } from "react";
 import { api } from "../../services/api";
+import { LIMITE_MO } from "../../services/fichiers";
 import { Bouton, BoutonPdf, Carte, Champ, Chargement, EnTete, Statut, Vide, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
 import { libelle } from "../espace/libelles";
 
@@ -111,7 +112,7 @@ export default function Suivi() {
                         <input type="file" accept="application/pdf" hidden onChange={(e) => deposerRapport(c, e)} />
                       </label>
                     </div>
-                    <p className="es-muted">Dépôt possible du {fmtDate(c.dateDebut)} jusqu'à 15 jours après le {fmtDate(c.dateFin)}.</p>
+                    <p className="es-muted">PDF, {LIMITE_MO} Mo maximum. Dépôt possible du {fmtDate(c.dateDebut)} jusqu'à 15 jours après le {fmtDate(c.dateFin)}.</p>
                     <Rapports key={cle} conventionId={c.id} montrer={montrer} action={action} />
                   </Carte>
                   <Carte titre={c.type === "PFE" ? "Rapport final et soutenance" : "Validation du stage"}>
@@ -120,7 +121,7 @@ export default function Suivi() {
                         {c.noteFinale != null && <><br /><strong>Note finale : {c.noteFinale} / 20</strong></>}</p>
                     ) : (
                       <>
-                        <Champ label="Rapport final (PDF, 20 Mo maximum)" aide="À déposer avant la planification de la soutenance. Il est comparé automatiquement aux autres rapports finals (anti-plagiat).">
+                        <Champ label={`Rapport final (PDF, ${LIMITE_MO} Mo maximum)`} aide="À déposer avant la planification de la soutenance. Il est comparé automatiquement aux autres rapports finals (anti-plagiat).">
                           <div className="es-inline">
                             <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
                               Déposer le rapport final

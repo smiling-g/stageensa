@@ -357,8 +357,12 @@ const EXCLUSIVITES = [
 
 /** Où mène le bouton de chaque exclusivité, selon la personne connectée. */
 function lienExclusivite(cle, session) {
-  if (cle === "qr") return { href: "/verifier", texte: "Vérifier un document", note: "Accessible à tous, sans compte" };
   const role = session?.role;
+  if (cle === "qr") {
+    return role === "coordinateur" || role === "enseignant"
+      ? { href: `/espace/${role}/verifier`, texte: "Vérifier un document" }
+      : { href: "/verifier", texte: "Vérifier un document", note: "Accessible à tous, sans compte" };
+  }
   if (cle === "plagiat" && (role === "coordinateur" || role === "enseignant")) {
     return { href: `/espace/${role}/anti-plagiat`, texte: "Ouvrir le centre anti-plagiat" };
   }

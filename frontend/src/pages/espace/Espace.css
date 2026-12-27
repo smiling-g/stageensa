@@ -245,3 +245,7 @@ small .es-rebours { margin-left: 0.3rem; }
 .es-reco__texte { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 .es-reco__texte strong { font-size: 0.95rem; }
 .es-reco__texte small { color: var(--muted); font-size: 0.8rem; }
+/* Limite de taille des fichiers sous un formulaire de dépôt (services/fichiers.js) */
+.es-taille { margin: 0; color: var(--muted); font-size: 0.8rem; }
+.es-taille.is-ko { padding: 0.55rem 0.75rem; border-radius: 10px; background: #fdecec; color: #8d1418; font-weight: 600; }
+.es-sombre .es-taille.is-ko { background: #3a181e; color: #ff8a8c; }
