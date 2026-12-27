@@ -244,7 +244,7 @@ function Success({ role, email }) {
       <h2>{isStudent ? "Compte créé !" : "Demande envoyée !"}</h2>
       {isStudent ? (
         <p>
-          Un lien de confirmation a été envoyé à <strong>{email}</strong>. Cliquez dessus pour activer votre compte.
+          Votre compte <strong>{email}</strong> est prêt : connectez-vous dès maintenant pour chercher votre stage.
         </p>
       ) : (
         <p>

@@ -24,7 +24,9 @@ public final class SoutenanceDtos {
             @NotNull Long presidentId, @NotNull Long examinateurId) {
     }
 
-    public record NoteRequest(@NotNull @DecimalMin("0") @DecimalMax("20") Double note) {
+    public record NoteRequest(@NotNull(message = "Saisissez une note")
+            @DecimalMin(value = "0", message = "La note doit être comprise entre 0 et 20")
+            @DecimalMax(value = "20", message = "La note doit être comprise entre 0 et 20") Double note) {
     }
 
     public record SalleRequest(@NotBlank String nom, @Min(1) int capacite) {

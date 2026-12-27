@@ -16,7 +16,7 @@ export default function Encadrement() {
   return (
     <>
       <EnTete titre="Encadrement pédagogique" sous="Chaque stage signé a exactement un encadrant ; un enseignant encadre au plus 8 étudiants par année universitaire, tous niveaux et filières confondus." />
-      <div className="es-grid3" style={{ gridTemplateColumns: "2fr 1fr" }}>
+      <div className="es-grid3 es-grid--2-1">
         <div>
           <div className="co-toolbar">
             <Filtres options={[{ id: "SANS", label: "Sans encadrant" }, { id: "AVEC", label: "Avec encadrant" }, { id: "ALL", label: "Tous" }]} valeur={filtre} onChange={setFiltre}

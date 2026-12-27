@@ -148,3 +148,58 @@
 /* Dans les espaces : Nis un peu plus petit, et de la place en bas de page pour qu'il ne cache rien */
 .coord .co-content { padding-bottom: 150px; }
 body:has(.coord) .nis-guide__avatar { width: 104px; height: 120px; }
+
+/* ---- Nis installé dans la barre du menu (espaces, sur ordinateur) ---- */
+.co-nis { display: none; }
+@media (min-width: 960px) {
+  /* le menu défile seul ; la place de Nis et la carte de l'utilisateur restent en bas */
+  .coord .co-side { overflow: hidden; }
+  .coord .co-nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    margin-right: -0.5rem;
+    padding-right: 0.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+  }
+  .coord .co-nis { display: block; flex: none; height: 128px; }
+  .coord .co-user { margin-top: 0; }
+  .coord .co-content { padding-bottom: 2.5rem; }
+}
+.nis-guide--menu {
+  right: auto;
+  bottom: auto;
+  justify-content: flex-end;
+  align-items: center;
+}
+.nis-guide--menu .nis-guide__avatar { width: 100px; height: 118px; }
+.nis-guide--menu .nis-bulle {
+  position: absolute;
+  left: calc(100% + 0.6rem);
+  bottom: 1.4rem;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 300px));
+  margin: 0;
+  transform-origin: 0 100%;
+}
+.nis-guide--menu .nis-bulle::after { left: -7px; right: auto; bottom: 22px; margin-left: 0; border-radius: 0 0 0 4px; }
+.nis-guide--menu .nis-guide__reduire { position: absolute; top: 0; right: 0.2rem; margin: 0; }
+.nis-place {
+  position: fixed;
+  z-index: 75;
+  display: grid;
+  place-items: center;
+}
+.nis-pastille--menu { position: static; }
+
+/* Téléphone : Nis s'efface pendant la saisie (le clavier prend déjà de la place) */
+@media (max-width: 640px) {
+  body:has(input:focus, textarea:focus, select:focus) .nis-guide,
+  body:has(input:focus, textarea:focus, select:focus) .nis-pastille {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .nis-guide { transition: opacity 0.2s; }
+}

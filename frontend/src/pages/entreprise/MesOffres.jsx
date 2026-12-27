@@ -1,6 +1,7 @@
 // F2.1 à F2.3 : publication des offres (RG7 à RG14).
 import { useState } from "react";
 import { api } from "../../services/api";
+import { confirmer } from "../espace/confirmer";
 import { Bouton, Champ, Chargement, DUREES, EnTete, Fenetre, Fiche, Filtres, Maitre, Rebours, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 
 const FILTRES = [{ id: "ALL", label: "Toutes" }, { id: "BROUILLON", label: "Brouillons" }, { id: "EN_ATTENTE", label: "En attente" }, { id: "PUBLIEE", label: "Publiées" }, { id: "REFUSEE", label: "Refusées" }, { id: "CLOTUREE", label: "Clôturées" }];
@@ -71,9 +72,9 @@ export default function MesOffres() {
                       {(o.statut === "BROUILLON" || o.statut === "PUBLIEE") && <Bouton onClick={() => setEdition(o)}>Modifier</Bouton>}
                       {o.statut === "BROUILLON" && <Bouton variante="primary" onClick={() => faire(() => api.post(`/api/offres/${o.id}/soumettre`), "Offre envoyée au coordinateur pour validation.")}>Soumettre</Bouton>}
                       {o.statut === "REFUSEE" && <Bouton variante="primary" onClick={() => faire(() => api.post(`/api/offres/${o.id}/corriger`), "Offre repassée en brouillon : corrigez-la puis soumettez-la.")}>Corriger</Bouton>}
-                      {o.statut === "PUBLIEE" && <Bouton onClick={() => window.confirm("Clôturer cette offre ?") && faire(() => api.post(`/api/offres/${o.id}/cloturer`), "Offre clôturée.")}>Clôturer</Bouton>}
+                      {o.statut === "PUBLIEE" && <Bouton onClick={() => confirmer("Les étudiants ne pourront plus postuler à cette offre.", { titre: "Clôturer cette offre ?", libelle: "Clôturer" }).then((ok) => ok && faire(() => api.post(`/api/offres/${o.id}/cloturer`), "Offre clôturée."))}>Clôturer</Bouton>}
                       {o.statut !== "CLOTUREE" && (
-                        <Bouton variante="danger" onClick={() => window.confirm("Supprimer cette offre ? Si elle a reçu des candidatures, elle sera clôturée à la place.") && faire(async () => { await api.del(`/api/offres/${o.id}`); setSel(null); }, "Offre supprimée ou clôturée.")}>
+                        <Bouton variante="danger" onClick={() => confirmer("Si elle a reçu des candidatures, elle sera clôturée à la place.", { titre: "Supprimer cette offre ?", libelle: "Supprimer", danger: true }).then((ok) => ok && faire(async () => { await api.del(`/api/offres/${o.id}`); setSel(null); }, "Offre supprimée ou clôturée."))}>
                           Supprimer
                         </Bouton>
                       )}

@@ -1,6 +1,7 @@
 // F3.2, F3.3 : suivi des candidatures, retrait (RG18), confirmation sous 7 jours (RG22).
 import { useState } from "react";
 import { api } from "../../services/api";
+import { confirmer } from "../espace/confirmer";
 import { Bouton, Chargement, EnTete, Fiche, Filtres, Maitre, Statut, Rebours, Tableau, TypeOffre, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
 
 const ACTIVES = ["SOUMISE", "EN_EXAMEN", "ENTRETIEN"];
@@ -65,12 +66,12 @@ export default function Candidatures() {
                   <footer className="co-actions">
                     <div className="co-actions__row">
                       {c.statut === "ACCEPTEE" && !c.confirmee && (
-                        <Bouton variante="primary" icone="check" onClick={() => window.confirm("Confirmer ce stage ? Vos autres candidatures acceptées seront annulées et la convention sera créée.") && faire(`/api/candidatures/${c.id}/confirmer`, "Stage confirmé : votre convention est créée.", true)}>
+                        <Bouton variante="primary" icone="check" onClick={() => confirmer("Tes autres candidatures acceptées seront annulées et ta convention sera créée.", { titre: "Confirmer ce stage ?", libelle: "Confirmer ce stage" }).then((ok) => ok && faire(`/api/candidatures/${c.id}/confirmer`, "Stage confirmé : votre convention est créée.", true))}>
                           Confirmer ce stage
                         </Bouton>
                       )}
                       {ACTIVES.includes(c.statut) && (
-                        <Bouton variante="danger" onClick={() => window.confirm("Retirer cette candidature ?") && faire(`/api/candidatures/${c.id}/retirer`, "Candidature retirée.")}>Retirer</Bouton>
+                        <Bouton variante="danger" onClick={() => confirmer("L'entreprise ne verra plus ta candidature.", { titre: "Retirer cette candidature ?", libelle: "Retirer", danger: true }).then((ok) => ok && faire(`/api/candidatures/${c.id}/retirer`, "Candidature retirée."))}>Retirer</Bouton>
                       )}
                     </div>
                   </footer>

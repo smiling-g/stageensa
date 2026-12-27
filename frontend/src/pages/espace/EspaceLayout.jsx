@@ -5,7 +5,7 @@ import Logo from "../home/Logo";
 import { CI } from "../coordinator/coordIcons";
 import { api, getSession } from "../../services/api";
 import { logout } from "../../services/auth";
-import { Bouton, Fenetre, fmtDateHeure, ondeAuClic } from "./ui";
+import { Bouton, Confirmations, Fenetre, fmtDateHeure, ondeAuClic } from "./ui";
 import "../coordinator/Coordinator.css";
 import "./Espace.css";
 
@@ -67,7 +67,10 @@ export const NAV = {
       { to: b("coordinateur") + "/parametres", label: "Paramètres", icon: "settings" },
       { to: b("coordinateur") + "/annees", label: "Années universitaires", icon: "lock" },
       { to: b("coordinateur") + "/journal", label: "Journal", icon: "log" },
+    ] },
+    { group: "Compte", items: [
       { to: b("coordinateur") + "/notifications", label: "Notifications", icon: "bell", badge: "notifs" },
+      { to: b("coordinateur") + "/profil", label: "Mon profil", icon: "teacher" },
     ] },
   ],
 };
@@ -176,6 +179,8 @@ export default function EspaceLayout({ role }) {
             </div>
           ))}
         </nav>
+        {/* Place de Nis, le guide 3D (il s'y installe sur ordinateur, voir GuideNis) */}
+        <div className="co-nis" aria-hidden="true" />
         <div className="co-user">
           <span className="co-avatar">{(nom[0] || "?").toUpperCase()}</span>
           <div>
@@ -262,6 +267,7 @@ export default function EspaceLayout({ role }) {
             <p>Vous allez quitter votre espace {TITRES[role]?.replace("Espace ", "").toLowerCase()}. Pour y revenir, il faudra vous reconnecter.</p>
           </Fenetre>
         )}
+        <Confirmations />
       </div>
     </div>
   );

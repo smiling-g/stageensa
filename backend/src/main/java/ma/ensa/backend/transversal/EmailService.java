@@ -118,6 +118,12 @@ public class EmailService {
             log.info("[e-mail désactivé] à {} : {} | {} {}", a, sujet, texte, lien == null ? "" : lien);
             return;
         }
+        // Comptes de démonstration (adresses inventées) : l'e-mail reviendrait en erreur (« bounced »),
+        // ce qui use le quota et nuit à la réputation de l'expéditeur. La notification reste dans le site.
+        if (redirection.isEmpty() && adresseFictive(a)) {
+            log.info("[e-mail non envoyé : adresse de démonstration] {} : {}", a, sujet);
+            return;
+        }
         String vers = redirection.isEmpty() ? a : redirection;
         try {
             var mime = mailSender.createMimeMessage();
@@ -132,6 +138,21 @@ public class EmailService {
             // L'action métier est déjà validée : on journalise seulement
             log.warn("Échec de l'envoi de l'e-mail à {} ({}) : {}", vers, sujet, e.getMessage());
         }
+    }
+
+    /**
+     * Adresse inventée, qui ne peut recevoir aucun e-mail : domaines réservés aux tests (.test, .example, .invalid,
+     * .localhost, example.com…) et domaines des entreprises de démonstration (« …-demo.ma »).
+     */
+    static boolean adresseFictive(String email) {
+        if (email == null || email.isBlank()) return true;
+        String e = email.trim().toLowerCase();
+        int arobase = e.lastIndexOf('@');
+        if (arobase < 0) return true;
+        String domaine = e.substring(arobase + 1);
+        return domaine.endsWith(".test") || domaine.endsWith(".example") || domaine.endsWith(".invalid")
+                || domaine.endsWith(".localhost") || domaine.endsWith("-demo.ma")
+                || domaine.equals("example.com") || domaine.equals("example.org") || domaine.equals("example.net");
     }
 
     /** Mise en page HTML simple, aux couleurs de la plateforme. */

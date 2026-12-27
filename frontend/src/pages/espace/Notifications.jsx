@@ -2,6 +2,7 @@
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { Bouton, Carte, Chargement, EnTete, fmtDateHeure, useApi, useToast } from "./ui";
+import { libelle } from "./libelles";
 
 export default function Notifications() {
   const { rafraichir } = useOutletContext();
@@ -32,7 +33,7 @@ export default function Notifications() {
                       <strong>{n.message}</strong>
                       {!n.lue && <Bouton onClick={() => lire(n.id)}>Marquer comme lue</Bouton>}
                     </header>
-                    <small className="es-muted">{fmtDateHeure(n.dateCreation)} · {n.type.replaceAll("_", " ").toLowerCase()}</small>
+                    <small className="es-muted">{fmtDateHeure(n.dateCreation)} · {libelle(n.type)}</small>
                   </li>
                 ))}
               </ul>

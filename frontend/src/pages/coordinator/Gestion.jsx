@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
+import { confirmer } from "../espace/confirmer";
+import { libelle } from "../espace/libelles";
 import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Recherche, Statut, Tableau, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
 
 /* ---------------- Utilisateurs ---------------- */
@@ -46,7 +48,7 @@ export function Utilisateurs() {
                       <div className="es-inline">
                         {u.actif ? <Bouton onClick={() => faire(() => api.post(`/api/comptes/${u.id}/desactiver`), "Compte désactivé.")}>Désactiver</Bouton>
                           : <Bouton onClick={() => faire(() => api.post(`/api/comptes/${u.id}/activer`), "Compte réactivé.")}>Activer</Bouton>}
-                        <Bouton variante="danger" onClick={() => window.confirm(`Supprimer définitivement le compte de ${u.nomComplet} ?`) && faire(() => api.del(`/api/comptes/${u.id}`), "Compte supprimé.")}>Supprimer</Bouton>
+                        <Bouton variante="danger" onClick={() => confirmer(`Supprimer définitivement le compte de ${u.nomComplet} ?`, { titre: "Supprimer le compte ?", libelle: "Supprimer", danger: true }).then((ok) => ok && faire(() => api.del(`/api/comptes/${u.id}`), "Compte supprimé."))}>Supprimer</Bouton>
                       </div>
                     ),
                 },
@@ -102,7 +104,7 @@ export function ListeEcole() {
     const message = r.compteCree
       ? `Retirer ${r.prenom} ${r.nom} de la liste ? Son compte sera désactivé : il ne pourra plus se connecter, mais son historique est conservé.`
       : `Retirer ${r.prenom} ${r.nom} de la liste de l'école ?`;
-    if (!window.confirm(message)) return;
+    if (!(await confirmer(message, { titre: "Retirer de la liste ?", libelle: "Retirer", danger: true }))) return;
     const ok = await action(() => api.del(`/api/comptes/liste-ecole/etudiants/${r.id}`), r.compteCree ? "Étudiant retiré et compte désactivé." : "Étudiant retiré de la liste.");
     if (ok) etat.recharger();
   };
@@ -247,7 +249,7 @@ export function Annees() {
                   { label: "Année", cell: (a) => <strong>{a.libelle}</strong> },
                   { label: "Période", cell: (a) => `${fmtDate(a.dateDebut)} → ${fmtDate(a.dateFin)}` },
                   { label: "État", cell: (a) => <Statut s={a.cloturee ? "CLOTUREE" : "PUBLIEE"} label={a.cloturee ? "Clôturée" : "Ouverte"} /> },
-                  { label: "", cell: (a) => !a.cloturee && general && <Bouton variante="danger" onClick={() => window.confirm(`Clôturer ${a.libelle} ? Ses données passeront en lecture seule.`) && action(() => api.post(`/api/annees/${a.id}/cloturer`), "Année clôturée et archivée.").then((ok) => ok && window.location.reload())}>Clôturer</Bouton> },
+                  { label: "", cell: (a) => !a.cloturee && general && <Bouton variante="danger" onClick={() => confirmer(`Clôturer ${a.libelle} ? Ses données passeront en lecture seule.`, { titre: "Clôturer l'année ?", libelle: "Clôturer", danger: true }).then((oui) => oui && action(() => api.post(`/api/annees/${a.id}/cloturer`), "Année clôturée et archivée.").then((ok) => ok && window.location.reload()))}>Clôturer</Bouton> },
                 ]}
                 lignes={[...liste].sort((x, y) => y.dateDebut.localeCompare(x.dateDebut))}
               />
@@ -287,7 +289,7 @@ export function Journal() {
             <Tableau
               colonnes={[
                 { label: "Date", cell: (j) => fmtDateHeure(j.dateHeure) },
-                { label: "Auteur", cell: (j) => <><strong>{j.auteur}</strong><small>{j.roleAuteur ? j.roleAuteur.toLowerCase() : "tâche planifiée"}</small></> },
+                { label: "Auteur", cell: (j) => <><strong>{j.auteur}</strong><small>{j.roleAuteur ? libelle(j.roleAuteur) : "tâche planifiée"}</small></> },
                 { label: "Action", cell: (j) => j.action },
                 { label: "Détail", cell: (j) => <span className="co-clamp">{j.details}</span> },
               ]}

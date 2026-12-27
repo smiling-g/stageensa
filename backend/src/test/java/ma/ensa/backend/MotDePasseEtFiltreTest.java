@@ -103,7 +103,7 @@ class MotDePasseEtFiltreTest {
         JavaMailSender sender = mock(JavaMailSender.class);
         when(sender.createMimeMessage()).thenReturn(new jakarta.mail.internet.MimeMessage((jakarta.mail.Session) null));
         EmailService service = new EmailService(sender, true, "Test <t@example.com>", "", "http://test");
-        var sara = new ma.ensa.backend.utilisateur.Coordinateur("x@example.com", "X", "Y");
+        var sara = new ma.ensa.backend.utilisateur.Coordinateur("x.y@ensa.ma", "X", "Y"); // vraie adresse (pas de démo)
         service.notification(sara, "COMMENTAIRE", "Nouveau commentaire");
         verify(sender, never()).createMimeMessage();
         service.notification(sara, "CANDIDATURE_ACCEPTEE", "Acceptée");

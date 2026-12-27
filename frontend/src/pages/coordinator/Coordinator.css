@@ -1356,3 +1356,29 @@
   height: 16px;
   margin-right: 0.35rem;
 }
+
+/* Téléphone : le choix de l'année passe sur une 2e ligne de l'en-tête (sinon tout est écrasé) */
+@media (max-width: 640px) {
+  .co-top {
+    flex-wrap: wrap;
+    row-gap: 0.55rem;
+  }
+  .co-top__title {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .co-top__title h1 {
+    font-size: 1.05rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .co-year {
+    order: 10;
+    flex: 1 0 100%;
+  }
+  .co-year button {
+    flex: 1;
+    white-space: nowrap;
+  }
+}

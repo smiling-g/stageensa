@@ -2,7 +2,15 @@
 // Un seul écouteur pour tout le site (délégation) : aucune page n'a besoin d'être modifiée.
 // Désactivé sur écran tactile et si l'utilisateur a demandé moins d'animations (accessibilité).
 
-const CARTES = ".co-tile, .co-card:not(.co-tablecard), .es-offre, .es-reco__item, [data-incliner]";
+const CARTES = ".co-tile, .co-card:not(.co-tablecard):not(.co-sheet), .es-offre, .es-reco__item, [data-incliner]";
+
+// Seules les petites cartes s'inclinent : une grande zone (liste, formulaire, tableau) qui pivote
+// déplace les boutons sous la souris et donne l'impression que la page « glisse ».
+function inclinable(el) {
+  if (el.dataset.incliner) return true;
+  const r = el.getBoundingClientRect();
+  return r.width <= 560 && r.height <= 340 && !el.querySelector("input, select, textarea, table");
+}
 
 function remettre(el) {
   el.classList.remove("t3d-actif");
@@ -21,7 +29,8 @@ export function activerEffets3D() {
     "pointermove",
     (e) => {
       // Une fenêtre ouverte au-dessus d'une carte ne doit pas la faire bouger
-      const el = e.target.closest?.(".es-modal") ? null : e.target.closest?.(CARTES);
+      const carte = e.target.closest?.(".es-modal, .nis-guide") ? null : e.target.closest?.(CARTES);
+      const el = carte && (carte === actif || inclinable(carte)) ? carte : null;
       if (actif && actif !== el) remettre(actif);
       actif = el;
       if (!el) return;
