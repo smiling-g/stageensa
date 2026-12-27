@@ -937,7 +937,12 @@
   .home .scene3d__halo { animation: none; }
 }
 
-/* ===== Cartes des acteurs : plus de profondeur ===== */
-.home .flip {
-  filter: drop-shadow(0 22px 26px rgba(40, 4, 8, 0.35));
+/* ===== Cartes des acteurs : plus de profondeur =====
+   Attention : jamais de « filter » sur .flip, il aplatit la 3D et la carte retournée s'affiche à l'envers.
+   L'ombre est donc posée sur chaque face. */
+.home .face {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 4px 8px rgba(40, 4, 8, 0.18),
+    0 22px 40px -8px rgba(40, 4, 8, 0.45);
 }
