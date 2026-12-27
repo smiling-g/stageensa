@@ -20,6 +20,7 @@ export default function GuideNis() {
   const [range, setRange] = useState(() => localStorage.getItem(CLE_RANGE) === "1");
   const [bulle, setBulle] = useState(null); // { id, texte, geste, titre, erreur }
   const [visible, setVisible] = useState(false);
+  const place = usePlaceDansLeMenu(pathname);
 
   const parler = useCallback((m) => {
     if (!m) return setVisible(false);
@@ -75,11 +76,12 @@ export default function GuideNis() {
   };
 
   if (range) {
-    return (
-      <button className="nis-pastille" onClick={() => ranger(false)} title="Faire revenir Nis, le guide">
+    const pastille = (
+      <button className={`nis-pastille ${place ? "nis-pastille--menu" : ""}`} onClick={() => ranger(false)} title="Faire revenir Nis, le guide">
         <span aria-hidden="true">🎓</span> Nis
       </button>
     );
+    return place ? <div className="nis-place" style={place}>{pastille}</div> : pastille;
   }
 
   const garder = () => clearTimeout(minuteur.current);
@@ -89,7 +91,13 @@ export default function GuideNis() {
   };
 
   return (
-    <aside className="nis-guide" aria-label="Nis, le guide du site" onMouseEnter={garder} onMouseLeave={relancer}>
+    <aside
+      className={`nis-guide ${place ? "nis-guide--menu" : ""}`}
+      style={place || undefined}
+      aria-label="Nis, le guide du site"
+      onMouseEnter={garder}
+      onMouseLeave={relancer}
+    >
       {visible && bulle && (
         <p key={bulle.id} className={`nis-bulle ${bulle.erreur ? "nis-bulle--erreur" : ""}`} role="status">
           {(bulle.titre || bulle.erreur) && <span className="nis-guide__titre">{bulle.titre || "Action impossible"}</span>}
@@ -108,4 +116,33 @@ export default function GuideNis() {
       <button className="nis-guide__reduire" onClick={() => ranger(true)}>Ranger Nis</button>
     </aside>
   );
+}
+
+/** Dans les espaces, sur ordinateur, Nis s'installe dans la barre du menu (place .co-nis) :
+ *  il ne cache plus les boutons de la page. Sur téléphone, il reste en bas à droite. */
+function usePlaceDansLeMenu(pathname) {
+  const [place, setPlace] = useState(null);
+  useEffect(() => {
+    let image = 0;
+    const mesurer = () => {
+      cancelAnimationFrame(image);
+      image = requestAnimationFrame(() => {
+        const r = document.querySelector(".co-nis")?.getBoundingClientRect();
+        const ok = r && r.width > 60 && r.height > 60 && r.left >= 0;
+        const n = ok ? { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) } : null;
+        setPlace((p) => (JSON.stringify(p) === JSON.stringify(n) ? p : n));
+      });
+    };
+    const premier = setTimeout(mesurer, 60);
+    const observateur = new ResizeObserver(mesurer);
+    observateur.observe(document.body);
+    window.addEventListener("resize", mesurer);
+    return () => {
+      clearTimeout(premier);
+      cancelAnimationFrame(image);
+      observateur.disconnect();
+      window.removeEventListener("resize", mesurer);
+    };
+  }, [pathname]);
+  return place;
 }

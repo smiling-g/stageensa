@@ -17,7 +17,7 @@ function MotDePasse({ action }) {
       setF({ ancien: "", nouveau: "", confirmation: "" });
   };
   return (
-    <Carte titre="Mot de passe" extra={<small>stocké haché (BCrypt, RG1)</small>}>
+    <Carte titre="Mot de passe" extra={<small>stocké haché (BCrypt)</small>}>
       <form className="es-form es-form--one" onSubmit={envoyer}>
         <Champ label="Mot de passe actuel"><input type="password" autoComplete="current-password" value={f.ancien} onChange={(e) => setF({ ...f, ancien: e.target.value })} required /></Champ>
         <Champ label="Nouveau mot de passe" erreur={err}><input type="password" autoComplete="new-password" value={f.nouveau} onChange={(e) => setF({ ...f, nouveau: e.target.value })} required /></Champ>
@@ -153,6 +153,7 @@ function ProfilEntreprise({ moi, setMoi, action }) {
         <Tableau
           colonnes={[{ label: "Tuteur", cell: (x) => <><strong>{x.prenom} {x.nom}</strong><small>{x.email}</small></> }, { label: "Fonction", cell: (x) => x.fonction || "—" }]}
           lignes={tuteurs.data}
+          compact
           vide="Aucun tuteur : ajoutez-en un pour compléter vos conventions."
         />
         <form

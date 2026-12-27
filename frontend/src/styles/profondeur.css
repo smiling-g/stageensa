@@ -4,16 +4,16 @@
    ========================================================================== */
 
 /* ---- Inclinaison : la carte pivote vers la souris et se rapproche ---- */
+/* Pas de « will-change » ni de « preserve-3d » au repos : ils enferment les fenêtres (position fixed)
+   ouvertes dans la carte, qui deviennent invisibles. */
 .co-tile,
-.co-card:not(.co-tablecard),
+.co-card:not(.co-tablecard):not(.co-sheet),
 .es-offre,
 .es-reco__item,
 [data-incliner] {
   --rx: 0deg;
   --ry: 0deg;
   position: relative;
-  transform-style: preserve-3d;
-  will-change: transform;
 }
 .t3d-actif {
   transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateZ(10px) !important;
@@ -31,7 +31,7 @@
   mix-blend-mode: soft-light;
 }
 .co-tile,
-.co-card:not(.co-tablecard),
+.co-card:not(.co-tablecard):not(.co-sheet),
 .es-offre,
 .es-reco__item {
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease, border-color 0.2s;
@@ -104,13 +104,116 @@
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25), 0 1px 0 rgba(90, 12, 20, 0.3);
 }
 
-/* ---- Menu latéral : l'élément actif ressort du panneau ---- */
+/* ---- Menu latéral : l'élément actif ressort du panneau (sans bouger : pas de décalage au survol) ---- */
+.coord .co-link,
+.coord .co-link:hover {
+  transform: none;
+}
 .coord .co-link.is-active {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
     0 6px 14px rgba(40, 4, 8, 0.35);
-  transform: translateX(3px);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* ---- Icônes en relief 3D : une petite pastille éclairée qui pivote au survol ---- */
+.coord .co-link {
+  padding-top: 0.42rem;
+  padding-bottom: 0.42rem;
+}
+.coord .co-link__icon,
+.coord .co-tile__icon,
+.coord .co-logout {
+  box-sizing: border-box;
+  transform: perspective(240px) translateZ(0);
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.3), box-shadow 0.3s ease, background 0.3s ease;
+}
+.coord .co-link__icon {
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.07) 60%, rgba(0, 0, 0, 0.06));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+    0 3px 0 rgba(40, 4, 8, 0.38),
+    0 6px 12px rgba(30, 2, 6, 0.3);
+}
+.coord .co-link__icon svg,
+.coord .co-tile__icon svg,
+.coord .co-logout svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 0 rgba(60, 0, 10, 0.5)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.2));
+}
+.coord .co-link:hover .co-link__icon {
+  transform: perspective(240px) rotateX(18deg) rotateY(-18deg) translateY(-2px) scale(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+    0 5px 0 rgba(40, 4, 8, 0.38),
+    0 12px 18px rgba(30, 2, 6, 0.35);
+}
+.coord .co-link.is-active .co-link__icon,
+.coord .co-tile.has-items .co-tile__icon {
+  color: #fff;
+  background: linear-gradient(150deg, #e4463f, #b91f1f 55%, #8d1418);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+    0 3px 0 #6d0f15,
+    0 8px 14px rgba(150, 20, 30, 0.38);
+}
+/* icônes des tuiles chiffrées */
+.coord .co-tile__icon {
+  background: linear-gradient(150deg, #fff, var(--tint));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -2px 0 rgba(90, 12, 20, 0.1),
+    0 3px 0 rgba(90, 12, 20, 0.14),
+    0 8px 14px rgba(90, 12, 20, 0.12);
+}
+.coord.es-sombre .co-tile__icon:not(.co-tile.has-items .co-tile__icon) {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+.coord .co-tile:hover .co-tile__icon {
+  transform: perspective(240px) rotateX(16deg) rotateY(-16deg) translateY(-2px) scale(1.06);
+}
+/* bouton de déconnexion */
+.coord .co-logout {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.06));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.22), 0 3px 0 rgba(40, 4, 8, 0.38);
+}
+.coord .co-logout:hover {
+  transform: perspective(240px) rotateX(14deg) rotateY(14deg) translateY(-1px);
+}
+/* boutons ronds de l'en-tête (mode sombre, notifications, menu) */
+.coord .co-icon-btn,
+.coord .co-burger {
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(90, 12, 20, 0.08), 0 3px 0 rgba(90, 12, 20, 0.12), 0 8px 16px rgba(90, 12, 20, 0.1);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.coord .co-icon-btn:hover,
+.coord .co-burger:hover {
+  transform: translateY(-2px);
+}
+.coord .co-icon-btn:active,
+.coord .co-burger:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 4px rgba(90, 12, 20, 0.15);
+}
+.coord.es-sombre .co-icon-btn,
+.coord.es-sombre .co-burger {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .coord .co-link:hover .co-link__icon,
+  .coord .co-tile:hover .co-tile__icon,
+  .coord .co-logout:hover,
+  .coord .co-icon-btn:hover,
+  .coord .co-burger:hover { transform: none; }
 }
 
 /* ---- Lignes de tableau : la ligne survolée se soulève ---- */
@@ -169,3 +272,21 @@
   .auth__card { animation: none; }
   .auth__visual.px-actif .slide.is-active .slide__img { transform: scale(1.05); }
 }
+
+/* ---- Petit tableau dans une carte étroite (tuteurs du profil) : pas de défilement horizontal ---- */
+.co-table--compact { min-width: 0; }
+.co-table--compact td small { overflow-wrap: anywhere; }
+
+/* ---- Grilles : un tableau large ne doit pas élargir la page (il défile dans sa carte) ---- */
+.es-page [class*="es-grid"] > *,
+.es-page .co-split > * {
+  min-width: 0;
+}
+/* grille 2/3 + 1/3 (encadrement), une seule colonne sur petit écran */
+.es-grid3.es-grid--2-1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .es-form, .es-grid2, .es-grid3, .es-grid3.es-grid--2-1 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Le message (réussite ou erreur) passe devant les fenêtres ouvertes ---- */
+.co-toast { z-index: 90; }

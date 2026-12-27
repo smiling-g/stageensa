@@ -1,8 +1,10 @@
 // Petits composants partagés par les espaces des 4 rôles (styles : Coordinator.css + Espace.css).
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CI } from "../coordinator/coordIcons";
 import { api } from "../../services/api";
 import { direNis } from "../../components/nis";
+import { ecouterConfirmations } from "./confirmer";
 
 /* ---------- formats ---------- */
 export const fmtDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00" : d).toLocaleDateString("fr-FR") : "—");
@@ -185,7 +187,7 @@ export function useToast() {
     t.current = setTimeout(() => setToast(null), ko ? 6000 : 3800);
   }, []);
   useEffect(() => () => clearTimeout(t.current), []);
-  const element = (
+  const element = auPremierPlan(
     <div className={`co-toast ${toast ? "is-on" : ""} ${toast?.ko ? "es-toast--ko" : ""}`} role="status">
       <span>{toast?.ko ? CI.alert : CI.check}</span>
       {toast?.texte}
@@ -261,11 +263,11 @@ export function Recherche({ valeur, onChange, placeholder = "Rechercher…" }) {
 }
 
 /** Tableau cliquable : colonnes [{label, cell}] */
-export function Tableau({ colonnes, lignes, selection, onSelect, vide = "Aucun élément." }) {
+export function Tableau({ colonnes, lignes, selection, onSelect, vide = "Aucun élément.", compact = false }) {
   if (!lignes?.length) return <p className="co-empty co-empty--big">{vide}</p>;
   return (
     <div className="co-tablewrap">
-      <table className="co-table">
+      <table className={`co-table ${compact ? "co-table--compact" : ""}`}>
         <thead>
           <tr>{colonnes.map((c) => <th key={c.label}>{c.label}</th>)}</tr>
         </thead>
@@ -355,7 +357,8 @@ export function BoutonPdf({ chemin, nom, children, onErreur }) {
         try {
           await api.ouvrir(chemin, nom);
         } catch (e) {
-          onErreur ? onErreur(e.message) : alert(e.message);
+          if (onErreur) onErreur(e.message);
+          else direNis({ erreur: true, geste: "reflexion", texte: e.message, duree: 8000 });
         } finally {
           setCharge(false);
         }
@@ -408,7 +411,7 @@ export function Fenetre({ titre, onFermer, children, pied, large }) {
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
   }, [onFermer]);
-  return (
+  return auPremierPlan(
     <div className="es-modal" role="dialog" aria-modal="true" aria-label={titre}>
       <div className="es-modal__overlay" onClick={onFermer} />
       <div className={`es-modal__box ${large ? "es-modal__box--large" : ""}`}>
@@ -423,8 +426,40 @@ export function Fenetre({ titre, onFermer, children, pied, large }) {
   );
 }
 
+/** Affiche les demandes de confirmation (voir confirmer.js). À placer une fois dans l'espace. */
+export function Confirmations() {
+  const [demande, setDemande] = useState(null);
+  useEffect(() => ecouterConfirmations(setDemande), []);
+  if (!demande) return null;
+  const fermer = (ok) => {
+    demande.resoudre(ok);
+    setDemande(null);
+  };
+  return (
+    <Fenetre
+      titre={demande.titre}
+      onFermer={() => fermer(false)}
+      pied={
+        <>
+          <Bouton onClick={() => fermer(false)}>Annuler</Bouton>
+          <Bouton variante={demande.danger ? "danger" : "primary"} onClick={() => fermer(true)}>{demande.libelle}</Bouton>
+        </>
+      }
+    >
+      <p>{demande.message}</p>
+    </Fenetre>
+  );
+}
+
 export function Vide({ children }) {
   return <p className="co-empty">{children}</p>;
+}
+
+/** Affiche une fenêtre ou un message au premier plan de l'espace, hors des cartes :
+ *  une carte en 3D (transform) enfermerait sinon l'élément « fixed » et le cacherait. */
+function auPremierPlan(noeud) {
+  if (typeof document === "undefined") return noeud;
+  return createPortal(noeud, document.querySelector(".coord") || document.body);
 }
 
 /** Tuile chiffrée du tableau de bord. */

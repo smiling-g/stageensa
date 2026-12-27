@@ -4,6 +4,7 @@ import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { CarteSoutenance } from "../etudiant/Suivi";
 import { Bouton, Carte, Chargement, EnTete, Statut, useApi, useToast } from "../espace/ui";
+import { libelle } from "../espace/libelles";
 
 export default function Jurys() {
   const { moi } = useOutletContext();
@@ -28,7 +29,7 @@ export default function Jurys() {
                     <CarteSoutenance s={s} montrer={montrer} />
                     {moiJury && (
                       <div className="es-section">
-                        <h4>Ma note ({moiJury.role.toLowerCase()})</h4>
+                        <h4>Ma note ({libelle(moiJury.role)})</h4>
                         {s.pvValide ? (
                           <p className="es-muted">{moiJury.note} / 20 · verrouillée</p>
                         ) : (

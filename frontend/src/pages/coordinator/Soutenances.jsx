@@ -87,11 +87,11 @@ function FormPlanifier({ stage, onFermer, onValider }) {
   return (
     <Fenetre titre={`Planifier la soutenance de ${stage.etudiant}`} onFermer={onFermer}
       pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" onClick={() => onValider({ conventionId: stage.conventionId, dateHeure: f.dateHeure ? f.dateHeure + ":00" : null, salleId: Number(f.salleId) || null, presidentId: Number(f.presidentId) || null, examinateurId: Number(f.examinateurId) || null })}>Planifier</Bouton></>}>
-      <p className="es-muted">Créneau de 45 minutes (paramètre RG40) : salle et jury doivent être libres.</p>
+      <p className="es-muted">La durée du créneau est fixée dans les paramètres : la salle et le jury doivent être libres.</p>
       <div className="es-form">
         <Champ label="Date et heure" large><input type="datetime-local" value={f.dateHeure} onChange={(e) => setF({ ...f, dateHeure: e.target.value })} /></Champ>
         <Champ label="Salle" large><select value={f.salleId} onChange={(e) => setF({ ...f, salleId: e.target.value })}><option value="">Choisir…</option>{(salles.data || []).map((s) => <option key={s.id} value={s.id}>{s.nom} ({s.capacite} places)</option>)}</select></Champ>
-        <Champ label="Encadrant (membre de droit, RG39)" large><input disabled value={stage.enseignant || "Aucun encadrant : affectez-en un d'abord"} /></Champ>
+        <Champ label="Encadrant (membre de droit du jury)" large><input disabled value={stage.enseignant || "Aucun encadrant : affectez-en un d'abord"} /></Champ>
         <Champ label="Président"><select value={f.presidentId} onChange={(e) => setF({ ...f, presidentId: e.target.value })}><option value="">Choisir…</option>{autres.map((e) => <option key={e.id} value={e.id}>{e.nomComplet}</option>)}</select></Champ>
         <Champ label="Examinateur"><select value={f.examinateurId} onChange={(e) => setF({ ...f, examinateurId: e.target.value })}><option value="">Choisir…</option>{autres.map((e) => <option key={e.id} value={e.id}>{e.nomComplet}</option>)}</select></Champ>
       </div>

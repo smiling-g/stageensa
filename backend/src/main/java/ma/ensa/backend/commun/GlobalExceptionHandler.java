@@ -45,10 +45,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException e) {
         String message = e.getBindingResult().getFieldErrors().stream()
-                .map(erreur -> erreur.getField() + " : " + erreur.getDefaultMessage())
+                .map(erreur -> lisible(erreur.getField(), erreur.getDefaultMessage()))
                 .reduce((a, b) -> a + " ; " + b)
                 .orElse("Données invalides");
         return reponse(HttpStatus.BAD_REQUEST, message);
+    }
+
+    /** « dateDebut » + « ne doit pas être nul » → « Date debut : ne doit pas être nul ». Un message déjà rédigé
+     *  (qui commence par une majuscule) est gardé tel quel. */
+    static String lisible(String champ, String message) {
+        if (message != null && !message.isEmpty() && Character.isUpperCase(message.charAt(0))) return message;
+        String nom = champ.replaceAll(".*\\.", "").replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase();
+        nom = nom.isEmpty() ? "Champ" : Character.toUpperCase(nom.charAt(0)) + nom.substring(1);
+        return nom + " : " + message;
     }
 
     // JSON mal formé ou valeur d'un mauvais type (ex. une date invalide) : code 400

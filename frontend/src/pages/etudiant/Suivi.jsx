@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { api } from "../../services/api";
 import { Bouton, BoutonPdf, Carte, Champ, Chargement, EnTete, Statut, Vide, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
+import { libelle } from "../espace/libelles";
 
 export function Rapports({ conventionId, montrer, peutCommenter, action }) {
   const etat = useApi(`/api/suivi/conventions/${conventionId}/rapports`);
@@ -58,10 +59,10 @@ export function CarteSoutenance({ s, montrer }) {
   return (
     <dl className="co-dl">
       {[["Date", `${fmtDateHeure(s.dateHeure)} → ${new Date(s.dateFin).toLocaleTimeString("fr-FR", { timeStyle: "short" })}`], ["Salle", s.salle],
-        ["Jury", s.jury.map((m) => `${m.enseignant} (${m.role.toLowerCase()})`).join(", ")],
+        ["Jury", s.jury.map((m) => `${m.enseignant} (${libelle(m.role)})`).join(", ")],
         ["Moyenne du jury", s.moyenneJury != null ? `${s.moyenneJury} / 20` : "notes en cours de saisie"],
         ["Procès-verbal", s.pvValide ? "validé : notes verrouillées" : "pas encore validé"],
-        s.noteFinale != null && ["Note finale", `${s.noteFinale} / 20 · ${s.admis ? "admis" : "non admis"}${s.mention ? " · mention " + s.mention.replace("_", " ").toLowerCase() : ""}`],
+        s.noteFinale != null && ["Note finale", `${s.noteFinale} / 20 · ${s.admis ? "admis" : "non admis"}${s.mention ? " · mention " + libelle(s.mention) : ""}`],
       ].filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       {s.pvDisponible && <div><dt>PV</dt><dd><BoutonPdf chemin={`/api/soutenances/${s.id}/pv`} onErreur={(m) => montrer(m, true)}>Télécharger le PV</BoutonPdf></dd></div>}
     </dl>

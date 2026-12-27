@@ -1,6 +1,7 @@
 // F4 : convention de l'étudiant (cycle RG26), PDF (RG30), dépôt de la version signée (RG27), avenants (RG29).
 import { api } from "../../services/api";
 import { BoutonPdf, Carte, Chargement, EnTete, Statut, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { libelle } from "../espace/libelles";
 
 export const ETAPES = ["BROUILLON", "A_VALIDER", "VALIDEE", "SIGNEE"];
 export function Etapes({ statut }) {
@@ -22,7 +23,7 @@ export function DetailConvention({ c, montrer }) {
           ["Période", c.dateDebut ? `${fmtDate(c.dateDebut)} → ${fmtDate(c.dateFin)}` : "—"], ["Sujet", c.sujet], ["Missions", c.missions],
           ["Gratification", c.gratificationMensuelle ? `${Number(c.gratificationMensuelle).toLocaleString("fr-FR")} MAD / mois` : "Aucune"],
           ["Année", c.anneeUniversitaire], c.motifRefus && ["Motif du refus", c.motifRefus],
-          c.noteFinale != null && ["Note finale", `${c.noteFinale} / 20 · ${c.admis ? "admis" : "non admis"}${c.mention ? " · " + c.mention.replace("_", " ").toLowerCase() : ""}`],
+          c.noteFinale != null && ["Note finale", `${c.noteFinale} / 20 · ${c.admis ? "admis" : "non admis"}${c.mention ? " · " + libelle(c.mention) : ""}`],
         ].filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd style={{ whiteSpace: "pre-line" }}>{v || "—"}</dd></div>)}
       </dl>
       <div className="es-actions">
@@ -63,7 +64,7 @@ export default function Convention() {
                 {c.statut === "A_VALIDER" && <p className="es-alert">La convention attend la validation du coordinateur.</p>}
                 {c.statut === "VALIDEE" && (
                   <div className="es-alert es-alert--ok">
-                    Convention validée : téléchargez le PDF, faites-le signer, puis déposez la version signée avant le {fmtDate(c.dateDebut)}.
+                    Convention validée : téléchargez le PDF et faites-le signer. Déposez la version signée avant le {fmtDate(c.dateDebut)}, une fois votre encadrant pédagogique affecté par le coordinateur.
                     <div className="es-actions">
                       <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
                         Déposer la version signée (PDF)

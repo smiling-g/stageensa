@@ -57,7 +57,9 @@ public final class SuiviDtos {
         }
     }
 
-    public record NoteCritereRequest(@NotNull Long critereId, @Min(0) @Max(20) int note) {
+    public record NoteCritereRequest(@NotNull Long critereId,
+            @Min(value = 0, message = "Chaque note doit être comprise entre 0 et 20")
+            @Max(value = 20, message = "Chaque note doit être comprise entre 0 et 20") int note) {
     }
 
     public record EvaluationRequest(String appreciation, @NotEmpty List<@Valid NoteCritereRequest> notes) {
