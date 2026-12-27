@@ -6,6 +6,7 @@ const NAV = [
   { label: "L'Écosystème", href: "#ecosysteme" },
   { label: "Acteurs", href: "#acteurs" },
   { label: "Processus", href: "#processus" },
+  { label: "Exclusivités", href: "#exclusivites" },
   { label: "Statistiques", href: "#statistiques" },
   { label: "À propos", href: "#apropos" },
 ];

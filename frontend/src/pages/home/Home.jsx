@@ -301,6 +301,115 @@ function Scene3D() {
   );
 }
 
+/* ---------- Les exclusivités NIStage (fonctionnalités propres à la plateforme, hors cahier des charges) ---------- */
+
+const EXCLUSIVITES = [
+  {
+    cle: "qr",
+    nom: "Documents infalsifiables",
+    accroche: "QR code et code unique",
+    probleme: "Une convention ou un procès-verbal peut être retouché avant d'être présenté à une entreprise ou à une administration.",
+    solution: "Chaque document émis porte un QR code et un code unique : n'importe qui vérifie en quelques secondes qu'il est authentique et toujours valable, sans compte.",
+    points: ["QR code en bas de chaque page", "Un seul caractère modifié dans le PDF est détecté", "État en direct : signée, annulée, remplacée"],
+    icone: (
+      <>
+        <rect x="3.5" y="3.5" width="6" height="6" rx="1" />
+        <rect x="14.5" y="3.5" width="6" height="6" rx="1" />
+        <rect x="3.5" y="14.5" width="6" height="6" rx="1" />
+        <path d="M14.5 14.5h2.5v2.5M20.5 14.5v.01M17 20.5h3.5V18M14.5 20.5v-2" />
+      </>
+    ),
+  },
+  {
+    cle: "plagiat",
+    nom: "Anti-plagiat des rapports",
+    accroche: "Comparaison automatique",
+    probleme: "Reprendre le rapport d'une promotion précédente est presque impossible à repérer à la main.",
+    solution: "Chaque rapport final est comparé à tous ceux déposés avant lui sur la plateforme : taux de ressemblance, sources et passages repris surlignés.",
+    points: ["Formules courantes et bibliographie ignorées", "Alerte à l'encadrant au-delà du seuil", "Centre anti-plagiat pour l'école"],
+    icone: (
+      <>
+        <path d="M7 3.5h7l4 4v6" />
+        <path d="M14 3.5v4h4" />
+        <path d="M7 3.5a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h4" />
+        <circle cx="16" cy="16.5" r="3.2" />
+        <path d="M18.4 18.9l2.1 2.1" />
+      </>
+    ),
+  },
+  {
+    cle: "observatoire",
+    nom: "Observatoire des compétences",
+    accroche: "Le marché vu par l'école",
+    probleme: "L'école ne sait pas toujours quelles compétences les entreprises attendent de ses lauréats.",
+    solution: "Les offres des entreprises sont comparées aux compétences des étudiants, par filière et par année, pour adapter les enseignements.",
+    points: ["Compétences les plus demandées", "Écarts à combler dans les cours", "Entreprises qui recrutent le plus"],
+    icone: (
+      <>
+        <path d="M4 20.5h16" />
+        <rect x="5.5" y="12" width="3" height="6" rx="0.8" />
+        <rect x="10.5" y="8" width="3" height="10" rx="0.8" />
+        <rect x="15.5" y="4.5" width="3" height="13.5" rx="0.8" />
+      </>
+    ),
+  },
+];
+
+/** Où mène le bouton de chaque exclusivité, selon la personne connectée. */
+function lienExclusivite(cle, session) {
+  if (cle === "qr") return { href: "/verifier", texte: "Vérifier un document", note: "Accessible à tous, sans compte" };
+  const role = session?.role;
+  if (cle === "plagiat" && (role === "coordinateur" || role === "enseignant")) {
+    return { href: `/espace/${role}/anti-plagiat`, texte: "Ouvrir le centre anti-plagiat" };
+  }
+  if (cle === "observatoire" && role === "coordinateur") {
+    return { href: "/espace/coordinateur/observatoire", texte: "Ouvrir l'observatoire" };
+  }
+  return {
+    href: session ? `/espace/${role}` : "/login",
+    texte: session ? "Mon espace" : "Se connecter",
+    note: cle === "plagiat" ? "Réservé aux enseignants et aux coordinateurs" : "Réservé aux coordinateurs",
+  };
+}
+
+function Exclusivites() {
+  const session = getSession();
+  return (
+    <section className="innov" id="exclusivites" aria-labelledby="innov-titre">
+      <p className="innov__eyebrow">Uniquement sur NIStage</p>
+      <h2 id="innov-titre">Les exclusivités NIStage</h2>
+      <p className="innov__intro">
+        Trois outils pensés pour l'école : protéger ses documents officiels, garantir l'originalité des rapports et
+        adapter ses cours aux besoins des entreprises.
+      </p>
+      <ol className="innov__grid">
+        {EXCLUSIVITES.map((x, i) => {
+          const lien = lienExclusivite(x.cle, session);
+          return (
+            <li key={x.cle} className="innov__card" style={{ "--i": i }}>
+              <div className="innov__head">
+                <span className="innov__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">{x.icone}</svg>
+                </span>
+                <span className="innov__num">0{i + 1}</span>
+              </div>
+              <p className="innov__accroche">{x.accroche}</p>
+              <h3>{x.nom}</h3>
+              <p className="innov__probleme"><strong>Le problème</strong>{x.probleme}</p>
+              <p className="innov__solution"><strong>Notre solution</strong>{x.solution}</p>
+              <ul className="innov__points">
+                {x.points.map((p) => <li key={p}>{p}</li>)}
+              </ul>
+              <a className="btn btn--red innov__cta" href={lien.href}>{lien.texte} →</a>
+              {lien.note && <small className="innov__note">{lien.note}</small>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 /* ---------- Page ---------- */
 
 export default function Home() {
@@ -375,6 +484,9 @@ export default function Home() {
           </ol>
         </section>
 
+        {/* ===== Les exclusivités NIStage ===== */}
+        <Exclusivites />
+
         {/* ===== Chiffres clés ===== */}
         <section className="figures">
           <Stats />
@@ -388,6 +500,7 @@ export default function Home() {
           Appliquées de Khouribga, Université Sultan Moulay Slimane.
         </p>
         <p className="footer__ni">« NI » : les initiales de Nouhaila et Ichraq, qui ont conçu la plateforme.</p>
+        <p><a className="footer__lien" href="/verifier">Vérifier l'authenticité d'une convention ou d'un procès-verbal</a></p>
       </footer>
     </div>
   );

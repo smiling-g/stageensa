@@ -1382,3 +1382,37 @@
     white-space: nowrap;
   }
 }
+
+/* ===== Groupe « Exclusivités NIStage » du menu (fonctionnalités propres à la plateforme, mises en avant) ===== */
+.co-nav__group--innov {
+  position: relative;
+  padding: 0.55rem 0.35rem 0.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 22px rgba(0, 0, 0, 0.18);
+}
+.co-nav__group--innov p {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.45rem;
+  color: #fff;
+}
+.co-nav__etoile {
+  color: #f3d9a4;
+  font-size: 0.8rem;
+  letter-spacing: 0;
+}
+.co-link__externe {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}

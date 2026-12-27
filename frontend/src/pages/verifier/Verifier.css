@@ -1,0 +1,202 @@
+/* Page publique « Vérifier un document » (ajout hors cahier des charges) */
+.verif-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  margin: 1.4rem 0 1rem;
+  padding: 0.35rem;
+  background: #fff;
+  border: 1px solid #ecdcdc;
+  border-radius: 14px;
+}
+.verif-modes button {
+  padding: 0.62rem 0.5rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.verif-modes button:hover {
+  color: #8d1418;
+}
+.verif-modes button.is-active {
+  background: linear-gradient(180deg, #d02a2a, #b91f1f);
+  color: #fff;
+  box-shadow: 0 8px 16px rgba(185, 31, 31, 0.3);
+}
+.verif-code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 1.05rem !important;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.verif-aide {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Zone de dépôt du PDF */
+.verif-depot {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 1.4rem 1rem;
+  border: 2px dashed #e3c9c9;
+  border-radius: 14px;
+  background: #fffafa;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+.verif-depot:hover,
+.verif-depot:focus-visible,
+.verif-depot.is-over {
+  border-color: #b91f1f;
+  background: #fdf1f1;
+  outline: none;
+}
+.verif-depot.is-over {
+  transform: scale(1.01);
+}
+.verif-depot svg {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: #b91f1f;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.verif-depot strong {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.verif-depot span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.verif-depot.has-file {
+  border-style: solid;
+}
+.auth__card .verif-aide + .submit,
+.auth__card .verif-depot + .verif-aide {
+  margin-top: 0.7rem;
+}
+.auth__card .verif-aide + .submit {
+  margin-top: 1rem;
+}
+
+/* Résultat */
+.verif-res {
+  --ton: #1f7a3d;
+  --fond: #edf8f1;
+  --bord: #b9e2c7;
+  margin-top: 1.2rem;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid var(--bord);
+  border-left: 5px solid var(--ton);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 14px 32px rgba(40, 20, 20, 0.1);
+  animation: verif-entree 0.35s ease;
+}
+.verif-res--attention {
+  --ton: #a35f00;
+  --fond: #fff5e6;
+  --bord: #f2d6a8;
+}
+.verif-res--ko {
+  --ton: #b91f1f;
+  --fond: #fdecec;
+  --bord: #f2c2c2;
+}
+.verif-res__tete {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+}
+.verif-res__icone {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--fond);
+  fill: none;
+  stroke: var(--ton);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 3px 0 var(--bord);
+}
+.verif-res h2 {
+  margin: 0.1rem 0 0.25rem;
+  font-size: 1.08rem;
+  color: var(--ton);
+}
+.verif-res__tete p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.verif-res__preuve {
+  margin: 0.9rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: var(--fond);
+  color: var(--ton);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.verif-res__infos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem 1rem;
+  margin: 1rem 0 0;
+}
+.verif-res__infos div {
+  min-width: 0;
+}
+.verif-res__infos dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.verif-res__infos dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.verif-res__note {
+  margin: 0.9rem 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+@media (max-width: 480px) {
+  .verif-res__infos {
+    grid-template-columns: 1fr;
+  }
+}
+@keyframes verif-entree {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .verif-res,
+  .verif-depot {
+    animation: none;
+    transition: none;
+  }
+}

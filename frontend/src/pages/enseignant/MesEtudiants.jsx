@@ -4,6 +4,7 @@ import { Evaluation } from "../entreprise/Suivi";
 import { DetailConvention } from "../etudiant/Convention";
 import { Rapports } from "../etudiant/Suivi";
 import { BoutonPdf, Carte, Chargement, EnTete, Statut, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { AnalysePlagiat } from "../espace/Plagiat";
 
 export default function MesEtudiants() {
   const etat = useApi("/api/suivi/mes-etudiants");
@@ -49,6 +50,9 @@ export default function MesEtudiants() {
                         </div>
                       )}
                     </Carte>
+                    {c.type === "PFE" && (
+                      <Carte titre="Anti-plagiat du rapport final" className="es-section"><AnalysePlagiat key={c.id} conventionId={c.id} /></Carte>
+                    )}
                     <Carte titre="Évaluation du tuteur" className="es-section"><Evaluation key={c.id} c={c} action={action} lectureSeule /></Carte>
                   </div>
                 </div>

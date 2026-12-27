@@ -9,6 +9,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import org.springframework.context.ApplicationEventPublisher;
+
+import ma.ensa.backend.authenticite.AuthenticiteService;
+import ma.ensa.backend.authenticite.TypeDocument;
 import ma.ensa.backend.commun.AccesRefuseException;
 import ma.ensa.backend.commun.BusinessException;
 import ma.ensa.backend.commun.Fichier;
@@ -18,6 +22,7 @@ import ma.ensa.backend.convention.Convention;
 import ma.ensa.backend.convention.ConventionRepository;
 import ma.ensa.backend.convention.StatutConvention;
 import ma.ensa.backend.offre.TypeOffre;
+import ma.ensa.backend.plagiat.RapportFinalDepose;
 import ma.ensa.backend.referentiel.Salle;
 import ma.ensa.backend.referentiel.SalleRepository;
 import ma.ensa.backend.securite.UtilisateurCourant;
@@ -60,13 +65,16 @@ public class SoutenanceService {
     private final ProcesVerbalPdfService pvPdfService;
     private final HistoriqueService historiqueService;
     private final NotificationService notificationService;
+    private final AuthenticiteService authenticiteService;
+    private final ApplicationEventPublisher evenements;
 
     public SoutenanceService(SoutenanceRepository soutenanceRepository, RapportFinalRepository rapportFinalRepository,
             ProcesVerbalRepository pvRepository, ConventionRepository conventionRepository,
             AffectationRepository affectationRepository, EvaluationTuteurRepository evaluationRepository,
             SalleRepository salleRepository, UtilisateurRepository utilisateurRepository,
             UtilisateurCourant utilisateurCourant, ParametreService parametreService, NoteFinaleService noteFinaleService,
-            ProcesVerbalPdfService pvPdfService, HistoriqueService historiqueService, NotificationService notificationService) {
+            ProcesVerbalPdfService pvPdfService, HistoriqueService historiqueService, NotificationService notificationService,
+            AuthenticiteService authenticiteService, ApplicationEventPublisher evenements) {
         this.soutenanceRepository = soutenanceRepository;
         this.rapportFinalRepository = rapportFinalRepository;
         this.pvRepository = pvRepository;
@@ -81,6 +89,8 @@ public class SoutenanceService {
         this.pvPdfService = pvPdfService;
         this.historiqueService = historiqueService;
         this.notificationService = notificationService;
+        this.authenticiteService = authenticiteService;
+        this.evenements = evenements;
     }
 
     // ===================== Étudiant : rapport final (F6.1) =====================
@@ -108,6 +118,8 @@ public class SoutenanceService {
         r.setTailleOctets(f.getTaille());
         r.setDateDepot(LocalDateTime.now());
         rapportFinalRepository.save(r);
+        // Ajout : analyse anti-plagiat, lancée une fois le dépôt enregistré
+        evenements.publishEvent(new RapportFinalDepose(r.getId()));
         affectationRepository.findByConventionId(conventionId).ifPresent(a -> notificationService.notifier(a.getEnseignant(),
                 "RAPPORT_FINAL", etudiant.getNomComplet() + " a déposé son rapport final."));
         return new RapportFinalResponse(r.getId(), conventionId, f.getNom(), r.getTailleOctets(), r.getDateDepot());
@@ -272,8 +284,9 @@ public class SoutenanceService {
         pv.setSoutenance(s);
         pv.setValide(true);
         pv.setDateValidation(LocalDateTime.now());
-        pv.setPdf(new Fichier("PV-" + c.getNumero() + ".pdf", "application/pdf", pvPdfService.generer(s, moyenneJury, evaluation)));
         pvRepository.save(pv);
+        // Le nouveau PV remplace le précédent (s'il y a eu un déverrouillage des notes)
+        emettrePv(pv, moyenneJury, evaluation, true);
         historiqueService.enregistrer(coord, "PROCES_VERBAL", pv.getId(), Decision.VALIDE, null);
         notificationService.notifier(c.getCandidature().getEtudiant(), "RESULTAT_PFE", "Votre note finale est " + c.getNoteFinale()
                 + "/20 : " + (Boolean.TRUE.equals(c.getAdmis()) ? "admis(e)" : "ajourné(e)") + ".");
@@ -299,12 +312,33 @@ public class SoutenanceService {
         return reponse(s);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Fichier pdfPv(Long id) {
         Soutenance s = trouver(id);
         verifierVisible(s.getConvention());
-        return pvRepository.findBySoutenanceId(id).filter(pv -> pv.getPdf() != null).map(pv -> Fichiers.charger(pv.getPdf()))
+        ProcesVerbal pv = pvRepository.findBySoutenanceId(id).filter(p -> p.getPdf() != null)
                 .orElseThrow(() -> new ResourceNotFoundException("Le PV est généré à sa validation"));
+        Fichier actuel = Fichiers.charger(pv.getPdf());
+        var evaluation = evaluationRepository.findByConventionId(s.getConvention().getId());
+        Double moyenneJury = noteFinaleService.moyenneJury(s);
+        if (pv.isValide() && evaluation.isPresent() && moyenneJury != null && !authenticiteService.estEnregistre(actuel.getContenu())) {
+            // PV émis avant l'ajout du QR code : empreinte gardée, puis régénéré une fois avec le QR code
+            authenticiteService.enregistrerAncien(TypeDocument.PROCES_VERBAL, s.getConvention(), actuel.getContenu());
+            return emettrePv(pv, moyenneJury, evaluation.get(), false);
+        }
+        return actuel;
+    }
+
+    /** PDF du PV avec son code et son QR code de vérification, enregistré dans le registre des documents. */
+    private Fichier emettrePv(ProcesVerbal pv, Double moyenneJury, EvaluationTuteur evaluation, boolean remplacerAnciens) {
+        Convention c = pv.getSoutenance().getConvention();
+        var verification = authenticiteService.nouvelleVerification();
+        LocalDate dateValidation = pv.getDateValidation() == null ? LocalDate.now() : pv.getDateValidation().toLocalDate();
+        byte[] octets = pvPdfService.generer(pv.getSoutenance(), moyenneJury, evaluation, verification, dateValidation);
+        Fichier f = new Fichier("PV-" + c.getNumero() + ".pdf", "application/pdf", octets);
+        pv.setPdf(f);
+        authenticiteService.enregistrer(verification, TypeDocument.PROCES_VERBAL, c, octets, remplacerAnciens);
+        return f;
     }
 
     // ===================== Outils internes =====================

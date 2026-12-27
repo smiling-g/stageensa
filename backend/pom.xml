@@ -64,6 +64,18 @@
 			<artifactId>openpdf</artifactId>
 			<version>2.4.1</version>
 		</dependency>
+		<!-- QR code de vérification imprimé sur les PDF officiels (convention, procès-verbal) -->
+		<dependency>
+			<groupId>com.google.zxing</groupId>
+			<artifactId>core</artifactId>
+			<version>3.5.3</version>
+		</dependency>
+		<!-- Lecture du texte des rapports finals pour l'anti-plagiat -->
+		<dependency>
+			<groupId>org.apache.pdfbox</groupId>
+			<artifactId>pdfbox</artifactId>
+			<version>3.0.5</version>
+		</dependency>
 		<!-- Base en mémoire pour le profil "local" (développement et tests sans Supabase) -->
 		<dependency>
 			<groupId>com.h2database</groupId>

@@ -11,6 +11,8 @@ import org.springframework.web.multipart.MultipartFile;
 import ma.ensa.backend.candidature.Candidature;
 import ma.ensa.backend.commun.AccesRefuseException;
 import ma.ensa.backend.commun.BusinessException;
+import ma.ensa.backend.authenticite.AuthenticiteService;
+import ma.ensa.backend.authenticite.TypeDocument;
 import ma.ensa.backend.commun.Fichier;
 import ma.ensa.backend.commun.Fichiers;
 import ma.ensa.backend.commun.ResourceNotFoundException;
@@ -50,12 +52,13 @@ public class ConventionService {
     private final ParametreService parametreService;
     private final AffectationRepository affectationRepository;
     private final SoutenanceRepository soutenanceRepository;
+    private final AuthenticiteService authenticiteService;
 
     public ConventionService(ConventionRepository conventionRepository, TuteurEntrepriseRepository tuteurRepository,
             ConventionPdfService pdfService, UtilisateurCourant utilisateurCourant,
             HistoriqueService historiqueService, NotificationService notificationService,
             ParametreService parametreService, AffectationRepository affectationRepository,
-            SoutenanceRepository soutenanceRepository) {
+            SoutenanceRepository soutenanceRepository, AuthenticiteService authenticiteService) {
         this.conventionRepository = conventionRepository;
         this.tuteurRepository = tuteurRepository;
         this.pdfService = pdfService;
@@ -65,6 +68,7 @@ public class ConventionService {
         this.parametreService = parametreService;
         this.affectationRepository = affectationRepository;
         this.soutenanceRepository = soutenanceRepository;
+        this.authenticiteService = authenticiteService;
     }
 
     // ===================== Système =====================
@@ -156,8 +160,8 @@ public class ConventionService {
         c.setNumero(prefixe + String.format("%04d", rang));
         c.setStatut(StatutConvention.VALIDEE);
         c.setMotifRefus(null);
-        // RG30 : PDF généré à partir de la version validée
-        c.setPdf(new Fichier(c.getNumero() + ".pdf", "application/pdf", pdfService.generer(c)));
+        // RG30 : PDF généré à partir de la version validée, avec son QR code de vérification (ajout)
+        emettrePdf(c, LocalDate.now(), true);
         historiqueService.enregistrer(coord, "CONVENTION", c.getId(), Decision.VALIDE, null);
         String msg = "La convention " + c.getNumero() + " est validée : téléchargez-la, faites-la signer et déposez la version signée.";
         notificationService.notifier(c.getCandidature().getEtudiant(), "CONVENTION_VALIDEE", msg);
@@ -281,11 +285,29 @@ public class ConventionService {
         return ConventionResponse.de(conventionVisible(id));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Fichier pdf(Long id) {
         Convention c = conventionVisible(id);
         if (c.getPdf() == null) throw new ResourceNotFoundException("Le PDF est généré à la validation (RG30)");
-        return Fichiers.charger(c.getPdf());
+        Fichier actuel = Fichiers.charger(c.getPdf());
+        boolean enVigueur = c.getStatut() == StatutConvention.VALIDEE || c.getStatut() == StatutConvention.SIGNEE;
+        if (enVigueur && !authenticiteService.estEnregistre(actuel.getContenu())) {
+            // PDF émis avant l'ajout du QR code : on garde son empreinte (les copies déjà téléchargées restent
+            // reconnues) et on le régénère une fois, avec le QR code et la date de validation d'origine.
+            authenticiteService.enregistrerAncien(TypeDocument.CONVENTION, c, actuel.getContenu());
+            return emettrePdf(c, actuel.getDateDepot().toLocalDate(), false);
+        }
+        return actuel;
+    }
+
+    /** PDF de la convention avec son code et son QR code de vérification, enregistré dans le registre des documents. */
+    private Fichier emettrePdf(Convention c, LocalDate dateValidation, boolean remplacerAnciens) {
+        var verification = authenticiteService.nouvelleVerification();
+        byte[] octets = pdfService.generer(c, verification, dateValidation);
+        Fichier f = new Fichier(c.getNumero() + ".pdf", "application/pdf", octets);
+        c.setPdf(f);
+        authenticiteService.enregistrer(verification, TypeDocument.CONVENTION, c, octets, remplacerAnciens);
+        return f;
     }
 
     @Transactional(readOnly = true)
