@@ -47,7 +47,7 @@ export const NAV = {
     ] },
     { group: "Exclusivités NIStage", special: true, items: [
       { to: b("enseignant") + "/anti-plagiat", label: "Centre anti-plagiat", icon: "search" },
-      { to: "/verifier", label: "Vérifier un document", icon: "check", externe: true },
+      { to: b("enseignant") + "/verifier", label: "Vérifier un document", icon: "check" },
     ] },
     { group: "Compte", items: [
       { to: b("enseignant") + "/notifications", label: "Notifications", icon: "bell", badge: "notifs" },
@@ -60,7 +60,7 @@ export const NAV = {
     { group: "Exclusivités NIStage", special: true, items: [
       { to: b("coordinateur") + "/observatoire", label: "Observatoire des compétences", icon: "trend" },
       { to: b("coordinateur") + "/anti-plagiat", label: "Centre anti-plagiat", icon: "search" },
-      { to: "/verifier", label: "Vérifier un document", icon: "check", externe: true },
+      { to: b("coordinateur") + "/verifier", label: "Vérifier un document", icon: "check" },
     ] },
     { group: "Validations", items: [
       { to: b("coordinateur") + "/comptes", label: "Comptes entreprises", icon: "building", badge: "comptes" },
@@ -151,7 +151,7 @@ export default function EspaceLayout({ role }) {
   if (!autorise) return <Navigate to={`/login?role=${role}`} replace />;
 
   const nav = NAV[role];
-  const courant = nav.flatMap((g) => g.items).find((i) => !i.externe && (i.end ? pathname === i.to : pathname.startsWith(i.to)));
+  const courant = nav.flatMap((g) => g.items).find((i) => (i.end ? pathname === i.to : pathname.startsWith(i.to)));
   const nom = moi?.raisonSociale || moi?.nomComplet || moi?.email || "";
   const sousNom =
     role === "etudiant" ? `${moi?.filiere || ""} · ${moi?.anneeEtude || ""}e année`
@@ -179,14 +179,7 @@ export default function EspaceLayout({ role }) {
           {nav.map((g) => (
             <div key={g.group} className={`co-nav__group ${g.special ? "co-nav__group--innov" : ""}`}>
               <p>{g.special && <span className="co-nav__etoile" aria-hidden="true">✦</span>}{g.group}</p>
-              {g.items.map((it) => it.externe ? (
-                // Page publique : ouverte dans un nouvel onglet, comme la verrait une entreprise ou une administration
-                <a key={it.to} href={it.to} target="_blank" rel="noopener" className="co-link">
-                  <span className="co-link__icon">{CI[it.icon]}</span>
-                  <span className="co-link__label">{it.label}</span>
-                  <svg className="co-link__externe" viewBox="0 0 24 24" aria-label="(nouvel onglet)"><path d="M14 5h5v5" /><path d="M19 5l-8 8" /><path d="M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4" /></svg>
-                </a>
-              ) : (
+              {g.items.map((it) => (
                 <NavLink key={it.to} to={it.to} end={it.end} className={({ isActive }) => `co-link ${isActive ? "is-active" : ""}`}>
                   <span className="co-link__icon">{CI[it.icon]}</span>
                   <span className="co-link__label">{it.label}</span>

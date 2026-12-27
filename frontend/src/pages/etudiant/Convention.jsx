@@ -1,5 +1,6 @@
 // F4 : convention de l'étudiant (cycle RG26), PDF (RG30), dépôt de la version signée (RG27), avenants (RG29).
 import { api } from "../../services/api";
+import { LIMITE_MO } from "../../services/fichiers";
 import { BoutonPdf, Carte, Chargement, EnTete, Statut, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 import { libelle } from "../espace/libelles";
 
@@ -70,6 +71,7 @@ export default function Convention() {
                         Déposer la version signée (PDF)
                         <input type="file" accept="application/pdf" hidden onChange={(e) => deposer(c, e)} />
                       </label>
+                      <span className="es-muted">PDF, {LIMITE_MO} Mo maximum</span>
                     </div>
                   </div>
                 )}

@@ -35,6 +35,7 @@ import Encadrement from "./pages/coordinator/Encadrement";
 import Soutenances from "./pages/coordinator/Soutenances";
 import Observatoire from "./pages/coordinator/Observatoire";
 import CentrePlagiat from "./pages/espace/CentrePlagiat";
+import VerifierEspace from "./pages/espace/VerifierEspace";
 import { Annees, Journal, ListeEcole, Parametres, Utilisateurs } from "./pages/coordinator/Gestion";
 
 function Introuvable() {
@@ -101,6 +102,7 @@ export default function App() {
           <Route path="etudiants" element={<MesEtudiants />} />
           <Route path="soutenances" element={<Jurys />} />
           <Route path="anti-plagiat" element={<CentrePlagiat />} />
+          <Route path="verifier" element={<VerifierEspace />} />
           {communs}
         </Route>
 
@@ -113,6 +115,7 @@ export default function App() {
           <Route path="soutenances" element={<Soutenances />} />
           <Route path="observatoire" element={<Observatoire />} />
           <Route path="anti-plagiat" element={<CentrePlagiat />} />
+          <Route path="verifier" element={<VerifierEspace />} />
           <Route path="utilisateurs" element={<Utilisateurs />} />
           <Route path="liste-ecole" element={<ListeEcole />} />
           <Route path="parametres" element={<Parametres />} />

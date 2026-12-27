@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
+import { controleTaille, LIMITE_MO, tailleLisible } from "../../services/fichiers";
 import { Bouton, Carte, Champ, Coeur, Compatibilite, EnTete, Fenetre, Filtres, Rebours, Recherche, TYPES_OFFRE, TypeOffre, fmtDate, tauxCompatibilite, useApi, useToast } from "../espace/ui";
 
 export default function Offres() {
@@ -146,9 +147,11 @@ function DetailOffre({ offre: o, moi, taux, favori, onFavori, dejaPostule, onFer
   const [lettre, setLettre] = useState(null);
   const [cv, setCv] = useState(null);
   const [err, setErr] = useState("");
+  const tropLourd = controleTaille([lettre, cv]);
   const envoyer = () => {
     if (!lettre) return setErr("La lettre de motivation (PDF) est obligatoire.");
     if (!cv && !moi?.cvDisponible) return setErr("Joignez votre CV ou déposez-le dans votre profil.");
+    if (tropLourd) return; // déjà affiché en rouge sous les champs
     setErr("");
     onPostuler({ message, lettre, cv });
   };
@@ -180,10 +183,16 @@ function DetailOffre({ offre: o, moi, taux, favori, onFavori, dejaPostule, onFer
       ) : (
         <div className="es-form es-form--one">
           <Champ label="Message à l'entreprise"><textarea rows={4} value={message} onChange={(e) => setMessage(e.target.value)} /></Champ>
-          <Champ label="Lettre de motivation (PDF, obligatoire)" erreur={err}><input type="file" accept="application/pdf" onChange={(e) => setLettre(e.target.files[0])} /></Champ>
-          <Champ label="CV (PDF)" aide={moi?.cvDisponible ? "Facultatif : sinon le CV de votre profil est utilisé." : "Obligatoire : aucun CV dans votre profil."}>
-            <input type="file" accept="application/pdf" onChange={(e) => setCv(e.target.files[0])} />
+          <Champ label="Lettre de motivation (PDF, obligatoire)" erreur={err}
+            aide={lettre ? `${lettre.name} : ${tailleLisible(lettre.size)}` : undefined}>
+            <input type="file" accept="application/pdf" onChange={(e) => (setLettre(e.target.files[0]), setErr(""))} />
           </Champ>
+          <Champ label="CV (PDF)" aide={`${cv ? `${cv.name} : ${tailleLisible(cv.size)}. ` : ""}${moi?.cvDisponible ? "Facultatif : sinon le CV de votre profil est utilisé." : "Obligatoire : aucun CV dans votre profil."}`}>
+            <input type="file" accept="application/pdf" onChange={(e) => (setCv(e.target.files[0]), setErr(""))} />
+          </Champ>
+          <p className={`es-taille ${tropLourd ? "is-ko" : ""}`} role={tropLourd ? "alert" : undefined}>
+            {tropLourd || `Lettre et CV : ${LIMITE_MO} Mo maximum à eux deux${lettre || cv ? ` (actuellement ${tailleLisible((lettre?.size || 0) + (cv?.size || 0))})` : ""}.`}
+          </p>
         </div>
       )}
     </Fenetre>

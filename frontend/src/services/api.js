@@ -3,6 +3,8 @@
 // - transforme les erreurs JSON du backend {status, message} en exceptions lisibles ;
 // - déconnecte l'utilisateur si le jeton est expiré (401).
 
+import { controleTaille, LIMITE_MO } from "./fichiers";
+
 const API =
   import.meta.env.VITE_API_URL ||
   (["localhost", "127.0.0.1"].includes(window.location.hostname)
@@ -67,7 +69,7 @@ async function requete(methode, chemin, { corps, formulaire, brut } = {}) {
     window.location.assign(`/login?role=${session.role}&expire=1`);
   }
   if (!rep.ok) {
-    let message = `Erreur ${rep.status}`;
+    let message = rep.status === 413 ? `Fichier trop volumineux : ${LIMITE_MO} Mo maximum.` : `Erreur ${rep.status}`;
     try {
       const j = await rep.json();
       if (j.message) message = j.message;
@@ -87,7 +89,10 @@ export const api = {
   post: (c, corps) => requete("POST", c, { corps: corps ?? {} }),
   put: (c, corps) => requete("PUT", c, { corps }),
   del: (c) => requete("DELETE", c),
-  envoyer: (c, champs, methode = "POST") => {
+  /** Envoi de fichiers (multipart). limiteMo : taille maximale de l'ensemble des fichiers de l'envoi. */
+  envoyer: (c, champs, methode = "POST", limiteMo = LIMITE_MO) => {
+    const trop = controleTaille(Object.values(champs).filter((v) => v instanceof Blob), limiteMo);
+    if (trop) return Promise.reject(new ApiError(413, trop));
     const f = new FormData();
     Object.entries(champs).forEach(([k, v]) => v !== undefined && v !== null && v !== "" && f.append(k, v));
     return requete(methode, c, { formulaire: f });

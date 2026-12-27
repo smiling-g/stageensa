@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Navbar from "../home/Navbar";
 import { UI } from "../home/icons";
-import { api } from "../../services/api";
+import { api, getSession } from "../../services/api";
+import { controleTaille, LIMITE_MO, tailleLisible } from "../../services/fichiers";
 import "../home/Home.css";
 import "../login/Login.css";
 import "./Verifier.css";
@@ -25,8 +26,48 @@ const ICONES = {
   ko: <><path d="M8.5 8.5l7 7" /><path d="M15.5 8.5l-7 7" /></>,
 };
 
+/** Page publique : on y arrive en scannant le QR code (/verifier/CODE), sans compte. */
 export default function Verifier() {
-  const { code: codeUrl } = useParams();
+  const { code } = useParams();
+  const session = getSession();
+  return (
+    <div className="home auth">
+      <Navbar base="/" />
+      <main className="auth__main">
+        <section className="auth__form-side">
+          <div className="auth__wrap">
+            <h1>Vérifier un document</h1>
+            <p className="auth__sub">Convention de stage ou procès-verbal de soutenance émis par NIStage ENSAKH : vérifiez qu'il est authentique et toujours valable.</p>
+            <VerificationDocument key={code || ""} codeUrl={code} majUrl />
+            <p className="auth__foot">
+              {session ? (
+                <Link className="auth__link" to={`/espace/${session.role}`}>← Retour à mon espace</Link>
+              ) : (
+                <Link className="auth__link" to="/">← Retour à l'accueil</Link>
+              )}
+            </p>
+          </div>
+        </section>
+        <aside className="auth__visual">
+          <figure className="slide slide--cover is-active">
+            <img className="slide__img" src={imgEntreprise} alt="" style={{ objectPosition: "center 30%" }} />
+            <figcaption className="slide__copy slide__copy--bottom">
+              <span className="slide__bar" />
+              <h2>Un document, une preuve</h2>
+              <p>Chaque convention et chaque procès-verbal porte un QR code unique. Si une seule lettre du PDF change, il n'est plus reconnu.</p>
+            </figcaption>
+          </figure>
+        </aside>
+      </main>
+    </div>
+  );
+}
+
+/**
+ * L'outil de vérification (par le code ou par le fichier), utilisé sur la page publique et dans l'espace
+ * du coordinateur et de l'enseignant. majUrl : sur la page publique, l'adresse devient /verifier/CODE.
+ */
+export function VerificationDocument({ codeUrl, majUrl = false }) {
   const [mode, setMode] = useState("code");
   const [code, setCode] = useState(codeUrl ? formaterCode(codeUrl) : "");
   const [fichier, setFichier] = useState(null);
@@ -66,14 +107,23 @@ export default function Verifier() {
     e.preventDefault();
     const brut = code.replace(/-/g, "");
     if (brut.length !== 12) return setErreur("Le code compte 12 caractères : il est imprimé en bas de chaque page du document.");
-    window.history.replaceState(null, "", `/verifier/${brut}`);
+    if (majUrl) window.history.replaceState(null, "", `/verifier/${brut}`);
     lancer(() => api.get(`/api/public/verification/${brut}`));
   };
 
   const verifierFichier = (e) => {
     e.preventDefault();
     if (!fichier) return setErreur("Choisissez le fichier PDF à contrôler.");
+    const trop = controleTaille([fichier]);
+    if (trop) return setErreur(trop);
     lancer(() => api.envoyer("/api/public/verification", { fichier }));
+  };
+
+  // Le fichier choisi est contrôlé tout de suite : l'utilisateur sait avant d'envoyer s'il est trop lourd
+  const choisir = (f) => {
+    setFichier(f);
+    setResultat(null);
+    setErreur(controleTaille([f]) || "");
   };
 
   const changerMode = (m) => {
@@ -83,78 +133,54 @@ export default function Verifier() {
   };
 
   return (
-    <div className="home auth">
-      <Navbar base="/" />
-      <main className="auth__main">
-        <section className="auth__form-side">
-          <div className="auth__wrap">
-            <h1>Vérifier un document</h1>
-            <p className="auth__sub">Convention de stage ou procès-verbal de soutenance émis par NIStage ENSAKH : vérifiez qu'il est authentique et toujours valable.</p>
+    <div className="verif-outil">
+      <div className="verif-modes" role="tablist" aria-label="Méthode de vérification">
+        <button type="button" role="tab" aria-selected={mode === "code"} className={mode === "code" ? "is-active" : ""} onClick={() => changerMode("code")}>Par le code</button>
+        <button type="button" role="tab" aria-selected={mode === "fichier"} className={mode === "fichier" ? "is-active" : ""} onClick={() => changerMode("fichier")}>Par le fichier PDF</button>
+      </div>
 
-            <div className="verif-modes" role="tablist" aria-label="Méthode de vérification">
-              <button type="button" role="tab" aria-selected={mode === "code"} className={mode === "code" ? "is-active" : ""} onClick={() => changerMode("code")}>Par le code</button>
-              <button type="button" role="tab" aria-selected={mode === "fichier"} className={mode === "fichier" ? "is-active" : ""} onClick={() => changerMode("fichier")}>Par le fichier PDF</button>
+      {mode === "code" ? (
+        <form className="auth__card" onSubmit={verifierCode} noValidate>
+          {erreur && <div className="auth__alert" role="alert">{erreur}</div>}
+          <div className="field">
+            <label htmlFor="code">Code de vérification</label>
+            <div className="field__box">
+              <span className="field__icon">{UI.lock}</span>
+              <input id="code" className="verif-code" inputMode="text" autoComplete="off" spellCheck={false} placeholder="7KQ2-M9XA-3PLD" value={code} onChange={(e) => setCode(formaterCode(e.target.value))} />
             </div>
-
-            {mode === "code" ? (
-              <form className="auth__card" onSubmit={verifierCode} noValidate>
-                {erreur && <div className="auth__alert" role="alert">{erreur}</div>}
-                <div className="field">
-                  <label htmlFor="code">Code de vérification</label>
-                  <div className="field__box">
-                    <span className="field__icon">{UI.lock}</span>
-                    <input id="code" className="verif-code" inputMode="text" autoComplete="off" spellCheck={false} placeholder="7KQ2-M9XA-3PLD" value={code} onChange={(e) => setCode(formaterCode(e.target.value))} />
-                  </div>
-                  <p className="verif-aide">Imprimé en bas de chaque page, à côté du QR code.</p>
-                </div>
-                <BoutonEnvoi charge={charge} />
-              </form>
-            ) : (
-              <form className="auth__card" onSubmit={verifierFichier} noValidate>
-                {erreur && <div className="auth__alert" role="alert">{erreur}</div>}
-                <div
-                  className={`verif-depot ${survol ? "is-over" : ""} ${fichier ? "has-file" : ""}`}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => choix.current?.click()}
-                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choix.current?.click())}
-                  onDragOver={(e) => (e.preventDefault(), setSurvol(true))}
-                  onDragLeave={() => setSurvol(false)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setSurvol(false);
-                    if (e.dataTransfer.files[0]) setFichier(e.dataTransfer.files[0]);
-                  }}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M12 17v-6" /><path d="M9.5 13.5L12 11l2.5 2.5" /></svg>
-                  <strong>{fichier ? fichier.name : "Déposez le PDF ici"}</strong>
-                  <span>{fichier ? `${(fichier.size / 1024).toFixed(0)} Ko · cliquez pour en choisir un autre` : "ou cliquez pour le choisir"}</span>
-                  <input ref={choix} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => e.target.files[0] && setFichier(e.target.files[0])} />
-                </div>
-                <p className="verif-aide">Le fichier n'est pas enregistré : le site calcule seulement son empreinte et la compare à celles des documents émis.</p>
-                <BoutonEnvoi charge={charge} />
-              </form>
-            )}
-
-            {charge && !resultat && mode === "code" && codeUrl && <p className="auth__hint">Vérification en cours…</p>}
-            {resultat && <Resultat r={resultat} />}
-
-            <p className="auth__foot">
-              <Link className="auth__link" to="/">← Retour à l'accueil</Link>
-            </p>
+            <p className="verif-aide">Imprimé en bas de chaque page, à côté du QR code.</p>
           </div>
-        </section>
-        <aside className="auth__visual">
-          <figure className="slide slide--cover is-active">
-            <img className="slide__img" src={imgEntreprise} alt="" style={{ objectPosition: "center 30%" }} />
-            <figcaption className="slide__copy slide__copy--bottom">
-              <span className="slide__bar" />
-              <h2>Un document, une preuve</h2>
-              <p>Chaque convention et chaque procès-verbal porte un QR code unique. Si une seule lettre du PDF change, il n'est plus reconnu.</p>
-            </figcaption>
-          </figure>
-        </aside>
-      </main>
+          <BoutonEnvoi charge={charge} />
+        </form>
+      ) : (
+        <form className="auth__card" onSubmit={verifierFichier} noValidate>
+          {erreur && <div className="auth__alert" role="alert">{erreur}</div>}
+          <div
+            className={`verif-depot ${survol ? "is-over" : ""} ${fichier ? "has-file" : ""}`}
+            role="button"
+            tabIndex={0}
+            onClick={() => choix.current?.click()}
+            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choix.current?.click())}
+            onDragOver={(e) => (e.preventDefault(), setSurvol(true))}
+            onDragLeave={() => setSurvol(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setSurvol(false);
+              if (e.dataTransfer.files[0]) choisir(e.dataTransfer.files[0]);
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M12 17v-6" /><path d="M9.5 13.5L12 11l2.5 2.5" /></svg>
+            <strong>{fichier ? fichier.name : "Déposez le PDF ici"}</strong>
+            <span>{fichier ? `${tailleLisible(fichier.size)} · cliquez pour en choisir un autre` : `ou cliquez pour le choisir (PDF, ${LIMITE_MO} Mo maximum)`}</span>
+            <input ref={choix} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => e.target.files[0] && choisir(e.target.files[0])} />
+          </div>
+          <p className="verif-aide">Le fichier n'est pas enregistré : le site calcule seulement son empreinte et la compare à celles des documents émis.</p>
+          <BoutonEnvoi charge={charge} />
+        </form>
+      )}
+
+      {charge && !resultat && mode === "code" && codeUrl && <p className="auth__hint">Vérification en cours…</p>}
+      {resultat && <Resultat r={resultat} />}
     </div>
   );
 }
