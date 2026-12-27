@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CI } from "../coordinator/coordIcons";
 import { api } from "../../services/api";
+import { direNis } from "../../components/nis";
 
 /* ---------- formats ---------- */
 export const fmtDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00" : d).toLocaleDateString("fr-FR") : "—");
@@ -197,9 +198,12 @@ export function useToast() {
         const r = await fn();
         if (succes) montrer(succes);
         if (fete) celebrer();
+        if (succes) direNis({ geste: "joie" });
         return r ?? true;
       } catch (e) {
         montrer(e.message, true);
+        // Nis explique pourquoi l'action est refusée
+        direNis({ erreur: true, geste: "reflexion", texte: e.message, duree: 8000 });
         return false;
       }
     },

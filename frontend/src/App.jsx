@@ -1,6 +1,10 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
 import { getSession } from "./services/api";
 import Home from "./pages/home/Home";
+// three.js n'est chargé que sur la page qui en a besoin
+const ApercuAvatar = lazy(() => import("./pages/apercu/ApercuAvatar"));
+import GuideNis from "./components/GuideNis";
 import Login from "./pages/login/Login";
 import { MotDePasseOublie, ReinitialiserMotDePasse } from "./pages/login/MotDePasse";
 import Register from "./pages/register/Register";
@@ -58,8 +62,10 @@ const communs = (
 export default function App() {
   return (
     <BrowserRouter>
+      <GuideNis />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/apercu-avatar" element={<Suspense fallback={null}><ApercuAvatar /></Suspense>} />
         <Route path="/login" element={<VisiteurSeulement><Login /></VisiteurSeulement>} />
         <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
         <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />

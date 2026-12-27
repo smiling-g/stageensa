@@ -247,6 +247,60 @@ function ActorCard({ actor, pos }) {
   );
 }
 
+/* ---------- En-tête 3D : les étapes d'un stage tournent autour du logo ---------- */
+const ETAPES_3D = [
+  { titre: "Offre publiée", detail: "PFE · Data Engineering", couleur: "#f3d9a4" },
+  { titre: "Candidature acceptée", detail: "Compatibilité 92 %", couleur: "#ffd0c8" },
+  { titre: "Convention signée", detail: "CONV-2027-0042", couleur: "#d9f2e3" },
+  { titre: "Encadrant affecté", detail: "Suivi tous les 15 jours", couleur: "#dfe7ff" },
+  { titre: "Rapport final déposé", detail: "PDF · 2,4 Mo", couleur: "#f6e0ff" },
+  { titre: "Soutenance", detail: "16,5 / 20 · Très bien", couleur: "#fff1c9" },
+];
+
+function Scene3D() {
+  const ref = useRef(null);
+  // La scène suit doucement la souris (parallaxe) ; rien ne bouge si l'utilisateur préfère moins d'animations
+  useEffect(() => {
+    const scene = ref.current;
+    if (!scene || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let image = 0;
+    const suivre = (e) => {
+      cancelAnimationFrame(image);
+      image = requestAnimationFrame(() => {
+        scene.style.setProperty("--mx", ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+        scene.style.setProperty("--my", ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+      });
+    };
+    window.addEventListener("pointermove", suivre, { passive: true });
+    return () => (window.removeEventListener("pointermove", suivre), cancelAnimationFrame(image));
+  }, []);
+  return (
+    <div className="scene3d" ref={ref} aria-hidden="true">
+      <div className="scene3d__monde">
+        <div className="scene3d__sol" />
+        <div className="scene3d__anneau">
+          {ETAPES_3D.map((e, i) => (
+            <div key={e.titre} className="scene3d__carte" style={{ "--i": i, "--n": ETAPES_3D.length, "--c": e.couleur }}>
+              {/* la face tourne en sens inverse de l'anneau : la carte reste toujours face à nous */}
+              <div className="scene3d__face">
+                <span className="scene3d__puce">{i + 1}</span>
+                <strong>{e.titre}</strong>
+                <small>{e.detail}</small>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="scene3d__noyau">
+          <span className="scene3d__halo" />
+          <div className="scene3d__medaillon">
+            <Logo height={92} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Page ---------- */
 
 export default function Home() {
@@ -259,6 +313,7 @@ export default function Home() {
       <main>
         {/* ===== Hero ===== */}
         <div className="hero-bg">
+        <div className="hero-3d">
         <section className="hero">
           <span className="pill">Plateforme officielle • ENSA Khouribga</span>
           <h1>Tout l'écosystème stages &amp; PFE connecté</h1>
@@ -276,6 +331,8 @@ export default function Home() {
             </a>
           </div>
         </section>
+        <Scene3D />
+        </div>
         </div>
 
         {/* ===== Écosystème ===== */}
