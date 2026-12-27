@@ -203,12 +203,13 @@ public class DonneesLocales implements CommandLineRunner {
             a.setEnseignant(e == hamza ? tazi : alami);
             em.persist(a);
             if (e == imane) soutenanceHier(c, a1, alami, bennani, tazi);
-            if (e == hamza) em.persist(rapportFinal(c));
+            if (e == hamza) em.persist(rapportFinal(c, RapportsDemo.copiePartielle(e.getNomComplet(), iid.getNom(), annee.getLibelle()), 2));
         }
     }
 
     private void soutenanceHier(Convention c, Salle salle, Enseignant encadrant, Enseignant president, Enseignant examinateur) {
-        em.persist(rapportFinal(c));
+        var e = c.getCandidature().getEtudiant();
+        em.persist(rapportFinal(c, RapportsDemo.original(e.getNomComplet(), e.getFiliere().getNom(), c.getAnneeUniversitaire().getLibelle()), 10));
         Soutenance s = new Soutenance();
         s.setConvention(c);
         s.setDateHeure(LocalDateTime.of(LocalDate.now().minusDays(1), LocalTime.of(10, 0)));
@@ -227,10 +228,11 @@ public class DonneesLocales implements CommandLineRunner {
         em.persist(s);
     }
 
-    private static RapportFinal rapportFinal(Convention c) {
+    // Vrais rapports (texte lisible) pour montrer l'anti-plagiat : celui de Hamza, déposé après, recopie une partie de celui d'Imane
+    private static RapportFinal rapportFinal(Convention c, byte[] pdf, int deposeIlYaJours) {
         RapportFinal r = new RapportFinal();
+        r.setDateDepot(LocalDateTime.now().minusDays(deposeIlYaJours));
         r.setConvention(c);
-        byte[] pdf = "%PDF-1.4\n%%EOF\n".getBytes();
         r.setFichier(new Fichier("rapport-final.pdf", "application/pdf", pdf));
         r.setTailleOctets(pdf.length);
         return r;

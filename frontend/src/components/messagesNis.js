@@ -8,6 +8,7 @@ const VISITEUR = {
   "/reinitialiser-mot-de-passe": { geste: "reflexion", texte: "Choisis un nouveau mot de passe d'au moins 8 caractères, puis connecte-toi avec lui." },
   "/register": { geste: "salut", texte: "Choisis ton profil pour créer ton compte. Les enseignants et les coordinateurs reçoivent leur compte de l'école." },
   "/register/etudiant": { geste: "reflexion", texte: "Pour créer ton compte, il te faut ton numéro étudiant : seuls les étudiants de la liste de l'école peuvent s'inscrire." },
+  "/verifier": { geste: "reflexion", texte: "Scanne le QR code d'une convention ou d'un procès-verbal, ou saisis son code : je te dis s'il est authentique et toujours valable." },
   "/register/entreprise": { geste: "salut", texte: "Après votre inscription, le coordinateur valide votre compte. Vous pourrez ensuite publier vos offres." },
 };
 
@@ -32,8 +33,9 @@ const ESPACES = {
   },
   enseignant: {
     "": { geste: "salut", texte: "Bonjour ! Voici vos étudiants encadrés et vos prochaines soutenances." },
-    etudiants: { geste: "reflexion", texte: "Suivez les rapports de vos étudiants et donnez-leur votre avis." },
+    etudiants: { geste: "reflexion", texte: "Suivez les rapports de vos étudiants et donnez-leur votre avis. Pour un PFE, l'anti-plagiat compare le rapport final aux rapports déposés avant lui." },
     soutenances: { geste: "reflexion", texte: "Voici vos jurys. Après la soutenance, saisissez votre note : elle est verrouillée une fois le procès-verbal validé." },
+    "anti-plagiat": { geste: "reflexion", texte: "Les rapports finals de vos étudiants et de vos jurys, du plus suspect au moins suspect. Cliquez sur une ligne pour lire les passages repris." },
     notifications: { geste: "salut", texte: "Toutes vos notifications sont ici. Les plus importantes arrivent aussi par e-mail." },
     profil: { geste: "salut", texte: "Modifiez ici vos informations et votre mot de passe." },
   },
@@ -43,7 +45,9 @@ const ESPACES = {
     offres: { geste: "reflexion", texte: "Validez ou refusez les offres pour votre filière : vos étudiants ne voient que celles que vous avez validées." },
     conventions: { geste: "reflexion", texte: "Vérifiez et validez les conventions : le PDF est généré avec son numéro unique." },
     encadrement: { geste: "reflexion", texte: "Affectez un encadrant à chaque stage signé, dans la limite d'étudiants fixée dans les paramètres." },
-    soutenances: { geste: "salut", texte: "Planifiez les soutenances des PFE et composez les jurys." },
+    soutenances: { geste: "salut", texte: "Planifiez les soutenances des PFE et composez les jurys. La pastille « Ressemblance » donne le résultat de l'anti-plagiat du rapport final." },
+    "anti-plagiat": { geste: "reflexion", texte: "Tous les rapports finals de l'année, chacun comparé aux rapports déposés avant lui. Une ligne rouge mérite d'être lue avant la soutenance." },
+    observatoire: { geste: "joie", texte: "Voici ce que demandent les entreprises, comparé aux compétences de vos étudiants : les écarts montrent ce qu'il faudrait renforcer dans les cours." },
     utilisateurs: { geste: "reflexion", texte: "Gérez les comptes : un compte désactivé ne peut plus se connecter, mais son historique est gardé." },
     "liste-ecole": { geste: "reflexion", texte: "Ajoutez, corrigez ou retirez des étudiants, un par un ou avec un fichier CSV." },
     parametres: { geste: "reflexion", texte: "Ici, vous réglez les valeurs des règles : délais, nombre de candidatures, pondération des notes…" },
@@ -60,6 +64,7 @@ const GENERAL_OFFRES = { geste: "reflexion", texte: "Vous consultez les offres :
 export function messagePour(chemin, session) {
   const propre = chemin.replace(/\/+$/, "") || "/";
   if (VISITEUR[propre]) return VISITEUR[propre];
+  if (propre.startsWith("/verifier/")) return VISITEUR["/verifier"];
   const m = propre.match(/^\/espace\/([a-z]+)(?:\/([a-z-]+))?/);
   if (!m) return null;
   const [, role, page = ""] = m;

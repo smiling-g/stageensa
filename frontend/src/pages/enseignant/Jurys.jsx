@@ -5,6 +5,7 @@ import { api } from "../../services/api";
 import { CarteSoutenance } from "../etudiant/Suivi";
 import { Bouton, Carte, Chargement, EnTete, Statut, useApi, useToast } from "../espace/ui";
 import { libelle } from "../espace/libelles";
+import { PastillePlagiat } from "../espace/Plagiat";
 
 export default function Jurys() {
   const { moi } = useOutletContext();
@@ -27,6 +28,7 @@ export default function Jurys() {
                   <Carte key={s.id} titre={s.etudiant} extra={<Statut s={s.pvValide ? "VALIDEE" : commencee ? "EN_ATTENTE" : "BROUILLON"} label={s.pvValide ? "PV validé" : commencee ? "Notes en cours" : "À venir"} />}>
                     <p className="es-muted">{s.sujet} · {s.entreprise}</p>
                     <CarteSoutenance s={s} montrer={montrer} />
+                    <div className="es-inline" style={{ marginTop: "0.6rem" }}><PastillePlagiat conventionId={s.conventionId} etudiant={s.etudiant} /></div>
                     {moiJury && (
                       <div className="es-section">
                         <h4>Ma note ({libelle(moiJury.role)})</h4>

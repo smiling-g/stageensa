@@ -21,6 +21,8 @@ import ma.ensa.backend.candidature.StatutCandidature;
 import ma.ensa.backend.commun.Fichier;
 import ma.ensa.backend.compte.EtudiantReference;
 import ma.ensa.backend.convention.Convention;
+import ma.ensa.backend.authenticite.AuthenticiteService;
+import ma.ensa.backend.authenticite.TypeDocument;
 import ma.ensa.backend.convention.ConventionPdfService;
 import ma.ensa.backend.convention.StatutConvention;
 import ma.ensa.backend.offre.Offre;
@@ -60,6 +62,7 @@ public class JeuDeDemo implements CommandLineRunner {
     private final AnneeUniversitaireRepository anneeRepository;
     private final PasswordEncoder passwordEncoder;
     private final ConventionPdfService pdfService;
+    private final AuthenticiteService authenticiteService;
     private final String motDePasseDemo;
 
     private final Map<String, Filiere> filieres = new HashMap<>();
@@ -72,7 +75,7 @@ public class JeuDeDemo implements CommandLineRunner {
 
     public JeuDeDemo(UtilisateurRepository utilisateurRepository, FiliereRepository filiereRepository,
             CompetenceRepository competenceRepository, AnneeUniversitaireRepository anneeRepository,
-            PasswordEncoder passwordEncoder, ConventionPdfService pdfService,
+            PasswordEncoder passwordEncoder, ConventionPdfService pdfService, AuthenticiteService authenticiteService,
             @Value("${stageensa.demo.mot-de-passe:}") String motDePasseDemo) {
         this.utilisateurRepository = utilisateurRepository;
         this.filiereRepository = filiereRepository;
@@ -80,6 +83,7 @@ public class JeuDeDemo implements CommandLineRunner {
         this.anneeRepository = anneeRepository;
         this.passwordEncoder = passwordEncoder;
         this.pdfService = pdfService;
+        this.authenticiteService = authenticiteService;
         this.motDePasseDemo = motDePasseDemo;
     }
 
@@ -438,7 +442,10 @@ public class JeuDeDemo implements CommandLineRunner {
         em.persist(c);
         if (statut == StatutConvention.VALIDEE || statut == StatutConvention.SIGNEE) {
             c.setNumero(String.format("CONV-%d-%04d", AUJOURDHUI.getYear(), ++numeroConvention2026)); // RG30
-            c.setPdf(new Fichier(c.getNumero() + ".pdf", "application/pdf", pdfService.generer(c)));
+            var verification = authenticiteService.nouvelleVerification();
+            byte[] pdf = pdfService.generer(c, verification, LocalDate.now());
+            c.setPdf(new Fichier(c.getNumero() + ".pdf", "application/pdf", pdf));
+            authenticiteService.enregistrer(verification, TypeDocument.CONVENTION, c, pdf, false);
         }
         if (statut == StatutConvention.SIGNEE) {
             c.setVersionSignee(new Fichier(c.getNumero() + "-signee.pdf", "application/pdf", c.getPdf().getContenu()));

@@ -52,9 +52,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/moi").authenticated()
                         .requestMatchers("/api/health", "/api/auth/**", "/error").permitAll()
+                        // Vérification publique des documents officiels (QR code), sans compte
+                        .requestMatchers("/api/public/verification/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/referentiel/**", "/api/statistiques-publiques").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers("/api/comptes/**", "/api/taches/**", "/api/journal/**", "/api/annees/**", "/api/exports/**").hasRole("COORDINATEUR")
+                        .requestMatchers("/api/comptes/**", "/api/taches/**", "/api/journal/**", "/api/annees/**", "/api/exports/**", "/api/observatoire/**").hasRole("COORDINATEUR")
                         .requestMatchers(HttpMethod.PUT, "/api/parametres/**").hasRole("COORDINATEUR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o

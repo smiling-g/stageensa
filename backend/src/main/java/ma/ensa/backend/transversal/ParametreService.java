@@ -35,6 +35,7 @@ public class ParametreService implements ApplicationRunner {
     public static final String MENTION_ASSEZ_BIEN = "note.mention_assez_bien";
     public static final String MENTION_BIEN = "note.mention_bien";
     public static final String MENTION_TRES_BIEN = "note.mention_tres_bien";
+    public static final String PLAGIAT_SEUIL_ALERTE = "plagiat.seuil_alerte";
 
     private static final Map<String, String[]> DEFAUTS = new LinkedHashMap<>();
     static {
@@ -58,6 +59,8 @@ public class ParametreService implements ApplicationRunner {
         DEFAUTS.put(MENTION_ASSEZ_BIEN, new String[] {"12", "Note minimale pour la mention assez bien (RG42)"});
         DEFAUTS.put(MENTION_BIEN, new String[] {"14", "Note minimale pour la mention bien (RG42)"});
         DEFAUTS.put(MENTION_TRES_BIEN, new String[] {"16", "Note minimale pour la mention très bien (RG42)"});
+        // Ajout hors cahier des charges
+        DEFAUTS.put(PLAGIAT_SEUIL_ALERTE, new String[] {"25", "Anti-plagiat : taux de ressemblance (en %) d'un rapport final à partir duquel l'encadrant et le coordinateur sont alertés"});
     }
 
     private final ParametreRepository parametreRepository;

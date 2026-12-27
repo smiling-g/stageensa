@@ -1,0 +1,76 @@
+/* Observatoire des compétences (ajout hors cahier des charges) */
+.ob-filtre {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.ob-filtre select { min-width: 240px; }
+.ob-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.ob-chiffre {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 1rem 1.1rem;
+}
+.ob-chiffre > div { display: grid; min-width: 0; }
+.ob-chiffre strong { font-size: 1.7rem; line-height: 1.1; color: var(--ink); }
+.ob-chiffre .ob-chiffre__texte { font-size: 1.15rem; overflow-wrap: anywhere; }
+.ob-chiffre span:not(.co-tile__icon) { font-weight: 700; font-size: 0.86rem; }
+.ob-chiffre small { color: var(--muted); font-size: 0.76rem; }
+.ob-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ob-grid > * { min-width: 0; }
+
+.ob-ecarts, .ob-tendances { display: grid; gap: 0.85rem; margin: 0; padding: 0; list-style: none; }
+.ob-ecarts__tete { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.3rem; }
+.ob-barre { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; margin-top: 0.2rem; }
+.ob-barre small { color: var(--muted); font-size: 0.74rem; white-space: nowrap; }
+.ob-barre__piste { height: 8px; border-radius: 99px; background: var(--tint); overflow: hidden; }
+.ob-barre__piste i { display: block; height: 100%; border-radius: inherit; transition: width 0.6s ease; }
+.ob-barre--offres i { background: linear-gradient(90deg, #e04b4b, var(--red)); }
+.ob-barre--etudiants i { background: #9a8285; }
+.es-sombre .ob-barre--etudiants i { background: #c2a9ac; }
+
+.ob-pastille {
+  flex: none;
+  padding: 0.15rem 0.5rem;
+  border-radius: 99px;
+  background: var(--tint-red);
+  color: var(--red);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+.ob-pastille.is-baisse { background: var(--tint); color: var(--muted); }
+.ob-tendances li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+.ob-tendances strong { overflow-wrap: anywhere; }
+.ob-fleche { font-size: 0.7rem; }
+.ob-fleche.is-hausse { color: var(--red); }
+.ob-fleche.is-baisse { color: var(--muted); }
+.ob-note { margin-top: 1rem; font-size: 0.8rem; }
+
+@media (max-width: 1100px) {
+  .ob-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ob-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .ob-kpis { grid-template-columns: minmax(0, 1fr); }
+  .ob-barre { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+  .ob-tendances li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ob-tendances li .es-muted { grid-column: 2 / -1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-barre__piste i { transition: none; }
+}

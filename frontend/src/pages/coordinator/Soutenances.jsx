@@ -5,6 +5,7 @@ import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { CarteSoutenance } from "../etudiant/Suivi";
 import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Motif, Statut, Tableau, fmtDate, useApi, useToast } from "../espace/ui";
+import { PastillePlagiat } from "../espace/Plagiat";
 
 export default function Soutenances() {
   const { lectureSeule, rafraichir } = useOutletContext();
@@ -31,6 +32,7 @@ export default function Soutenances() {
             { label: "Étudiant", cell: (s) => <><strong>{s.etudiant}</strong><small>{s.filiere} · {s.entreprise}</small></> },
             { label: "Sujet", cell: (s) => <span className="co-clamp">{s.sujet}</span> },
             { label: "Fin du stage", cell: (s) => <>{fmtDate(s.dateFin)}<small>{s.rapportFinalDepose ? "rapport final déposé" : "rapport final manquant"}</small></> },
+            { label: "Anti-plagiat", cell: (s) => (s.rapportFinalDepose ? <PastillePlagiat conventionId={s.conventionId} etudiant={s.etudiant} /> : <small>—</small>) },
             { label: "Encadrant", cell: (s) => s.enseignant || <em>à affecter</em> },
             { label: "", cell: (s) => !lectureSeule && <Bouton variante="primary" icone="calendar" onClick={() => setPlanif(s)}>Planifier</Bouton> },
           ]}
@@ -50,6 +52,7 @@ export default function Soutenances() {
                       <p className="es-muted">{s.sujet} · {s.entreprise} · {s.filiere}</p>
                       <CarteSoutenance s={s} montrer={montrer} />
                       <div className="es-muted">{s.jury.map((m) => `${m.enseignant} : ${m.note ?? "—"}`).join(" · ")}</div>
+                      <div className="es-inline" style={{ marginTop: "0.6rem" }}><PastillePlagiat conventionId={s.conventionId} etudiant={s.etudiant} /></div>
                       {!lectureSeule && (
                         <div className="es-actions">
                           {!s.pvValide && <Bouton variante="primary" icone="check" disabled={!complet} title={complet ? "" : "Les 3 notes et l'évaluation du tuteur sont nécessaires"}

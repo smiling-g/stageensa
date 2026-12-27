@@ -8,6 +8,7 @@ import GuideNis from "./components/GuideNis";
 import Login from "./pages/login/Login";
 import { MotDePasseOublie, ReinitialiserMotDePasse } from "./pages/login/MotDePasse";
 import Register from "./pages/register/Register";
+import Verifier from "./pages/verifier/Verifier";
 import EspaceLayout from "./pages/espace/EspaceLayout";
 import Notifications from "./pages/espace/Notifications";
 import Profil from "./pages/espace/Profil";
@@ -32,6 +33,8 @@ import Dashboard from "./pages/coordinator/Dashboard";
 import Validations from "./pages/coordinator/Validations";
 import Encadrement from "./pages/coordinator/Encadrement";
 import Soutenances from "./pages/coordinator/Soutenances";
+import Observatoire from "./pages/coordinator/Observatoire";
+import CentrePlagiat from "./pages/espace/CentrePlagiat";
 import { Annees, Journal, ListeEcole, Parametres, Utilisateurs } from "./pages/coordinator/Gestion";
 
 function Introuvable() {
@@ -69,6 +72,9 @@ export default function App() {
         <Route path="/login" element={<VisiteurSeulement><Login /></VisiteurSeulement>} />
         <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
         <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
+        {/* Ajout : vérification publique des documents officiels (QR code) */}
+        <Route path="/verifier" element={<Verifier />} />
+        <Route path="/verifier/:code" element={<Verifier />} />
         <Route path="/register" element={<VisiteurSeulement><Register /></VisiteurSeulement>} />
         <Route path="/register/:role" element={<VisiteurSeulement><Register /></VisiteurSeulement>} />
 
@@ -94,6 +100,7 @@ export default function App() {
           <Route index element={<TableauEnseignant />} />
           <Route path="etudiants" element={<MesEtudiants />} />
           <Route path="soutenances" element={<Jurys />} />
+          <Route path="anti-plagiat" element={<CentrePlagiat />} />
           {communs}
         </Route>
 
@@ -104,6 +111,8 @@ export default function App() {
           <Route path="conventions" element={<Validations type="conventions" />} />
           <Route path="encadrement" element={<Encadrement />} />
           <Route path="soutenances" element={<Soutenances />} />
+          <Route path="observatoire" element={<Observatoire />} />
+          <Route path="anti-plagiat" element={<CentrePlagiat />} />
           <Route path="utilisateurs" element={<Utilisateurs />} />
           <Route path="liste-ecole" element={<ListeEcole />} />
           <Route path="parametres" element={<Parametres />} />

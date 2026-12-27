@@ -26,11 +26,16 @@ public class ProcesVerbalPdfService {
     private static final Font GRANDE_NOTE = new Font(Font.HELVETICA, 26, Font.BOLD, PdfMiseEnPage.ROUGE_FONCE);
     private static final Font DECISION = new Font(Font.HELVETICA, 13, Font.BOLD, PdfMiseEnPage.ROUGE_FONCE);
 
-    public byte[] generer(Soutenance s, Double moyenneJury, EvaluationTuteur evaluation) {
+    /**
+     * @param verification code et lien imprimés dans le QR code (null : pas de cadre d'authenticité)
+     * @param dateValidation date de validation du PV (gardée telle quelle si le PDF est régénéré)
+     */
+    public byte[] generer(Soutenance s, Double moyenneJury, EvaluationTuteur evaluation,
+            PdfMiseEnPage.Verification verification, LocalDate dateValidation) {
         var c = s.getConvention();
         var etudiant = c.getCandidature().getEtudiant();
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
-        Document doc = PdfMiseEnPage.ouvrir(sortie, "PV · Convention N° " + c.getNumero());
+        Document doc = PdfMiseEnPage.ouvrir(sortie, "PV · Convention N° " + c.getNumero(), verification);
         PdfMiseEnPage.entete(doc);
         PdfMiseEnPage.titre(doc, "PROCÈS-VERBAL DE SOUTENANCE", "Projet de fin d'études",
                 "Année universitaire " + c.getAnneeUniversitaire().getLibelle() + "   ·   Convention N° " + c.getNumero());
@@ -92,7 +97,7 @@ public class ProcesVerbalPdfService {
         res.addCell(droite);
         doc.add(res);
 
-        doc.add(PdfMiseEnPage.texte("Procès-verbal validé le " + PdfMiseEnPage.date(LocalDate.now())
+        doc.add(PdfMiseEnPage.texte("Procès-verbal validé le " + PdfMiseEnPage.date(dateValidation)
                 + ". Les notes sont verrouillées : toute modification exige un déverrouillage motivé par le coordinateur."));
 
         var membres = s.getJury().getMembres();

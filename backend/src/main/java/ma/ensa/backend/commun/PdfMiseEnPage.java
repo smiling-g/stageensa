@@ -49,15 +49,38 @@ public final class PdfMiseEnPage {
     private static final Font RAISON_SOCIALE = new Font(Font.HELVETICA, 11, Font.BOLD, ROUGE_FONCE);
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final Font AUTHENTICITE = new Font(Font.HELVETICA, 8, Font.BOLD, ROUGE_FONCE);
+    private static final Font CODE = new Font(Font.COURIER, 8.5f, Font.BOLD, TEXTE);
+    private static final float TAILLE_QR = 46;
+
+    /**
+     * Ce qu'il faut imprimer pour vérifier un document : son code secret (12 caractères, impossible à deviner)
+     * et le lien de la page de vérification, que contient le QR code.
+     */
+    public record Verification(String code, String lien, String site) {
+
+        /** Code lisible par groupes de 4 : 7KQ2-M9XA-3PLD. */
+        public String codeAffiche() {
+            return code.substring(0, 4) + "-" + code.substring(4, 8) + "-" + code.substring(8);
+        }
+    }
 
     private PdfMiseEnPage() {
     }
 
     /** Ouvre un document A4 avec le pied de page « NIStage ENSAKH · référence · page ». */
     public static Document ouvrir(ByteArrayOutputStream sortie, String reference) {
-        Document doc = new Document(PageSize.A4, 45, 45, 36, 56);
+        return ouvrir(sortie, reference, null);
+    }
+
+    /**
+     * Même document, avec en pied de chaque page le QR code de vérification et son code (ajout hors cahier des charges) :
+     * il ne prend pas de place dans le texte, et chaque page agrafée reste vérifiable seule.
+     */
+    public static Document ouvrir(ByteArrayOutputStream sortie, String reference, Verification verification) {
+        Document doc = new Document(PageSize.A4, 45, 45, 36, verification == null ? 56 : 64);
         PdfWriter writer = PdfWriter.getInstance(doc, sortie);
-        writer.setPageEvent(new PiedDePage(reference));
+        writer.setPageEvent(new PiedDePage(reference, verification));
         doc.open();
         return doc;
     }
@@ -288,29 +311,57 @@ public final class PdfMiseEnPage {
         }
     }
 
-    /** Pied de page de chaque page : trait fin, plateforme et date à gauche, référence et page à droite. */
+    /**
+     * Pied de page de chaque page : trait fin, plateforme et date à gauche, référence et page à droite.
+     * Document vérifiable : QR code à gauche et, à côté, le code à saisir sur la page de vérification.
+     */
     private static final class PiedDePage extends PdfPageEventHelper {
         private final String reference;
+        private final Verification verification;
+        private final Image qr;
 
-        PiedDePage(String reference) {
+        PiedDePage(String reference, Verification verification) {
             this.reference = reference;
+            this.verification = verification;
+            this.qr = verification == null ? null : QrCodes.image(verification.lien(), TAILLE_QR);
         }
 
         @Override
         public void onEndPage(PdfWriter writer, Document document) {
             PdfContentByte cb = writer.getDirectContent();
-            float y = document.bottom() - 18;
+            String genere = "Document généré par NIStage ENSAKH le " + LocalDate.now().format(DATE);
+            String page = reference + "  ·  Page " + writer.getPageNumber();
+            if (verification == null) {
+                float y = document.bottom() - 18;
+                trait(cb, document.left(), document.right(), y + 10);
+                ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase(genere, PETIT_GRIS), document.left(), y, 0);
+                ColumnText.showTextAligned(cb, Element.ALIGN_RIGHT, new Phrase(page, PETIT_GRIS), document.right(), y, 0);
+                return;
+            }
+            float haut = document.bottom() - 6;               // trait juste sous le texte de la page
+            float basQr = haut - 4 - TAILLE_QR;
+            trait(cb, document.left(), document.right(), haut);
+            cb.addImage(qr, TAILLE_QR, 0, 0, TAILLE_QR, document.left() - 3, basQr);
+            float x = document.left() + TAILLE_QR + 4;
+            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase(genere, PETIT_GRIS), x, haut - 13, 0);
+            ColumnText.showTextAligned(cb, Element.ALIGN_RIGHT, new Phrase(page, PETIT_GRIS), document.right(), haut - 13, 0);
+            Phrase code = new Phrase();
+            code.add(new Chunk("Authenticité : ", AUTHENTICITE));
+            code.add(new Chunk("scannez le QR code ou saisissez le code ", PETIT_GRIS));
+            code.add(new Chunk(verification.codeAffiche(), CODE));
+            code.add(new Chunk(" sur " + verification.site() + "/verifier", PETIT_GRIS));
+            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, code, x, haut - 25, 0);
+            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase(
+                    "Le site indique si le document est valable. Toute modification de ce PDF est détectée en le déposant sur la même page.",
+                    PETIT_GRIS), x, haut - 36, 0);
+        }
+
+        private static void trait(PdfContentByte cb, float gauche, float droite, float y) {
             cb.setColorStroke(BORDURE);
             cb.setLineWidth(0.6f);
-            cb.moveTo(document.left(), y + 10);
-            cb.lineTo(document.right(), y + 10);
+            cb.moveTo(gauche, y);
+            cb.lineTo(droite, y);
             cb.stroke();
-            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT,
-                    new Phrase("Document généré par NIStage ENSAKH le " + LocalDate.now().format(DATE), PETIT_GRIS),
-                    document.left(), y, 0);
-            ColumnText.showTextAligned(cb, Element.ALIGN_RIGHT,
-                    new Phrase(reference + "  ·  Page " + writer.getPageNumber(), PETIT_GRIS),
-                    document.right(), y, 0);
         }
     }
 }

@@ -16,11 +16,16 @@ import ma.ensa.backend.offre.TypeOffre;
 /**
  * F4.4, RG30 : génère le PDF de la convention à partir de la version validée (OpenPDF).
  * En-tête à trois logos : ENSA Khouribga, NIStage ENSAKH et l'entreprise (son nom si elle n'a pas déposé de logo).
+ * En pied de chaque page : le QR code et le code de vérification (ajout hors cahier des charges).
  */
 @Service
 public class ConventionPdfService {
 
-    public byte[] generer(Convention c) {
+    /**
+     * @param verification code et lien imprimés dans le QR code (null : pas de cadre d'authenticité)
+     * @param dateValidation date de validation par le coordinateur (gardée telle quelle si le PDF est régénéré)
+     */
+    public byte[] generer(Convention c, PdfMiseEnPage.Verification verification, LocalDate dateValidation) {
         var cand = c.getCandidature();
         var etudiant = cand.getEtudiant();
         var entreprise = cand.getOffre().getEntreprise();
@@ -28,7 +33,7 @@ public class ConventionPdfService {
         byte[] logo = entreprise.getLogo() == null ? null : Fichiers.charger(entreprise.getLogo()).getContenu();
 
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
-        Document doc = PdfMiseEnPage.ouvrir(sortie, "Convention N° " + c.getNumero());
+        Document doc = PdfMiseEnPage.ouvrir(sortie, "Convention N° " + c.getNumero(), verification);
         PdfMiseEnPage.enteteAvecEntreprise(doc, logo, entreprise.getRaisonSociale());
         PdfMiseEnPage.titre(doc, "CONVENTION DE STAGE", libelleType(cand.getOffre().getType()),
                 "N° " + c.getNumero() + "   ·   Année universitaire " + c.getAnneeUniversitaire().getLibelle());
@@ -61,7 +66,7 @@ public class ConventionPdfService {
                 + "et à désigner un tuteur chargé de l'accompagner. L'étudiant(e) s'engage à respecter le règlement intérieur "
                 + "de l'entreprise et à déposer des rapports d'avancement réguliers sur la plateforme NIStage ENSAKH. "
                 + "Toute modification de la présente convention après signature fait l'objet d'un avenant."));
-        doc.add(PdfMiseEnPage.texte("Convention validée par le coordinateur le " + PdfMiseEnPage.date(LocalDate.now()) + "."));
+        doc.add(PdfMiseEnPage.texte("Convention validée par le coordinateur le " + PdfMiseEnPage.date(dateValidation) + "."));
 
         PdfMiseEnPage.signatures(doc,
                 new String[] {"L'étudiant(e)", "L'entreprise", "L'établissement"},

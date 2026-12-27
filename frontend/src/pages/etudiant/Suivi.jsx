@@ -120,7 +120,7 @@ export default function Suivi() {
                         {c.noteFinale != null && <><br /><strong>Note finale : {c.noteFinale} / 20</strong></>}</p>
                     ) : (
                       <>
-                        <Champ label="Rapport final (PDF, 20 Mo maximum)" aide="À déposer avant la planification de la soutenance.">
+                        <Champ label="Rapport final (PDF, 20 Mo maximum)" aide="À déposer avant la planification de la soutenance. Il est comparé automatiquement aux autres rapports finals (anti-plagiat).">
                           <div className="es-inline">
                             <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
                               Déposer le rapport final
