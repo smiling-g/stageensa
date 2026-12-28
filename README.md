@@ -190,7 +190,7 @@ stageensa/
 | Problème | Solution |
 |---|---|
 | `release version 21 not supported` ou erreur sur `JAVA_HOME` | Installer un JDK 21 et faire pointer `JAVA_HOME` vers lui |
-| Le back-end demande `DB_URL` | Le profil `local` manque : reprendre la commande de l'étape 2 en entier |
+| Le back-end s'arrête avec `'url' must start with "jdbc"` | Le profil `local` manque : reprendre la commande de l'étape 2 en entier |
 | Le port 8081 est déjà utilisé | Fermer l'autre programme : en local, le site cherche l'API sur ce port |
 | Le site s'ouvre mais ne charge aucune donnée | Vérifier que http://localhost:8081/api/health répond et ouvrir le site par `http://localhost:5173` |
 | Connexion refusée avec un bon mot de passe | Choisir le profil qui correspond au compte |
