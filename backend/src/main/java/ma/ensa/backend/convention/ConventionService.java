@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import ma.ensa.backend.candidature.Candidature;
 import ma.ensa.backend.commun.AccesRefuseException;
 import ma.ensa.backend.commun.BusinessException;
+import ma.ensa.backend.commun.Dates;
 import ma.ensa.backend.authenticite.AuthenticiteService;
 import ma.ensa.backend.authenticite.TypeDocument;
 import ma.ensa.backend.commun.Fichier;
@@ -328,7 +329,7 @@ public class ConventionService {
             for (Convention c : conventionRepository.findByStatutOrderByIdAsc(st)) {
                 if (c.isAlerteEnvoyee() || c.getDateDebut() == null || c.getDateDebut().isAfter(limite)) continue;
                 var etudiant = c.getCandidature().getEtudiant();
-                String msg = "La convention de " + etudiant.getNomComplet() + " (stage du " + c.getDateDebut()
+                String msg = "La convention de " + etudiant.getNomComplet() + " (stage du " + Dates.jour(c.getDateDebut())
                         + ") n'est pas encore signée (RG28).";
                 notificationService.notifier(etudiant, "CONVENTION_NON_SIGNEE", msg);
                 notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_NON_SIGNEE", msg);

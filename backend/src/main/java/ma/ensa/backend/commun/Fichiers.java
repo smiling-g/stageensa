@@ -1,6 +1,7 @@
 package ma.ensa.backend.commun;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import org.hibernate.Hibernate;
 import org.springframework.http.ContentDisposition;
@@ -28,11 +29,23 @@ public final class Fichiers {
         if (f.getSize() > tailleMaxOctets) {
             throw new BusinessException(libelle + " : fichier trop volumineux (" + (tailleMaxOctets / (1024 * 1024)) + " Mo maximum)");
         }
+        byte[] octets;
         try {
-            return new Fichier(nom, MediaType.APPLICATION_PDF_VALUE, f.getBytes());
+            octets = f.getBytes();
         } catch (IOException e) {
             throw new BusinessException(libelle + " : lecture du fichier impossible");
         }
+        if (!commenceCommeUnPdf(octets)) {
+            throw new BusinessException(libelle + " : ce fichier n'est pas un vrai PDF. Exportez votre document en PDF, "
+                    + "changer son extension ne suffit pas");
+        }
+        return new Fichier(nom, MediaType.APPLICATION_PDF_VALUE, octets);
+    }
+
+    /** Un vrai PDF porte la signature « %PDF- » dans ses premiers octets (un fichier Word renommé en .pdf ne l'a pas). */
+    private static boolean commenceCommeUnPdf(byte[] octets) {
+        String debut = new String(octets, 0, Math.min(octets.length, 1024), StandardCharsets.ISO_8859_1);
+        return debut.contains("%PDF-");
     }
 
     /** Vérifie qu'un fichier envoyé est une vraie image PNG ou JPG (signature des premiers octets) de taille acceptable. */

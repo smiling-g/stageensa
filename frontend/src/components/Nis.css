@@ -145,6 +145,13 @@
   .nis-guide, .nis-pastille { display: none; }
 }
 
+/* Connexion, inscription, mot de passe, vérification, quand la page n'a qu'une colonne (téléphone) : Nis se place sous
+   le formulaire, sinon sa bulle cache le bouton « Se connecter » et la page est trop courte pour défiler */
+@media (max-width: 779px) {
+  #root:has(> .auth) { display: flex; flex-direction: column; }
+  #root:has(> .auth) > .nis-guide { order: 1; position: static; padding: 0 0.75rem 0.75rem; background: #fff9f6; }
+}
+
 /* Dans les espaces : Nis un peu plus petit, et de la place en bas de page pour qu'il ne cache rien */
 .coord .co-content { padding-bottom: 150px; }
 body:has(.coord) .nis-guide__avatar { width: 104px; height: 120px; }

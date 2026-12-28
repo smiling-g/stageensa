@@ -2,11 +2,16 @@ package ma.ensa.backend.commun;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -44,20 +49,55 @@ public class GlobalExceptionHandler {
     // Des données envoyées par le front sont invalides : code 400
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException e) {
-        String message = e.getBindingResult().getFieldErrors().stream()
-                .map(erreur -> lisible(erreur.getField(), erreur.getDefaultMessage()))
-                .reduce((a, b) -> a + " ; " + b)
-                .orElse("Données invalides");
-        return reponse(HttpStatus.BAD_REQUEST, message);
+        return reponse(HttpStatus.BAD_REQUEST, resumer(e.getBindingResult().getFieldErrors()));
     }
 
-    /** « dateDebut » + « ne doit pas être nul » → « Date debut : ne doit pas être nul ». Un message déjà rédigé
-     *  (qui commence par une majuscule) est gardé tel quel. */
+    private static final Set<String> CHAMP_OUBLIE = Set.of("NotNull", "NotBlank", "NotEmpty");
+
+    /** Noms affichés à l'écran quand le nom technique ne suffit pas (accents, identifiants). */
+    private static final Map<String, String> NOMS = Map.ofEntries(
+            Map.entry("dateDebut", "Date de début"), Map.entry("dateFin", "Date de fin"), Map.entry("dateHeure", "Date et heure"),
+            Map.entry("dureeMois", "Durée"), Map.entry("nombrePlaces", "Nombre de places"), Map.entry("salleId", "Salle"),
+            Map.entry("presidentId", "Président du jury"), Map.entry("examinateurId", "Examinateur"),
+            Map.entry("enseignantId", "Enseignant"), Map.entry("conventionId", "Convention"), Map.entry("prenom", "Prénom"),
+            Map.entry("email", "E-mail"), Map.entry("numeroEtudiant", "Numéro étudiant"), Map.entry("filiere", "Filière"),
+            Map.entry("anneeEtude", "Année d'étude"), Map.entry("libelle", "Libellé"), Map.entry("capacite", "Capacité"),
+            Map.entry("ancien", "Mot de passe actuel"), Map.entry("nouveau", "Nouveau mot de passe"),
+            Map.entry("contenu", "Commentaire"));
+
+    /** Une seule phrase, sans répétition : les champs oubliés d'abord (« À remplir : Date de début, Titre »), puis le reste. */
+    static String resumer(List<FieldError> erreurs) {
+        Set<String> oublies = new TreeSet<>();
+        Set<String> autres = new LinkedHashSet<>();
+        for (FieldError e : erreurs) {
+            if (CHAMP_OUBLIE.contains(e.getCode()) && !dejaRedige(e.getDefaultMessage())) oublies.add(nom(e.getField()));
+        }
+        for (FieldError e : erreurs) {
+            if (!oublies.contains(nom(e.getField()))) autres.add(lisible(e.getField(), e.getDefaultMessage()));
+        }
+        if (!oublies.isEmpty()) {
+            String phrase = "À remplir : " + String.join(", ", oublies);
+            return autres.isEmpty() ? phrase : phrase + " ; " + String.join(" ; ", autres);
+        }
+        return autres.isEmpty() ? "Données invalides" : String.join(" ; ", autres);
+    }
+
+    /** « dureeMois » + « doit être positif » → « Durée : doit être positif ». Un message déjà rédigé est gardé tel quel. */
     static String lisible(String champ, String message) {
-        if (message != null && !message.isEmpty() && Character.isUpperCase(message.charAt(0))) return message;
-        String nom = champ.replaceAll(".*\\.", "").replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase();
-        nom = nom.isEmpty() ? "Champ" : Character.toUpperCase(nom.charAt(0)) + nom.substring(1);
-        return nom + " : " + message;
+        return dejaRedige(message) ? message : nom(champ) + " : " + message;
+    }
+
+    /** Un message écrit par nous commence par une majuscule. */
+    private static boolean dejaRedige(String message) {
+        return message != null && !message.isEmpty() && Character.isUpperCase(message.charAt(0));
+    }
+
+    /** « notes[0].critereId » → « critereId » → nom affiché, ou nom technique remis en forme (« dateLimite » → « Date limite »). */
+    private static String nom(String champ) {
+        String court = champ.replaceAll(".*\\.", "");
+        if (NOMS.containsKey(court)) return NOMS.get(court);
+        String n = court.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase();
+        return n.isEmpty() ? "Champ" : Character.toUpperCase(n.charAt(0)) + n.substring(1);
     }
 
     // JSON mal formé ou valeur d'un mauvais type (ex. une date invalide) : code 400

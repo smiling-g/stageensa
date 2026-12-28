@@ -12,6 +12,7 @@ import ma.ensa.backend.candidature.dto.CandidatureResponse;
 import ma.ensa.backend.candidature.dto.EntretienRequest;
 import ma.ensa.backend.commun.AccesRefuseException;
 import ma.ensa.backend.commun.BusinessException;
+import ma.ensa.backend.commun.Dates;
 import ma.ensa.backend.commun.Fichier;
 import ma.ensa.backend.commun.Fichiers;
 import ma.ensa.backend.commun.ResourceNotFoundException;
@@ -228,8 +229,8 @@ public class CandidatureService {
         c.getEntretiens().add(e);
         c.setStatut(StatutCandidature.ENTRETIEN);
         notificationService.notifier(c.getEtudiant(), "ENTRETIEN_PLANIFIE",
-                "Entretien pour « " + c.getOffre().getTitre() + " » le " + req.dateHeure()
-                        + (e.getLieu() != null ? " à " + e.getLieu() : " en visio : " + e.getLienVisio()));
+                "Entretien pour « " + c.getOffre().getTitre() + " » le " + Dates.jourHeure(req.dateHeure())
+                        + (e.getLieu() != null ? ", " + e.getLieu() : ", en visio : " + e.getLienVisio()));
         return reponse(c);
     }
 

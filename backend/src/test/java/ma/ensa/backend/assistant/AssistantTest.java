@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -118,9 +121,27 @@ class AssistantTest {
         assertTrue(titres("J'ai oublié mon mot de passe", Role.ENTREPRISE).contains("Mot de passe oublié"));
         assertTrue(titres("Comment est calculée la note finale ?", Role.ENSEIGNANT).contains("Le calcul de la note finale et la mention"));
         assertTrue(titres("Les étudiants sans encadrant", Role.COORDINATEUR).contains("L'encadrant pédagogique"));
-        assertTrue(titres("Qu'est-ce que j'ai à traiter ?", Role.COORDINATEUR).contains("Paramètres, tableau de bord et exports"));
-        assertFalse(titres("Qu'est-ce que j'ai à traiter ?", Role.COORDINATEUR).contains("Qui peut postuler à quelle offre"),
+        assertTrue(titres("Qu'est-ce que j'ai à traiter ?", Role.COORDINATEUR).contains("Le tableau de bord du coordinateur"));
+        assertFalse(titres("Qu'est-ce que j'ai à traiter ?", Role.COORDINATEUR).contains("Filière et année demandées pour postuler"),
                 "le mot « qu' » ne compte pas");
+    }
+
+    /** Évaluation sur 63 questions courantes. Sans IA, Nis n'affiche que la première fiche ; avec IA, il en reçoit quatre. */
+    @Test
+    void laBonneFicheArriveEnPremierSurLesQuestionsCourantes() throws IOException {
+        List<String> questions;
+        try (InputStream f = getClass().getResourceAsStream("/assistant/questions.txt")) {
+            questions = new String(f.readAllBytes(), StandardCharsets.UTF_8).lines().filter(l -> !l.isBlank() && !l.startsWith("#")).toList();
+        }
+        assertTrue(questions.size() >= 60);
+        List<String> rates = new ArrayList<>();
+        for (String ligne : questions) {
+            String[] q = ligne.split(" \\| ");
+            List<String> trouvees = titres(q[1], Role.valueOf(q[0]));
+            assertTrue(trouvees.contains(q[2]), "fiche absente des quatre premières : " + ligne + " -> " + trouvees);
+            if (!trouvees.get(0).equals(q[2])) rates.add(q[1] + " -> " + trouvees.get(0));
+        }
+        assertTrue(rates.size() <= 1, "première fiche fausse : " + rates);
     }
 
     @Test

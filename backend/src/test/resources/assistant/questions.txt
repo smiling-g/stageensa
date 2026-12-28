@@ -1,0 +1,66 @@
+# Jeu d'évaluation de la recherche de Nis (ajout hors cahier des charges).
+# Une question courante par ligne : PROFIL | question | titre de la fiche qui doit arriver en premier.
+
+ETUDIANT | Comment postuler à une offre ? | Postuler à une offre
+ETUDIANT | Quelle est la durée d'un PFE ? | Les types de stage et leur durée
+ETUDIANT | Combien de temps j'ai pour confirmer ? | Confirmer un stage après une acceptation
+ETUDIANT | Puis-je postuler à un PFE en 4e année ? | Filière et année demandées pour postuler
+ETUDIANT | Quelle taille maximale pour mon CV ? | La taille des fichiers
+ETUDIANT | Comment déposer mon rapport d'avancement ? | Les rapports d'avancement
+ETUDIANT | Quand a lieu la soutenance ? | La soutenance (date, salle, jury et notes)
+ETUDIANT | Comment changer mon mot de passe ? | Mot de passe oublié
+ETUDIANT | C'est quoi un avenant ? | L'avenant d'une convention signée
+ETUDIANT | Qui est mon encadrant ? | L'encadrant pédagogique
+ETUDIANT | Comment ajouter mes compétences ? | Le profil de l'étudiant (CV et compétences)
+ETUDIANT | Puis-je retirer ma candidature ? | Les étapes d'une candidature
+ETUDIANT | Combien de candidatures me reste-t-il ? | Postuler à une offre
+ETUDIANT | Combien de candidatures je peux envoyer en même temps ? | Postuler à une offre
+ETUDIANT | Où en est ma convention ? | Faire signer et déposer la convention
+ETUDIANT | Comment est calculée ma note finale ? | Le calcul de la note finale et la mention
+ETUDIANT | Comment déposer ma convention signée ? | Faire signer et déposer la convention
+ETUDIANT | Que se passe-t-il si je confirme un stage ? | Confirmer un stage après une acceptation
+ETUDIANT | C'est quoi une offre recommandée ? | Compatibilité, offres recommandées et favoris
+ETUDIANT | Qui est mon tuteur ? | Le tuteur en entreprise
+ETUDIANT | Comment voir mes notifications ? | Les notifications
+ETUDIANT | Comment déposer mon rapport final ? | Le rapport final
+ETUDIANT | Quelle note pour la mention bien ? | Le calcul de la note finale et la mention
+ETUDIANT | Mon fichier est trop lourd, que faire ? | La taille des fichiers
+ETUDIANT | Comment modifier mon CV ? | Le profil de l'étudiant (CV et compétences)
+ETUDIANT | Est-ce que je peux annuler ma convention ? | Les étapes d'une convention de stage
+ETUDIANT | Qui me note à la soutenance ? | La soutenance (date, salle, jury et notes)
+ETUDIANT | Quelle est la différence entre l'encadrant et le tuteur ? | Le tuteur en entreprise
+ENTREPRISE | Comment publier une offre ? | Publier une offre
+ENTREPRISE | Pourquoi mon offre est refusée ? | Publier une offre
+ENTREPRISE | Comment ajouter un tuteur ? | Le tuteur en entreprise
+ENTREPRISE | Comment évaluer un stagiaire ? | L'évaluation par le tuteur
+ENTREPRISE | Comment modifier une convention signée ? | L'avenant d'une convention signée
+ENTREPRISE | Comment proposer un entretien ? | Traiter les candidatures (entretien, accepter, refuser)
+ENTREPRISE | Comment changer mon logo ? | L'espace entreprise
+ENTREPRISE | Combien de candidats puis-je accepter ? | Traiter les candidatures (entretien, accepter, refuser)
+ENTREPRISE | Comment compléter une convention ? | Les étapes d'une convention de stage
+ENTREPRISE | Puis-je supprimer une offre ? | Visibilité, modification et clôture d'une offre
+ENTREPRISE | Quand mon compte sera-t-il validé ? | Créer un compte et le faire valider
+ENTREPRISE | Où en sont mes offres ? | Publier une offre
+ENSEIGNANT | Comment voir le plagiat ? | L'anti-plagiat des rapports finals
+ENSEIGNANT | Quand saisir ma note de jury ? | La soutenance (date, salle, jury et notes)
+ENSEIGNANT | Combien d'étudiants puis-je encadrer ? | L'encadrant pédagogique
+ENSEIGNANT | Comment vérifier un document ? | Vérifier un document (convention ou procès-verbal)
+ENSEIGNANT | Comment commenter un rapport ? | Les rapports d'avancement
+ENSEIGNANT | Comment est calculée la note finale ? | Le calcul de la note finale et la mention
+ENSEIGNANT | Comment modifier une note après le procès-verbal ? | Le procès-verbal et le verrouillage des notes
+COORDINATEUR | Comment planifier une soutenance ? | La soutenance (date, salle, jury et notes)
+COORDINATEUR | Comment valider une convention ? | Les étapes d'une convention de stage
+COORDINATEUR | Comment créer un compte enseignant ? | Valider une entreprise et gérer les comptes
+COORDINATEUR | Comment clôturer l'année ? | Les années universitaires (ouvrir, clôturer)
+COORDINATEUR | Comment exporter les données ? | Exporter les données en CSV
+COORDINATEUR | Comment affecter un encadrant ? | L'encadrant pédagogique
+COORDINATEUR | Comment importer la liste des étudiants ? | La liste de l'école
+COORDINATEUR | Comment changer les paramètres ? | Les paramètres des règles et le journal
+COORDINATEUR | Comment déverrouiller les notes ? | Le procès-verbal et le verrouillage des notes
+COORDINATEUR | Quel est le taux de placement ? | Le tableau de bord du coordinateur
+COORDINATEUR | Qu'est-ce que j'ai à traiter ? | Le tableau de bord du coordinateur
+COORDINATEUR | Comment désactiver un compte ? | Compte désactivé
+COORDINATEUR | Comment refuser une offre ? | Publier une offre
+COORDINATEUR | Comment valider une entreprise ? | Valider une entreprise et gérer les comptes
+COORDINATEUR | Quelles compétences manquent aux étudiants ? | L'observatoire des compétences
+COORDINATEUR | Les étudiants sans encadrant | L'encadrant pédagogique

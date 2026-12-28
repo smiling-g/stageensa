@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import ma.ensa.backend.commun.MessagesUtilisateur;
+
 /** Réponses des tableaux de bord (F7.2 étudiant, F7.3 coordinateur, plus entreprise et enseignant). */
 public final class TableauDeBordDtos {
 
@@ -15,6 +17,10 @@ public final class TableauDeBordDtos {
     }
 
     public record Echeance(LocalDate date, String libelle, String type) {
+        // « (RG22) » sert à la traçabilité dans le code, pas à l'écran
+        public Echeance {
+            libelle = MessagesUtilisateur.sansRepere(libelle);
+        }
     }
 
     public record Element(Long id, String titre, String sousTitre, String statut, LocalDate date) {
@@ -35,6 +41,10 @@ public final class TableauDeBordDtos {
     }
 
     public record Alerte(String type, String texte, String detail) {
+        public Alerte {
+            texte = MessagesUtilisateur.sansRepere(texte);
+            detail = MessagesUtilisateur.sansRepere(detail);
+        }
     }
 
     public record Activite(String texte, String auteur, LocalDateTime quand) {

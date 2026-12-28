@@ -123,4 +123,14 @@ class FonctionnalitesBonusTest {
         var gros = new MockMultipartFile("fichier", "logo.png", "image/png", new byte[2048]);
         assertThrows(BusinessException.class, () -> Fichiers.image(gros, "Logo", 1024));
     }
+
+    @Test
+    void pdfAccepteSeulementUnVraiPdf() {
+        var vrai = new MockMultipartFile("fichier", "cv.pdf", "application/pdf", "%PDF-1.4\n%%EOF\n".getBytes());
+        assertEquals("application/pdf", Fichiers.pdf(vrai, "CV", 1024).getTypeMime());
+        // Un document Word (archive « PK ») renommé en .pdf
+        var renomme = new MockMultipartFile("fichier", "cv.pdf", "application/pdf", "PK document Word".getBytes());
+        var e = assertThrows(BusinessException.class, () -> Fichiers.pdf(renomme, "CV", 1024));
+        assertTrue(e.getMessage().contains("n'est pas un vrai PDF"));
+    }
 }

@@ -19,7 +19,8 @@ import ma.ensa.backend.utilisateur.Role;
  * Retrouve les fiches de la base de connaissances les plus proches d'une question, par TF-IDF et similarité cosinus :
  * - chaque texte devient une liste de racines de mots (minuscules, sans accents, sans mots vides, 6 premières lettres) ;
  * - un mot pèse d'autant plus qu'il est fréquent dans la fiche (TF) et rare dans les autres fiches (IDF) ;
- * - le score d'une fiche est le cosinus entre son vecteur et celui de la question.
+ * - le score d'une fiche est le cosinus entre son vecteur et celui de la question, plus la moitié du même calcul fait
+ *   sur son titre seul (le titre résume le sujet).
  * Aucun appel extérieur : tout est calculé sur le serveur.
  */
 @Component
@@ -27,6 +28,9 @@ public class RechercheFiches {
 
     /** En dessous de ce score, la fiche n'a presque aucun mot en commun avec la question. */
     static final double SCORE_MIN = 0.08;
+
+    /** Part du titre dans le score, réglée sur une soixantaine de questions courantes (voir AssistantTest). */
+    static final double POIDS_TITRE = 0.5;
 
     private static final Set<String> MOTS_VIDES = Set.of(
             "le", "la", "les", "un", "une", "des", "de", "du", "au", "aux", "et", "ou", "en", "a", "est", "sont",
@@ -39,6 +43,7 @@ public class RechercheFiches {
 
     private final List<FicheConnaissance> fiches;
     private final List<Map<String, Double>> vecteurs = new ArrayList<>();
+    private final List<Map<String, Double>> vecteursTitres = new ArrayList<>();
     private final Map<String, Double> idf = new HashMap<>();
 
     @Autowired
@@ -59,6 +64,7 @@ public class RechercheFiches {
         int n = fiches.size();
         documents.forEach((m, df) -> idf.put(m, Math.log((n + 1.0) / (df + 1.0)) + 1.0));
         frequences.forEach(tf -> vecteurs.add(vecteur(tf)));
+        fiches.forEach(f -> vecteursTitres.add(vecteur(compter(mots(f.titre())))));
     }
 
     /** Les « nombre » fiches les plus proches de la question, parmi celles qui concernent ce rôle. */
@@ -70,7 +76,7 @@ public class RechercheFiches {
         List<Resultat> resultats = new ArrayList<>();
         for (int i = 0; i < fiches.size(); i++) {
             if (!fiches.get(i).concerne(role)) continue;
-            double score = cosinus(q, vecteurs.get(i));
+            double score = cosinus(q, vecteurs.get(i)) + POIDS_TITRE * cosinus(q, vecteursTitres.get(i));
             if (score >= SCORE_MIN) resultats.add(new Resultat(fiches.get(i), score));
         }
         return resultats.stream()
