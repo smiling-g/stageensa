@@ -17,7 +17,9 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import ma.ensa.backend.candidature.Candidature;
 import ma.ensa.backend.candidature.Entretien;
+import ma.ensa.backend.candidature.PieceJointe;
 import ma.ensa.backend.candidature.StatutCandidature;
+import ma.ensa.backend.candidature.TypePiece;
 import ma.ensa.backend.commun.Dates;
 import ma.ensa.backend.commun.Fichier;
 import ma.ensa.backend.compte.EtudiantReference;
@@ -41,14 +43,14 @@ import ma.ensa.backend.transversal.Notification;
 import ma.ensa.backend.utilisateur.*;
 
 /**
- * Jeu de démonstration (profil local) : 33 étudiants de l'année en cours, 11 entreprises, 25 offres
+ * Jeu de démonstration (profils local et demo) : 33 étudiants de l'année en cours, 11 entreprises, 25 offres
  * et 60 candidatures de plus, ainsi qu'une année 2025-2026 clôturée (RG48).
  * Toutes les données respectent les règles de gestion (durées RG8, filières RG16, 5 candidatures actives
  * RG17, places RG20, un stage par type RG23, encadrant avant signature RG31, numéros RG30…).
  * S'exécute juste après DonneesLocales, sur une base vide uniquement.
  */
 @Component
-@Profile("local")
+@Profile({"local", "demo"})
 @org.springframework.core.annotation.Order(2)
 public class JeuDeDemo implements CommandLineRunner {
 
@@ -65,6 +67,7 @@ public class JeuDeDemo implements CommandLineRunner {
     private final ConventionPdfService pdfService;
     private final AuthenticiteService authenticiteService;
     private final String motDePasseDemo;
+    private final AdressesDemo adresses;
 
     private final Map<String, Filiere> filieres = new HashMap<>();
     private final Map<String, Competence> competences = new HashMap<>();
@@ -76,7 +79,7 @@ public class JeuDeDemo implements CommandLineRunner {
 
     public JeuDeDemo(UtilisateurRepository utilisateurRepository, FiliereRepository filiereRepository,
             CompetenceRepository competenceRepository, AnneeUniversitaireRepository anneeRepository,
-            PasswordEncoder passwordEncoder, ConventionPdfService pdfService, AuthenticiteService authenticiteService,
+            PasswordEncoder passwordEncoder, ConventionPdfService pdfService, AuthenticiteService authenticiteService, AdressesDemo adresses,
             @Value("${stageensa.demo.mot-de-passe:}") String motDePasseDemo) {
         this.utilisateurRepository = utilisateurRepository;
         this.filiereRepository = filiereRepository;
@@ -86,14 +89,15 @@ public class JeuDeDemo implements CommandLineRunner {
         this.pdfService = pdfService;
         this.authenticiteService = authenticiteService;
         this.motDePasseDemo = motDePasseDemo;
+        this.adresses = adresses;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
         // Seulement juste après DonneesLocales (base vide au départ), jamais deux fois
-        if (utilisateurRepository.findByEmailIgnoreCase("rh@atlasdigital-demo.ma").isPresent()
-                || utilisateurRepository.findByEmailIgnoreCase("coordinateur@ensa.ma").isEmpty()) {
+        if (utilisateurRepository.findByEmailIgnoreCase(adresses.de("rh@atlasdigital-demo.ma")).isPresent()
+                || utilisateurRepository.findByEmailIgnoreCase(adresses.de("coordinateur@ensa.ma")).isEmpty()) {
             return;
         }
         AnneeUniversitaire annee = anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElseThrow();
@@ -105,6 +109,7 @@ public class JeuDeDemo implements CommandLineRunner {
         List<Offre> offres = offres(annee, ent);
         candidatures(annee, etudiants, offres);
         anneeArchivee(ent);
+        dossiers();
         validationPartielle(offres);
         notificationsEtJournal();
         String hash = passwordEncoder.encode(motDePasseDemo);
@@ -137,13 +142,13 @@ public class JeuDeDemo implements CommandLineRunner {
 
     private void comptes() {
         for (String email : new String[] {"enseignant@ensa.ma", "nadia.bennani@ensa.ma", "youssef.tazi@ensa.ma"}) {
-            enseignants.add((Enseignant) utilisateurRepository.findByEmailIgnoreCase(email).orElseThrow());
+            enseignants.add((Enseignant) utilisateurRepository.findByEmailIgnoreCase(adresses.de(email)).orElseThrow());
         }
         String[][] nouveaux = {{"amina.elfassi@ensa.ma", "El Fassi", "Amina"}, {"mounir.chraibi@ensa.ma", "Chraibi", "Mounir"},
                 {"leila.lahlou@ensa.ma", "Lahlou", "Leila"}, {"hassan.mansouri@ensa.ma", "Mansouri", "Hassan"}};
-        for (String[] n : nouveaux) enseignants.add(utilisateurRepository.save(new Enseignant(n[0], n[1], n[2])));
+        for (String[] n : nouveaux) enseignants.add(utilisateurRepository.save(new Enseignant(adresses.de(n[0]), n[1], n[2])));
         // RG6 : un coordinateur de filière ne voit que sa filière (le coordinateur id 1 est général)
-        Coordinateur ginf = new Coordinateur("coord.gi@ensa.ma", "Berrada", "Samir");
+        Coordinateur ginf = new Coordinateur(adresses.de("coord.gi@ensa.ma"), "Berrada", "Samir");
         ginf.setFiliere(filieres.get("GI"));
         coordinateurs.put("GI", utilisateurRepository.save(ginf));
         // F2.3 : chaque filière a son coordinateur, qui valide les offres pour sa filière (noms fictifs)
@@ -151,7 +156,7 @@ public class JeuDeDemo implements CommandLineRunner {
                 {"GE", "Ziani", "Anas"}, {"IRIC", "Fikri", "Imane"}, {"GIND", "Naciri", "Walid"}};
         for (String[] c : autres) {
             if (filieres.get(c[0]) == null) continue;
-            Coordinateur coord = new Coordinateur("coord." + c[0].toLowerCase() + "@ensa.ma", c[1], c[2]);
+            Coordinateur coord = new Coordinateur(adresses.de("coord." + c[0].toLowerCase() + "@ensa.ma"), c[1], c[2]);
             coord.setFiliere(filieres.get(c[0]));
             coordinateurs.put(c[0], utilisateurRepository.save(coord));
         }
@@ -159,7 +164,7 @@ public class JeuDeDemo implements CommandLineRunner {
 
     private Map<String, Entreprise> entreprises() {
         Map<String, Entreprise> m = new LinkedHashMap<>();
-        m.put("ocp", (Entreprise) utilisateurRepository.findByEmailIgnoreCase("rh@ocp-demo.ma").orElseThrow());
+        m.put("ocp", (Entreprise) utilisateurRepository.findByEmailIgnoreCase(adresses.de("rh@ocp-demo.ma")).orElseThrow());
         tuteurs.put("ocp", em.createQuery("select t from TuteurEntreprise t where t.entreprise = :e", TuteurEntreprise.class)
                 .setParameter("e", m.get("ocp")).getResultList().get(0));
         String[][] liste = {
@@ -173,13 +178,13 @@ public class JeuDeDemo implements CommandLineRunner {
                 {"conseil", "contact@rabatconseil-demo.ma", "Rabat Conseil", "Conseil & Services", "Rabat", "Mme Naciri", "Houda", "Naciri", "Consultante senior"},
                 {"khouribga", "stages@khouribgatech-demo.ma", "Khouribga Tech", "Informatique & Digital", "Khouribga", "M. Saidi", "Youssef", "Saidi", "CTO"}};
         for (String[] l : liste) {
-            Entreprise e = new Entreprise(l[1], l[2], l[3], l[4], l[5]);
+            Entreprise e = new Entreprise(adresses.de(l[1]), l[2], l[3], l[4], l[5]);
             e.setStatutCompte(StatutCompteEntreprise.VALIDE);
             utilisateurRepository.save(e);
             TuteurEntreprise t = new TuteurEntreprise();
             t.setPrenom(l[6]);
             t.setNom(l[7]);
-            t.setEmail(l[6].toLowerCase() + "." + l[7].toLowerCase().replace(" ", "") + "@" + l[1].split("@")[1]);
+            t.setEmail(adresses.de(l[6].toLowerCase() + "." + l[7].toLowerCase().replace(" ", "") + "@" + l[1].split("@")[1]));
             t.setFonction(l[8]);
             t.setEntreprise(e);
             em.persist(t);
@@ -187,7 +192,7 @@ public class JeuDeDemo implements CommandLineRunner {
             tuteurs.put(l[0], t);
         }
         // Deuxième entreprise en attente de validation (RG3), en plus de « Attente Demo »
-        utilisateurRepository.save(new Entreprise("hello@novastartup-demo.ma", "Nova Startup", "Informatique & Digital", "Marrakech", "M. Idrissi"));
+        utilisateurRepository.save(new Entreprise(adresses.de("hello@novastartup-demo.ma"), "Nova Startup", "Informatique & Digital", "Marrakech", "M. Idrissi"));
         return m;
     }
 
@@ -221,14 +226,14 @@ public class JeuDeDemo implements CommandLineRunner {
             res.add(e);
         }
         // Sara (compte de démonstration principal) : profil data
-        utilisateurRepository.findByEmailIgnoreCase("sara.alaoui@usms.ac.ma").map(u -> (Etudiant) u).ifPresent(sara -> {
+        utilisateurRepository.findByEmailIgnoreCase(adresses.de("sara.alaoui@usms.ac.ma")).map(u -> (Etudiant) u).ifPresent(sara -> {
             for (String c : new String[] {"Python", "SQL", "Machine Learning", "React"}) sara.getCompetences().add(competences.get(c));
         });
         return res;
     }
 
     private Etudiant etudiant(String prenom, String nom, String filiere, int anneeEtude, AnneeUniversitaire annee) {
-        String email = (prenom + "." + nom).toLowerCase().replace(" ", "") + "@usms.ac.ma";
+        String email = adresses.de((prenom + "." + nom).toLowerCase().replace(" ", "") + "@usms.ac.ma");
         Etudiant e = new Etudiant(email, String.valueOf(numeroEtudiant++), nom, prenom, anneeEtude, filieres.get(filiere));
         e.setAnneeUniversitaire(annee);
         utilisateurRepository.save(e);
@@ -358,8 +363,8 @@ public class JeuDeDemo implements CommandLineRunner {
         }
 
         // 2) Sara et Yassine : comptes de démonstration du tableau de bord étudiant (F7.2)
-        Etudiant sara = (Etudiant) utilisateurRepository.findByEmailIgnoreCase("sara.alaoui@usms.ac.ma").orElseThrow();
-        Etudiant yassine = (Etudiant) utilisateurRepository.findByEmailIgnoreCase("yassine.elidrissi@usms.ac.ma").orElseThrow();
+        Etudiant sara = (Etudiant) utilisateurRepository.findByEmailIgnoreCase(adresses.de("sara.alaoui@usms.ac.ma")).orElseThrow();
+        Etudiant yassine = (Etudiant) utilisateurRepository.findByEmailIgnoreCase(adresses.de("yassine.elidrissi@usms.ac.ma")).orElseThrow();
         Candidature s1 = candidature(sara, offres.get(2), StatutCandidature.ENTRETIEN, AUJOURDHUI.minusDays(12));
         entretien(s1, AUJOURDHUI.plusDays(3).atTime(10, 30));
         candidature(sara, offres.get(3), StatutCandidature.SOUMISE, AUJOURDHUI.minusDays(4));
@@ -405,6 +410,28 @@ public class JeuDeDemo implements CommandLineRunner {
             }
             if (!place) throw new IllegalStateException("Jeu de démo : impossible de placer une candidature " + st);
         }
+    }
+
+    /** F3.1 : chaque étudiant a son CV, et chaque candidature son CV et sa lettre de motivation. */
+    private void dossiers() {
+        for (Etudiant e : em.createQuery("select e from Etudiant e", Etudiant.class).getResultList()) {
+            byte[] pdf = DocumentsDemo.cv(e);
+            e.setCv(new Fichier("cv-" + e.getNumeroEtudiant() + ".pdf", "application/pdf", pdf));
+        }
+        for (Candidature c : em.createQuery("select c from Candidature c", Candidature.class).getResultList()) {
+            byte[] lettre = DocumentsDemo.lettre(c.getEtudiant(), c.getOffre(), c.getDateCandidature().toLocalDate());
+            piece(c, TypePiece.CV, c.getEtudiant().getCv());
+            piece(c, TypePiece.LETTRE_MOTIVATION, new Fichier("lettre-motivation.pdf", "application/pdf", lettre));
+        }
+    }
+
+    private void piece(Candidature c, TypePiece type, Fichier fichier) {
+        PieceJointe p = new PieceJointe();
+        p.setCandidature(c);
+        p.setType(type);
+        p.setNomFichier(fichier.getNom());
+        p.setFichier(fichier);
+        c.getPieces().add(p);
     }
 
     private Candidature candidature(Etudiant e, Offre o, StatutCandidature statut, LocalDate date) {
@@ -474,8 +501,8 @@ public class JeuDeDemo implements CommandLineRunner {
         for (int j : joursDepuis) {
             RapportAvancement r = new RapportAvancement();
             r.setConvention(c);
-            r.setTitre("Rapport d'avancement n° " + n++);
-            byte[] pdf = "%PDF-1.4\n%%EOF\n".getBytes();
+            r.setTitre("Rapport d'avancement n° " + n);
+            byte[] pdf = DocumentsDemo.avancement(c.getCandidature().getEtudiant(), c.getSujet(), n++, AUJOURDHUI.minusDays(j));
             r.setFichier(new Fichier("rapport-avancement.pdf", "application/pdf", pdf));
             r.setDateDepot(AUJOURDHUI.minusDays(j).atTime(17, 0));
             em.persist(r);
@@ -558,8 +585,8 @@ public class JeuDeDemo implements CommandLineRunner {
     // ------------------------------------------------------------------ notifications (F7.1) et journal (F7.5)
 
     private void notificationsEtJournal() {
-        Utilisateur sara = utilisateurRepository.findByEmailIgnoreCase("sara.alaoui@usms.ac.ma").orElseThrow();
-        Utilisateur coord = utilisateurRepository.findByEmailIgnoreCase("coordinateur@ensa.ma").orElseThrow();
+        Utilisateur sara = utilisateurRepository.findByEmailIgnoreCase(adresses.de("sara.alaoui@usms.ac.ma")).orElseThrow();
+        Utilisateur coord = utilisateurRepository.findByEmailIgnoreCase(adresses.de("coordinateur@ensa.ma")).orElseThrow();
         notification(sara, "ENTRETIEN_PLANIFIE", "Entretien planifié pour « PFE Application web de gestion RH » le "
                 + Dates.jour(AUJOURDHUI.plusDays(3)) + " à 10:30.", 1, false);
         notification(sara, "CANDIDATURE_ACCEPTEE", "Votre candidature à « PFE Tableau de bord du risque de crédit » est acceptée : "

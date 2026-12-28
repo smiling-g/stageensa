@@ -45,12 +45,12 @@ import ma.ensa.backend.utilisateur.StatutCompteEntreprise;
 import ma.ensa.backend.utilisateur.UtilisateurRepository;
 
 /**
- * Petit jeu de données pour le profil "local" uniquement (base H2 en mémoire).
- * Le vrai jeu de démonstration (30 étudiants, 10 entreprises...) arrive au Jour 5.
+ * Premiers comptes de démonstration, complétés par JeuDeDemo. Profils "local" (base H2 en mémoire)
+ * et "demo" (chargement volontaire d'une base vide, voir application-demo.properties).
  */
 @Component
 @org.springframework.core.annotation.Order(1)
-@Profile("local")
+@Profile({"local", "demo"})
 public class DonneesLocales implements CommandLineRunner {
 
     private final FiliereRepository filiereRepository;
@@ -67,6 +67,9 @@ public class DonneesLocales implements CommandLineRunner {
     @Value("${stageensa.demo.mot-de-passe}")
     private String motDePasseDemo;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private AdressesDemo adresses;
+
     public DonneesLocales(FiliereRepository filiereRepository, CompetenceRepository competenceRepository,
             AnneeUniversitaireRepository anneeRepository, UtilisateurRepository utilisateurRepository) {
         this.filiereRepository = filiereRepository;
@@ -79,25 +82,29 @@ public class DonneesLocales implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         // Les filières et compétences viennent de ReferentielInitial (tous profils) : on teste un compte de démo
-        if (utilisateurRepository.findByEmailIgnoreCase("coordinateur@ensa.ma").isPresent()) return;
+        // Jamais sur une base qui contient déjà un compte
+        if (utilisateurRepository.count() > 0) return;
+        if (motDePasseDemo == null || motDePasseDemo.length() < 8) {
+            throw new IllegalStateException("Mot de passe des comptes de démonstration absent ou trop court (8 caractères minimum)");
+        }
         AnneeUniversitaire annee = anneeRepository.save(
                 new AnneeUniversitaire("2026-2027", LocalDate.of(2026, 9, 1), LocalDate.of(2027, 7, 31)));
         Filiere iid = filiereRepository.findByCode("IID").orElseThrow();
         // id 1
-        utilisateurRepository.save(new Coordinateur("coordinateur@ensa.ma", "ENSAKH", "Coordinateur"));
+        utilisateurRepository.save(new Coordinateur(adresses.de("coordinateur@ensa.ma"), "ENSAKH", "Coordinateur"));
         // id 2
-        Entreprise ocp = new Entreprise("rh@ocp-demo.ma", "OCP Demo", "Mines & Phosphates", "Khouribga", "M. Responsable");
+        Entreprise ocp = new Entreprise(adresses.de("rh@ocp-demo.ma"), "OCP Demo", "Mines & Phosphates", "Khouribga", "M. Responsable");
         ocp.setStatutCompte(StatutCompteEntreprise.VALIDE);
         utilisateurRepository.save(ocp);
         // id 3 : entreprise pas encore validée (RG3)
-        utilisateurRepository.save(new Entreprise("contact@attente-demo.ma", "Attente Demo", "Conseil & Services", "Rabat", "Mme Attente"));
+        utilisateurRepository.save(new Entreprise(adresses.de("contact@attente-demo.ma"), "Attente Demo", "Conseil & Services", "Rabat", "Mme Attente"));
         // id 4
-        utilisateurRepository.save(new Enseignant("enseignant@ensa.ma", "Alami", "Karim"));
+        utilisateurRepository.save(new Enseignant(adresses.de("enseignant@ensa.ma"), "Alami", "Karim"));
         // id 5, 6
-        Etudiant e1 = new Etudiant("sara.alaoui@usms.ac.ma", "2201234", "Alaoui", "Sara", 5, iid);
+        Etudiant e1 = new Etudiant(adresses.de("sara.alaoui@usms.ac.ma"), "2201234", "Alaoui", "Sara", 5, iid);
         e1.setAnneeUniversitaire(annee);
         utilisateurRepository.save(e1);
-        Etudiant e2 = new Etudiant("yassine.elidrissi@usms.ac.ma", "2301101", "El Idrissi", "Yassine", 4, iid);
+        Etudiant e2 = new Etudiant(adresses.de("yassine.elidrissi@usms.ac.ma"), "2301101", "El Idrissi", "Yassine", 4, iid);
         e2.setAnneeUniversitaire(annee);
         utilisateurRepository.save(e2);
         stagesTermines(annee, iid, ocp);
@@ -111,8 +118,8 @@ public class DonneesLocales implements CommandLineRunner {
     private void listeEcole(AnneeUniversitaire annee, Filiere iid, Filiere ginf) {
         utilisateurRepository.findAll().stream().filter(u -> u instanceof Etudiant).map(u -> (Etudiant) u).forEach(e ->
                 em.persist(reference(e.getNumeroEtudiant(), e.getNom(), e.getPrenom(), e.getEmail(), e.getFiliere(), e.getAnneeEtude(), annee)));
-        em.persist(reference("2201235", "Benali", "Omar", "omar.benali@usms.ac.ma", iid, 5, annee));
-        em.persist(reference("2301102", "Tazi", "Salma", "salma.tazi@usms.ac.ma", ginf, 4, annee));
+        em.persist(reference("2201235", "Benali", "Omar", adresses.de("omar.benali@usms.ac.ma"), iid, 5, annee));
+        em.persist(reference("2301102", "Tazi", "Salma", adresses.de("salma.tazi@usms.ac.ma"), ginf, 4, annee));
     }
 
     private static EtudiantReference reference(String numero, String nom, String prenom, String email, Filiere f, int annee,
@@ -134,16 +141,16 @@ public class DonneesLocales implements CommandLineRunner {
      * id 11 Hamza (rapport final déposé, encadré par Tazi : sert à tester les conflits RG40).
      */
     private void stagesTermines(AnneeUniversitaire annee, Filiere iid, Entreprise ocp) {
-        Enseignant alami = (Enseignant) utilisateurRepository.findByEmailIgnoreCase("enseignant@ensa.ma").orElseThrow();
-        Enseignant bennani = utilisateurRepository.save(new Enseignant("nadia.bennani@ensa.ma", "Bennani", "Nadia"));
-        Enseignant tazi = utilisateurRepository.save(new Enseignant("youssef.tazi@ensa.ma", "Tazi", "Youssef"));
-        Etudiant omar = new Etudiant("omar.bennis@usms.ac.ma", "2201300", "Bennis", "Omar", 5, iid);
+        Enseignant alami = (Enseignant) utilisateurRepository.findByEmailIgnoreCase(adresses.de("enseignant@ensa.ma")).orElseThrow();
+        Enseignant bennani = utilisateurRepository.save(new Enseignant(adresses.de("nadia.bennani@ensa.ma"), "Bennani", "Nadia"));
+        Enseignant tazi = utilisateurRepository.save(new Enseignant(adresses.de("youssef.tazi@ensa.ma"), "Tazi", "Youssef"));
+        Etudiant omar = new Etudiant(adresses.de("omar.bennis@usms.ac.ma"), "2201300", "Bennis", "Omar", 5, iid);
         omar.setAnneeUniversitaire(annee);
         utilisateurRepository.save(omar);
-        Etudiant imane = new Etudiant("imane.chraibi@usms.ac.ma", "2201301", "Chraibi", "Imane", 5, iid);
+        Etudiant imane = new Etudiant(adresses.de("imane.chraibi@usms.ac.ma"), "2201301", "Chraibi", "Imane", 5, iid);
         imane.setAnneeUniversitaire(annee);
         utilisateurRepository.save(imane);
-        Etudiant hamza = new Etudiant("hamza.rami@usms.ac.ma", "2201302", "Rami", "Hamza", 5, iid);
+        Etudiant hamza = new Etudiant(adresses.de("hamza.rami@usms.ac.ma"), "2201302", "Rami", "Hamza", 5, iid);
         hamza.setAnneeUniversitaire(annee);
         utilisateurRepository.save(hamza);
         Salle a1 = new Salle("Salle A1", 30);
@@ -153,7 +160,7 @@ public class DonneesLocales implements CommandLineRunner {
         TuteurEntreprise tuteur = new TuteurEntreprise();
         tuteur.setNom("Ouazzani");
         tuteur.setPrenom("Rachid");
-        tuteur.setEmail("rachid.ouazzani@ocp-demo.ma");
+        tuteur.setEmail(adresses.de("rachid.ouazzani@ocp-demo.ma"));
         tuteur.setFonction("Responsable data");
         tuteur.setEntreprise(ocp);
         em.persist(tuteur);
