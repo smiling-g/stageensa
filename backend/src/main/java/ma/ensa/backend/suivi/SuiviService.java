@@ -172,9 +172,12 @@ public class SuiviService implements ApplicationRunner {
         utilisateurCourant.coordinateur();
         int max = parametreService.entier(ParametreService.MAX_ETUDIANTS_ENCADRANT);
         Long anneeId = anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().map(a -> a.getId()).orElse(-1L);
+        var charges = affectationRepository.chargesParEnseignant(anneeId).stream()
+                .collect(java.util.stream.Collectors.toMap(l -> (Long) l[0], l -> (Long) l[1]));
         return utilisateurRepository.findByRole(Role.ENSEIGNANT).stream()
+                .sorted(java.util.Comparator.comparing(u -> u.getNomComplet(), java.text.Collator.getInstance(java.util.Locale.FRENCH)))
                 .map(u -> new ChargeEnseignant(u.getId(), u.getNomComplet(), u.getEmail(),
-                        affectationRepository.countByEnseignantIdAndConventionAnneeUniversitaireId(u.getId(), anneeId), max))
+                        charges.getOrDefault(u.getId(), 0L), max))
                 .toList();
     }
 

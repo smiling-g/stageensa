@@ -21,4 +21,9 @@ public interface AffectationRepository extends JpaRepository<Affectation, Long> 
     boolean existsByEnseignantId(Long enseignantId);
 
     java.util.Optional<Affectation> findFirstByConventionId(Long conventionId);
+
+    /** Nombre d'étudiants par enseignant pour une année, en une seule requête : [id de l'enseignant, nombre]. */
+    @org.springframework.data.jpa.repository.Query("select a.enseignant.id, count(a) from Affectation a "
+            + "where a.convention.anneeUniversitaire.id = :annee group by a.enseignant.id")
+    java.util.List<Object[]> chargesParEnseignant(@org.springframework.data.repository.query.Param("annee") Long annee);
 }

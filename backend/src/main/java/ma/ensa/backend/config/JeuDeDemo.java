@@ -146,20 +146,30 @@ public class JeuDeDemo implements CommandLineRunner {
         }
         String[][] nouveaux = {{"amina.elfassi@ensa.ma", "El Fassi", "Amina"}, {"mounir.chraibi@ensa.ma", "Chraibi", "Mounir"},
                 {"leila.lahlou@ensa.ma", "Lahlou", "Leila"}, {"hassan.mansouri@ensa.ma", "Mansouri", "Hassan"}};
-        for (String[] n : nouveaux) enseignants.add(utilisateurRepository.save(new Enseignant(adresses.de(n[0]), n[1], n[2])));
+        for (String[] n : nouveaux) {
+            String[] p = adresses.identite(n[0], n[1], n[2]);
+            enseignants.add(utilisateurRepository.save(new Enseignant(adresses.de(n[0]), p[0], p[1])));
+        }
+        adresses.enseignantsEnPlus().forEach((adresse, p) ->
+                utilisateurRepository.save(new Enseignant(adresses.de(adresse), p[0], p[1])));
         // RG6 : un coordinateur de filière ne voit que sa filière (le coordinateur id 1 est général)
-        Coordinateur ginf = new Coordinateur(adresses.de("coord.gi@ensa.ma"), "Berrada", "Samir");
+        Coordinateur ginf = coordinateur("coord.gi@ensa.ma", "Berrada", "Samir");
         ginf.setFiliere(filieres.get("GI"));
         coordinateurs.put("GI", utilisateurRepository.save(ginf));
-        // F2.3 : chaque filière a son coordinateur, qui valide les offres pour sa filière (noms fictifs)
+        // F2.3 : chaque filière a son coordinateur, qui valide les offres pour sa filière
         String[][] autres = {{"IID", "Alami", "Hind"}, {"MGSI", "Bennis", "Omar"}, {"GPEE", "Cherkaoui", "Rim"},
                 {"GE", "Ziani", "Anas"}, {"IRIC", "Fikri", "Imane"}, {"GIND", "Naciri", "Walid"}};
         for (String[] c : autres) {
             if (filieres.get(c[0]) == null) continue;
-            Coordinateur coord = new Coordinateur(adresses.de("coord." + c[0].toLowerCase() + "@ensa.ma"), c[1], c[2]);
+            Coordinateur coord = coordinateur("coord." + c[0].toLowerCase() + "@ensa.ma", c[1], c[2]);
             coord.setFiliere(filieres.get(c[0]));
             coordinateurs.put(c[0], utilisateurRepository.save(coord));
         }
+    }
+
+    private Coordinateur coordinateur(String fictive, String nom, String prenom) {
+        String[] p = adresses.identite(fictive, nom, prenom);
+        return new Coordinateur(adresses.de(fictive), p[0], p[1]);
     }
 
     private Map<String, Entreprise> entreprises() {
@@ -595,8 +605,8 @@ public class JeuDeDemo implements CommandLineRunner {
         notification(coord, "CONVENTION_A_VALIDER", "Nouvelle convention à valider : Imad Naji chez Jorf Industries.", 1, false);
         notification(coord, "ENTREPRISE_A_VALIDER", "Nouvelle entreprise à valider : Nova Startup (Marrakech).", 3, false);
         Object[][] journal = {
-                {"Samir Berrada", "COORDINATEUR", "Validation", "Offre n° 12 « Stage d'été Data Engineering »", 9},
-                {"Coordinateur ENSAKH", "COORDINATEUR", "Validation", "Compte entreprise Atlas Digital", 20},
+                {coordinateurs.get("GI").getNomComplet(), "COORDINATEUR", "Validation", "Offre n° 12 « Stage d'été Data Engineering »", 9},
+                {coord.getNomComplet(), "COORDINATEUR", "Validation", "Compte entreprise Atlas Digital", 20},
                 {"Système", null, "Tâches planifiées", "Clôture des offres échues, rappels de rapports", 1},
                 {"Karima Benjelloun", "ENTREPRISE", "Soumission d'offre", "« PFE Assistant conversationnel pour le service client »", 2}};
         for (Object[] j : journal) {

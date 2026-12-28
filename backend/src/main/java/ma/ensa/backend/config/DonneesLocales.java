@@ -91,7 +91,8 @@ public class DonneesLocales implements CommandLineRunner {
                 new AnneeUniversitaire("2026-2027", LocalDate.of(2026, 9, 1), LocalDate.of(2027, 7, 31)));
         Filiere iid = filiereRepository.findByCode("IID").orElseThrow();
         // id 1
-        utilisateurRepository.save(new Coordinateur(adresses.de("coordinateur@ensa.ma"), "ENSAKH", "Coordinateur"));
+        String[] general = adresses.identite("coordinateur@ensa.ma", "ENSAKH", "Coordinateur");
+        utilisateurRepository.save(new Coordinateur(adresses.de("coordinateur@ensa.ma"), general[0], general[1]));
         // id 2
         Entreprise ocp = new Entreprise(adresses.de("rh@ocp-demo.ma"), "OCP Demo", "Mines & Phosphates", "Khouribga", "M. Responsable");
         ocp.setStatutCompte(StatutCompteEntreprise.VALIDE);
@@ -99,7 +100,7 @@ public class DonneesLocales implements CommandLineRunner {
         // id 3 : entreprise pas encore validée (RG3)
         utilisateurRepository.save(new Entreprise(adresses.de("contact@attente-demo.ma"), "Attente Demo", "Conseil & Services", "Rabat", "Mme Attente"));
         // id 4
-        utilisateurRepository.save(new Enseignant(adresses.de("enseignant@ensa.ma"), "Alami", "Karim"));
+        utilisateurRepository.save(enseignant("enseignant@ensa.ma", "Alami", "Karim"));
         // id 5, 6
         Etudiant e1 = new Etudiant(adresses.de("sara.alaoui@usms.ac.ma"), "2201234", "Alaoui", "Sara", 5, iid);
         e1.setAnneeUniversitaire(annee);
@@ -112,6 +113,11 @@ public class DonneesLocales implements CommandLineRunner {
         // Jour 4 : tous les comptes fictifs partagent le mot de passe de démo (RG1 : stocké haché)
         String hash = passwordEncoder.encode(motDePasseDemo);
         utilisateurRepository.findAll().forEach(u -> u.setMotDePasse(hash));
+    }
+
+    private Enseignant enseignant(String fictive, String nom, String prenom) {
+        String[] p = adresses.identite(fictive, nom, prenom);
+        return new Enseignant(adresses.de(fictive), p[0], p[1]);
     }
 
     /** F1.1 : liste de l'école. Les 5 étudiants qui ont un compte, plus 2 qui peuvent encore s'inscrire. */
@@ -142,8 +148,8 @@ public class DonneesLocales implements CommandLineRunner {
      */
     private void stagesTermines(AnneeUniversitaire annee, Filiere iid, Entreprise ocp) {
         Enseignant alami = (Enseignant) utilisateurRepository.findByEmailIgnoreCase(adresses.de("enseignant@ensa.ma")).orElseThrow();
-        Enseignant bennani = utilisateurRepository.save(new Enseignant(adresses.de("nadia.bennani@ensa.ma"), "Bennani", "Nadia"));
-        Enseignant tazi = utilisateurRepository.save(new Enseignant(adresses.de("youssef.tazi@ensa.ma"), "Tazi", "Youssef"));
+        Enseignant bennani = utilisateurRepository.save(enseignant("nadia.bennani@ensa.ma", "Bennani", "Nadia"));
+        Enseignant tazi = utilisateurRepository.save(enseignant("youssef.tazi@ensa.ma", "Tazi", "Youssef"));
         Etudiant omar = new Etudiant(adresses.de("omar.bennis@usms.ac.ma"), "2201300", "Bennis", "Omar", 5, iid);
         omar.setAnneeUniversitaire(annee);
         utilisateurRepository.save(omar);
