@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 /**
  * Adresses e-mail des comptes de démonstration. Sans réglage, elles restent fictives.
  * Avec DEMO_BOITES (1 à 3 vraies boîtes séparées par des virgules : étudiants, entreprises, école), chaque compte
- * reçoit un alias qui dit son rôle (coord.iid, entreprise.ocp, ens.nom.prenom, nom.prenom pour un étudiant) : tous les e-mails arrivent vraiment. Les boîtes ne sont jamais écrites dans le code.
+ * reçoit un alias qui dit son rôle (coord.iid, entrp.ocp, ens.nom.prenom, nom.prenom pour un étudiant) : tous les e-mails arrivent vraiment. Les boîtes ne sont jamais écrites dans le code.
  */
 @Component
 @Profile({"local", "demo"})
@@ -42,7 +42,7 @@ public class AdressesDemo {
             alias = nomPrenom(compte);
         } else if (role == 1) {
             String societe = domaine.substring(0, domaine.length() - "-demo.ma".length());
-            alias = compte.contains(".") ? "tuteur." + societe + "." + nomPrenom(compte) : "entreprise." + societe;
+            alias = compte.contains(".") ? "tuteur." + societe + "." + nomPrenom(compte) : "entrp." + societe;
         } else if (compte.equals("coordinateur")) {
             alias = "coord.general";
         } else if (compte.startsWith("coord.")) {
