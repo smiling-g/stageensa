@@ -131,6 +131,8 @@
 
 /* boutons : enfoncement au clic + onde */
 .co-btn { position: relative; overflow: hidden; transition: transform 0.12s, box-shadow 0.2s, background 0.2s; }
+/* Liens affichés en bouton rouge : sans cela, « .coord a » leur redonne la couleur du texte */
+.coord a.co-btn--primary, .coord a.co-btn--danger { color: #fff; }
 .co-btn:active:not(:disabled) { transform: scale(0.96); }
 .co-btn--primary:hover:not(:disabled) { box-shadow: 0 8px 20px rgba(185, 31, 31, 0.28); }
 .es-ripple { position: absolute; border-radius: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; background: rgba(255, 255, 255, 0.55);

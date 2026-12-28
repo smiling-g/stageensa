@@ -78,6 +78,12 @@ public class GlobalExceptionHandler {
         return reponse(HttpStatus.BAD_REQUEST, "Champ obligatoire manquant : " + e.getMessage());
     }
 
+    // Ajout hors cahier des charges : l'assistant Nis ne peut pas répondre (non configuré, saturé…) : code 503
+    @ExceptionHandler(ma.ensa.backend.assistant.AssistantIndisponibleException.class)
+    public ResponseEntity<Map<String, Object>> handleAssistant(ma.ensa.backend.assistant.AssistantIndisponibleException e) {
+        return reponse(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
     // Fichier trop gros : code 413
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, Object>> handleTropGros(MaxUploadSizeExceededException e) {

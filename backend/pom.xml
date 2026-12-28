@@ -76,6 +76,12 @@
 			<artifactId>pdfbox</artifactId>
 			<version>3.0.5</version>
 		</dependency>
+		<!-- Assistant Nis : SDK officiel de l'API Claude (Anthropic) -->
+		<dependency>
+			<groupId>com.anthropic</groupId>
+			<artifactId>anthropic-java</artifactId>
+			<version>3.24.0</version>
+		</dependency>
 		<!-- Base en mémoire pour le profil "local" (développement et tests sans Supabase) -->
 		<dependency>
 			<groupId>com.h2database</groupId>
