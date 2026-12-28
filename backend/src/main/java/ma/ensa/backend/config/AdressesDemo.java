@@ -6,7 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,14 +20,16 @@ import org.springframework.stereotype.Component;
  * Avec DEMO_BOITES (1 à 3 vraies boîtes séparées par des virgules : étudiants, entreprises, école), chaque compte
  * reçoit un alias qui dit son rôle (coord.iid, entrp.ocp, ens.nom.prenom, nom.prenom pour un étudiant) : tous les e-mails arrivent vraiment. Les boîtes ne sont jamais écrites dans le code.
  * Avec DEMO_PERSONNEL (fichier privé, une ligne « adresse fictive = Nom | Prénom » par personne), les enseignants et
- * coordinateurs prennent les noms de ce fichier ; les autres gardent leur nom inventé.
+ * coordinateurs prennent les noms de ce fichier ; les autres gardent leur nom inventé. Une ligne
+ * « enseignant = Nom | Prénom » ajoute un enseignant de plus.
  */
 @Component
 @Profile({"local", "demo"})
 public class AdressesDemo {
 
     private final List<String> boites;
-    private final Map<String, String[]> personnel = new HashMap<>();
+    private final Map<String, String[]> personnel = new LinkedHashMap<>();
+    private final Map<String, String[]> enseignantsEnPlus = new LinkedHashMap<>();
 
     AdressesDemo(String boites) {
         this(boites, "");
@@ -50,10 +52,16 @@ public class AdressesDemo {
                 String ligne = brute.replace("\uFEFF", "").trim();
                 if (ligne.isEmpty() || ligne.startsWith("#")) continue;
                 String[] m = ligne.split("\\s*[=|]\\s*");
-                if (m.length != 3 || !m[0].endsWith("@ensa.ma") || m[1].isEmpty() || m[2].isEmpty()) {
+                if (m.length != 3 || !(m[0].equals("enseignant") || m[0].endsWith("@ensa.ma")) || m[1].isEmpty() || m[2].isEmpty()) {
                     throw new IllegalStateException("DEMO_PERSONNEL : ligne invalide (attendu : adresse@ensa.ma = Nom | Prénom)");
                 }
-                personnel.put(m[0], new String[] {m[1], m[2]});
+                String[] p = {m[1], m[2]};
+                boolean enPlus = m[0].equals("enseignant");
+                String adresse = enPlus ? simple(m[2]) + "." + simple(m[1]) + "@ensa.ma" : m[0];
+                if (personnel.putIfAbsent(adresse, p) != null) {
+                    throw new IllegalStateException("DEMO_PERSONNEL : personne citée deux fois (" + m[1] + ")");
+                }
+                if (enPlus) enseignantsEnPlus.put(adresse, p);
             }
         } catch (IOException e) {
             throw new IllegalStateException("DEMO_PERSONNEL : fichier illisible", e);
@@ -63,6 +71,11 @@ public class AdressesDemo {
     /** Nom et prénom de cette personne : ceux du fichier privé s'il la cite, sinon les noms inventés donnés ici. */
     public String[] identite(String fictive, String nom, String prenom) {
         return personnel.getOrDefault(fictive, new String[] {nom, prenom});
+    }
+
+    /** Enseignants ajoutés par le fichier privé : adresse fictive, puis nom et prénom. */
+    public Map<String, String[]> enseignantsEnPlus() {
+        return enseignantsEnPlus;
     }
 
     public boolean reelles() {

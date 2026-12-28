@@ -150,6 +150,8 @@ public class JeuDeDemo implements CommandLineRunner {
             String[] p = adresses.identite(n[0], n[1], n[2]);
             enseignants.add(utilisateurRepository.save(new Enseignant(adresses.de(n[0]), p[0], p[1])));
         }
+        adresses.enseignantsEnPlus().forEach((adresse, p) ->
+                utilisateurRepository.save(new Enseignant(adresses.de(adresse), p[0], p[1])));
         // RG6 : un coordinateur de filière ne voit que sa filière (le coordinateur id 1 est général)
         Coordinateur ginf = coordinateur("coord.gi@ensa.ma", "Berrada", "Samir");
         ginf.setFiliere(filieres.get("GI"));
@@ -604,7 +606,7 @@ public class JeuDeDemo implements CommandLineRunner {
         notification(coord, "ENTREPRISE_A_VALIDER", "Nouvelle entreprise à valider : Nova Startup (Marrakech).", 3, false);
         Object[][] journal = {
                 {coordinateurs.get("GI").getNomComplet(), "COORDINATEUR", "Validation", "Offre n° 12 « Stage d'été Data Engineering »", 9},
-                {"Coordinateur ENSAKH", "COORDINATEUR", "Validation", "Compte entreprise Atlas Digital", 20},
+                {coord.getNomComplet(), "COORDINATEUR", "Validation", "Compte entreprise Atlas Digital", 20},
                 {"Système", null, "Tâches planifiées", "Clôture des offres échues, rappels de rapports", 1},
                 {"Karima Benjelloun", "ENTREPRISE", "Soumission d'offre", "« PFE Assistant conversationnel pour le service client »", 2}};
         for (Object[] j : journal) {

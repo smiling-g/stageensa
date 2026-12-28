@@ -29,12 +29,16 @@ class AdressesDemoTest {
 
     @Test
     void leFichierPriveRemplaceSeulementLesPersonnesCitees(@TempDir Path dossier) throws Exception {
-        Path f = Files.writeString(dossier.resolve("p.txt"), "# essai\nenseignant@ensa.ma = El Éxemple | Zoé\ncoord.iid@ensa.ma=Modèle|Léa\n");
+        Path f = Files.writeString(dossier.resolve("p.txt"), "# essai\nenseignant@ensa.ma = El Éxemple | Zoé\ncoord.iid@ensa.ma=Modèle|Léa\nenseignant = Er-Essai | Ana\n");
         AdressesDemo a = new AdressesDemo("boite@example.com", f.toString());
         assertEquals("boite+ens.elexemple.zoe@example.com", a.de("enseignant@ensa.ma"));
         assertEquals("boite+coord.iid@example.com", a.de("coord.iid@ensa.ma"));
         assertEquals("Modèle", a.identite("coord.iid@ensa.ma", "Alami", "Hind")[0]);
         assertEquals("Naciri", a.identite("coord.gind@ensa.ma", "Naciri", "Walid")[0]);
+        assertEquals(1, a.enseignantsEnPlus().size());
+        assertEquals("boite+ens.eressai.ana@example.com", a.de(a.enseignantsEnPlus().keySet().iterator().next()));
+        Files.writeString(f, "enseignant = Double | Ana\nenseignant = Double | Ana");
+        assertThrows(IllegalStateException.class, () -> new AdressesDemo("", f.toString()));
         Files.writeString(f, "enseignant@ensa.ma = Sans prénom");
         assertThrows(IllegalStateException.class, () -> new AdressesDemo("", f.toString()));
     }
