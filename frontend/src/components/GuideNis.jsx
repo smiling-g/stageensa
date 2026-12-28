@@ -105,7 +105,7 @@ export default function GuideNis() {
       onMouseLeave={relancer}
     >
       {chatOuvert && (
-        <ChatNis role={chat.role} messages={chat.messages} setMessages={chat.setMessages} jouer={jouer} onFermer={() => chat.setOuvert(false)} />
+        <ChatNis role={chat.role} service={chat.service} messages={chat.messages} setMessages={chat.setMessages} jouer={jouer} onFermer={() => chat.setOuvert(false)} />
       )}
       {visible && bulle && !chatOuvert && (
         <p key={bulle.id} className={`nis-bulle ${bulle.erreur ? "nis-bulle--erreur" : ""}`} role="status">
@@ -132,12 +132,12 @@ export default function GuideNis() {
   );
 }
 
-/** Discussion avec Nis : seulement dans les espaces, et si l'assistant est configuré sur le serveur.
+/** Discussion avec Nis : seulement dans les espaces, et si l'assistant est activé sur le serveur.
  *  Tout est rattaché au jeton de connexion : une autre personne qui se connecte ne voit jamais la discussion précédente. */
 function useDiscussion(pathname) {
   const session = pathname.startsWith("/espace/") ? getSession() : null;
   const jeton = session?.token || null;
-  const [etat, setEtat] = useState({ jeton: null, disponible: false });
+  const [etat, setEtat] = useState({ jeton: null, disponible: false, service: "" });
   const [ouvertPour, setOuvertPour] = useState(null);
   const [fil, setFil] = useState({ jeton: null, messages: [] });
 
@@ -145,8 +145,8 @@ function useDiscussion(pathname) {
     if (!jeton) return undefined;
     let actif = true;
     api.get("/api/assistant/etat")
-      .then((r) => actif && setEtat({ jeton, disponible: Boolean(r?.disponible) }))
-      .catch(() => actif && setEtat({ jeton, disponible: false }));
+      .then((r) => actif && setEtat({ jeton, disponible: Boolean(r?.disponible), service: r?.service || "" }))
+      .catch(() => actif && setEtat({ jeton, disponible: false, service: "" }));
     return () => {
       actif = false;
     };
@@ -155,6 +155,7 @@ function useDiscussion(pathname) {
   const disponible = Boolean(jeton) && etat.jeton === jeton && etat.disponible;
   return {
     disponible,
+    service: etat.service,
     role: String(session?.role || "").toLowerCase(),
     ouvert: disponible && ouvertPour === jeton,
     setOuvert: (oui) => setOuvertPour(oui ? jeton : null),

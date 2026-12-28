@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import com.anthropic.client.AnthropicClient;
@@ -34,6 +35,7 @@ import ma.ensa.backend.assistant.dto.Echange;
 
 /**
  * Ajout hors cahier des charges (assistant Nis) : appel du modèle Claude par le SDK Java officiel d'Anthropic.
+ * - Utilisé seulement avec ASSISTANT_FOURNISSEUR=claude (service payant) ; par défaut, c'est Groq.
  * - La clé n'est jamais dans le code : le SDK la lit dans la variable d'environnement ANTHROPIC_API_KEY
  *   (variables d'environnement de Vercel en ligne), ou dans une connexion « ant auth login » en local.
  * - Modèle réglable par la variable ASSISTANT_MODELE (par défaut claude-opus-5-6).
@@ -41,6 +43,7 @@ import ma.ensa.backend.assistant.dto.Echange;
  * - Sans clé, l'application démarre normalement et Nis répond qu'il n'est pas configuré.
  */
 @Component
+@ConditionalOnProperty(name = "stageensa.assistant.fournisseur", havingValue = "claude")
 public class ClaudeModeleLangage implements ModeleLangage {
 
     private static final Logger log = LoggerFactory.getLogger(ClaudeModeleLangage.class);
@@ -50,20 +53,22 @@ public class ClaudeModeleLangage implements ModeleLangage {
     private static final Duration PAUSE_APRES_REFUS = Duration.ofMinutes(5);
 
     private final String modele;
-    private final boolean active;
     private volatile AnthropicClient client;
     /** Après un refus d'accès (clé invalide, crédit épuisé), on n'insiste pas avant cette heure. */
     private volatile Instant refuseJusqua = Instant.MIN;
 
-    public ClaudeModeleLangage(@Value("${stageensa.assistant.modele:claude-opus-5-6}") String modele,
-            @Value("${stageensa.assistant.active:true}") boolean active) {
-        this.modele = modele;
-        this.active = active;
+    public ClaudeModeleLangage(@Value("${stageensa.assistant.modele:}") String modele) {
+        this.modele = modele.isBlank() ? "claude-opus-5-6" : modele.strip();
+    }
+
+    @Override
+    public String service() {
+        return "Claude (Anthropic)";
     }
 
     @Override
     public boolean disponible() {
-        return active && Instant.now().isAfter(refuseJusqua) && identifiantsPresents();
+        return Instant.now().isAfter(refuseJusqua) && identifiantsPresents();
     }
 
     @Override
@@ -113,8 +118,7 @@ public class ClaudeModeleLangage implements ModeleLangage {
         }
     }
 
-    static final String PAS_CONFIGURE = "Je ne suis pas encore relié à mon service d'intelligence artificielle : "
-            + "l'administrateur du site doit configurer la clé d'accès. En attendant, l'aide de chaque page reste disponible.";
+    static final String PAS_CONFIGURE = "Claude n'est pas configuré";
     static final String ERREUR = "Je ne peux pas répondre pour l'instant. Merci de réessayer un peu plus tard.";
 
     private synchronized AnthropicClient client() {

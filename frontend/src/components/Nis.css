@@ -291,6 +291,7 @@ body:has(.coord) .nis-guide__avatar { width: 104px; height: 120px; }
 .nis-chat__sources { margin-top: -0.25rem; font-size: 0.76rem; color: #6d4b52; }
 .nis-chat__sources summary { cursor: pointer; }
 .nis-chat__sources ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+.nis-chat__secours { margin-top: -0.35rem; font-size: 0.72rem; color: #6d4b52; }
 .nis-chat__attente i { font-style: normal; animation: nis-point 1.2s infinite; }
 .nis-chat__attente i:nth-child(2) { animation-delay: 0.2s; }
 .nis-chat__attente i:nth-child(3) { animation-delay: 0.4s; }

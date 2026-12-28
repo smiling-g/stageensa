@@ -28,8 +28,8 @@ La convention naît à la confirmation du stage, en Brouillon. L'entreprise la c
 === RG28,RG31 | ETUDIANT,COORDINATEUR,ENTREPRISE | Faire signer et déposer la convention
 Une fois la convention validée, l'étudiant la télécharge (page Ma convention), la fait signer, puis dépose la version signée en PDF (4 Mo maximum) avant la date de début du stage, une fois son encadrant pédagogique affecté par le coordinateur. La convention passe alors Signée. Si elle n'est pas signée {convention.alerte_jours} jours avant le début, le coordinateur, l'étudiant et l'entreprise sont alertés. Une convention qui n'est pas signée au début du stage ne peut plus l'être.
 
-=== RG29 | TOUS | Modifier une convention signée
-Une convention signée ne se modifie plus directement : toute modification passe par un avenant.
+=== RG29 | TOUS | L'avenant : modifier après la signature
+Une fois signée, la convention ne se modifie plus directement : toute modification passe par un avenant.
 
 === RG32 | COORDINATEUR,ENSEIGNANT,ETUDIANT | L'encadrant pédagogique
 Le coordinateur affecte un enseignant encadrant à chaque stage (page Encadrement). Un enseignant encadre au maximum {encadrement.max_etudiants} étudiants par année universitaire.

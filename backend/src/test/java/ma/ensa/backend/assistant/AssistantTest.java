@@ -30,7 +30,7 @@ import ma.ensa.backend.utilisateur.UtilisateurRepository;
 
 /**
  * Ajout hors cahier des charges : l'assistant Nis.
- * Le vrai modèle Claude est remplacé par un faux : aucun appel réseau, aucun coût, résultats reproductibles.
+ * Le vrai modèle de langage est remplacé par un faux : aucun appel réseau, aucun coût, résultats reproductibles.
  */
 @SpringBootTest
 @ActiveProfiles("local")
@@ -48,6 +48,7 @@ class AssistantTest {
     /** Faux modèle : garde ce qu'on lui envoie et renvoie une réponse fixe. */
     static class FauxModele implements ModeleLangage {
         boolean disponible = true;
+        boolean enPanne;
         String consignes;
         String message;
         List<Echange> historique = new ArrayList<>();
@@ -58,10 +59,16 @@ class AssistantTest {
         }
 
         @Override
+        public String service() {
+            return "Test";
+        }
+
+        @Override
         public String repondre(String consignes, List<Echange> historique, String message) {
             this.consignes = consignes;
             this.historique = historique;
             this.message = message;
+            if (enPanne) throw new AssistantIndisponibleException("limite atteinte");
             return "Réponse de test.";
         }
     }
@@ -69,7 +76,7 @@ class AssistantTest {
     private final FauxModele faux = new FauxModele();
 
     private AssistantService service() {
-        return new AssistantService(faux, recherche, contexte, parametreService, utilisateurCourant);
+        return new AssistantService(faux, recherche, contexte, parametreService, utilisateurCourant, true);
     }
 
     private void connecter(String email) {
@@ -193,11 +200,36 @@ class AssistantTest {
     }
 
     @Test
-    void sansCleLAssistantEstIndisponible() {
+    void sansCleOuEnPanneNisRepondSansIa() {
         connecter("sara.alaoui@usms.ac.ma");
-        faux.disponible = false;
         AssistantService s = service();
-        assertFalse(s.disponible());
+        assertEquals("Test", s.serviceIa());
+        faux.enPanne = true;
+        AssistantResponse panne = s.repondre(new AssistantRequest("Combien de candidatures me reste-t-il ?", null));
+        assertFalse(panne.ia());
+        assertTrue(panne.reponse().contains("Candidatures actives : 2 sur 5"), panne.reponse());
+
+        // La règle affichée répond à la question actuelle, pas à la précédente
+        AssistantResponse suite = s.repondre(new AssistantRequest("Comment est calculée ma note finale ?",
+                List.of(new Echange("Où en est ma convention ?", "Aucune convention."))));
+        assertTrue(suite.reponse().contains("Le calcul de la note finale et la mention :"), suite.reponse());
+
+        faux.disponible = false;
+        faux.message = null;
+        assertEquals("", s.serviceIa());
+        AssistantResponse r = s.repondre(new AssistantRequest("Où en est ma convention ?", null));
+        assertFalse(r.ia());
+        assertTrue(r.reponse().startsWith("Dans ton dossier :\nConventions de stage"), r.reponse());
+        assertFalse(r.reponse().contains("{"), "les paramètres sont remplacés par leur valeur");
+        assertTrue(faux.message == null, "rien n'est envoyé au modèle");
+        assertTrue(s.repondre(new AssistantRequest("recette du couscous", null)).reponse().startsWith("Je n'ai pas trouvé"));
+    }
+
+    @Test
+    void lAssistantPeutEtreDesactive() {
+        connecter("sara.alaoui@usms.ac.ma");
+        AssistantService s = new AssistantService(faux, recherche, contexte, parametreService, utilisateurCourant, false);
+        assertFalse(s.active());
         assertThrows(AssistantIndisponibleException.class, () -> s.repondre(new AssistantRequest("Bonjour", null)));
     }
 
