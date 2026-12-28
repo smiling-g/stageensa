@@ -15,6 +15,7 @@ import ma.ensa.backend.authenticite.AuthenticiteService;
 import ma.ensa.backend.authenticite.TypeDocument;
 import ma.ensa.backend.commun.AccesRefuseException;
 import ma.ensa.backend.commun.BusinessException;
+import ma.ensa.backend.commun.Dates;
 import ma.ensa.backend.commun.Fichier;
 import ma.ensa.backend.commun.Fichiers;
 import ma.ensa.backend.commun.ResourceNotFoundException;
@@ -186,7 +187,7 @@ public class SoutenanceService {
 
         // F6.4 : notification de l'étudiant et des membres du jury
         String msg = "Soutenance de " + c.getCandidature().getEtudiant().getNomComplet() + " le "
-                + req.dateHeure().toLocalDate() + " à " + req.dateHeure().toLocalTime() + ", " + salle.getNom() + ".";
+                + Dates.jourHeure(req.dateHeure()) + ", " + salle.getNom() + ".";
         notificationService.notifier(c.getCandidature().getEtudiant(), "SOUTENANCE_PLANIFIEE", msg);
         for (MembreJury m : jury.getMembres()) notificationService.notifier(m.getEnseignant(), "SOUTENANCE_PLANIFIEE", msg);
         historiqueService.tracer(coord, "Soutenance planifiée", msg);

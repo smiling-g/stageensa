@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -30,7 +33,7 @@ import ma.ensa.backend.utilisateur.UtilisateurRepository;
 
 /**
  * Ajout hors cahier des charges : l'assistant Nis.
- * Le vrai modèle Claude est remplacé par un faux : aucun appel réseau, aucun coût, résultats reproductibles.
+ * Le vrai modèle de langage est remplacé par un faux : aucun appel réseau, aucun coût, résultats reproductibles.
  */
 @SpringBootTest
 @ActiveProfiles("local")
@@ -48,6 +51,7 @@ class AssistantTest {
     /** Faux modèle : garde ce qu'on lui envoie et renvoie une réponse fixe. */
     static class FauxModele implements ModeleLangage {
         boolean disponible = true;
+        boolean enPanne;
         String consignes;
         String message;
         List<Echange> historique = new ArrayList<>();
@@ -58,10 +62,16 @@ class AssistantTest {
         }
 
         @Override
+        public String service() {
+            return "Test";
+        }
+
+        @Override
         public String repondre(String consignes, List<Echange> historique, String message) {
             this.consignes = consignes;
             this.historique = historique;
             this.message = message;
+            if (enPanne) throw new AssistantIndisponibleException("limite atteinte");
             return "Réponse de test.";
         }
     }
@@ -69,7 +79,7 @@ class AssistantTest {
     private final FauxModele faux = new FauxModele();
 
     private AssistantService service() {
-        return new AssistantService(faux, recherche, contexte, parametreService, utilisateurCourant);
+        return new AssistantService(faux, recherche, contexte, parametreService, utilisateurCourant, true);
     }
 
     private void connecter(String email) {
@@ -111,9 +121,27 @@ class AssistantTest {
         assertTrue(titres("J'ai oublié mon mot de passe", Role.ENTREPRISE).contains("Mot de passe oublié"));
         assertTrue(titres("Comment est calculée la note finale ?", Role.ENSEIGNANT).contains("Le calcul de la note finale et la mention"));
         assertTrue(titres("Les étudiants sans encadrant", Role.COORDINATEUR).contains("L'encadrant pédagogique"));
-        assertTrue(titres("Qu'est-ce que j'ai à traiter ?", Role.COORDINATEUR).contains("Paramètres, tableau de bord et exports"));
-        assertFalse(titres("Qu'est-ce que j'ai à traiter ?", Role.COORDINATEUR).contains("Qui peut postuler à quelle offre"),
+        assertTrue(titres("Qu'est-ce que j'ai à traiter ?", Role.COORDINATEUR).contains("Le tableau de bord du coordinateur"));
+        assertFalse(titres("Qu'est-ce que j'ai à traiter ?", Role.COORDINATEUR).contains("Filière et année demandées pour postuler"),
                 "le mot « qu' » ne compte pas");
+    }
+
+    /** Évaluation sur 63 questions courantes. Sans IA, Nis n'affiche que la première fiche ; avec IA, il en reçoit quatre. */
+    @Test
+    void laBonneFicheArriveEnPremierSurLesQuestionsCourantes() throws IOException {
+        List<String> questions;
+        try (InputStream f = getClass().getResourceAsStream("/assistant/questions.txt")) {
+            questions = new String(f.readAllBytes(), StandardCharsets.UTF_8).lines().filter(l -> !l.isBlank() && !l.startsWith("#")).toList();
+        }
+        assertTrue(questions.size() >= 60);
+        List<String> rates = new ArrayList<>();
+        for (String ligne : questions) {
+            String[] q = ligne.split(" \\| ");
+            List<String> trouvees = titres(q[1], Role.valueOf(q[0]));
+            assertTrue(trouvees.contains(q[2]), "fiche absente des quatre premières : " + ligne + " -> " + trouvees);
+            if (!trouvees.get(0).equals(q[2])) rates.add(q[1] + " -> " + trouvees.get(0));
+        }
+        assertTrue(rates.size() <= 1, "première fiche fausse : " + rates);
     }
 
     @Test
@@ -193,11 +221,36 @@ class AssistantTest {
     }
 
     @Test
-    void sansCleLAssistantEstIndisponible() {
+    void sansCleOuEnPanneNisRepondSansIa() {
         connecter("sara.alaoui@usms.ac.ma");
-        faux.disponible = false;
         AssistantService s = service();
-        assertFalse(s.disponible());
+        assertEquals("Test", s.serviceIa());
+        faux.enPanne = true;
+        AssistantResponse panne = s.repondre(new AssistantRequest("Combien de candidatures me reste-t-il ?", null));
+        assertFalse(panne.ia());
+        assertTrue(panne.reponse().contains("Candidatures actives : 2 sur 5"), panne.reponse());
+
+        // La règle affichée répond à la question actuelle, pas à la précédente
+        AssistantResponse suite = s.repondre(new AssistantRequest("Comment est calculée ma note finale ?",
+                List.of(new Echange("Où en est ma convention ?", "Aucune convention."))));
+        assertTrue(suite.reponse().contains("Le calcul de la note finale et la mention :"), suite.reponse());
+
+        faux.disponible = false;
+        faux.message = null;
+        assertEquals("", s.serviceIa());
+        AssistantResponse r = s.repondre(new AssistantRequest("Où en est ma convention ?", null));
+        assertFalse(r.ia());
+        assertTrue(r.reponse().startsWith("Dans ton dossier :\nConventions de stage"), r.reponse());
+        assertFalse(r.reponse().contains("{"), "les paramètres sont remplacés par leur valeur");
+        assertTrue(faux.message == null, "rien n'est envoyé au modèle");
+        assertTrue(s.repondre(new AssistantRequest("recette du couscous", null)).reponse().startsWith("Je n'ai pas trouvé"));
+    }
+
+    @Test
+    void lAssistantPeutEtreDesactive() {
+        connecter("sara.alaoui@usms.ac.ma");
+        AssistantService s = new AssistantService(faux, recherche, contexte, parametreService, utilisateurCourant, false);
+        assertFalse(s.active());
         assertThrows(AssistantIndisponibleException.class, () -> s.repondre(new AssistantRequest("Bonjour", null)));
     }
 

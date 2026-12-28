@@ -28,7 +28,7 @@ export default function Notifications() {
             ) : (
               <ul className="es-timeline">
                 {liste.map((n) => (
-                  <li key={n.id} style={n.lue ? { opacity: 0.7 } : { borderColor: "#f3c4c4", background: "#fffafa" }}>
+                  <li key={n.id} className={n.lue ? "es-lue" : "es-non-lue"}>
                     <header>
                       <strong>{n.message}</strong>
                       {!n.lue && <Bouton onClick={() => lire(n.id)}>Marquer comme lue</Bouton>}

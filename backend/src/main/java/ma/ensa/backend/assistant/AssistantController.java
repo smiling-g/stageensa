@@ -22,10 +22,10 @@ public class AssistantController {
         this.service = service;
     }
 
-    /** L'assistant est-il configuré ? (le site affiche le champ de question seulement dans ce cas) */
+    /** Nis répond-il aux questions, et avec quel service d'IA ? (service vide : réponses sans IA) */
     @GetMapping("/etat")
-    public Map<String, Boolean> etat() {
-        return Map.of("disponible", service.disponible());
+    public Map<String, Object> etat() {
+        return Map.of("disponible", service.active(), "service", service.serviceIa());
     }
 
     @PostMapping

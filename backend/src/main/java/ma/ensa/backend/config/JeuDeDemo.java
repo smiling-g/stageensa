@@ -18,6 +18,7 @@ import jakarta.persistence.PersistenceContext;
 import ma.ensa.backend.candidature.Candidature;
 import ma.ensa.backend.candidature.Entretien;
 import ma.ensa.backend.candidature.StatutCandidature;
+import ma.ensa.backend.commun.Dates;
 import ma.ensa.backend.commun.Fichier;
 import ma.ensa.backend.compte.EtudiantReference;
 import ma.ensa.backend.convention.Convention;
@@ -560,7 +561,7 @@ public class JeuDeDemo implements CommandLineRunner {
         Utilisateur sara = utilisateurRepository.findByEmailIgnoreCase("sara.alaoui@usms.ac.ma").orElseThrow();
         Utilisateur coord = utilisateurRepository.findByEmailIgnoreCase("coordinateur@ensa.ma").orElseThrow();
         notification(sara, "ENTRETIEN_PLANIFIE", "Entretien planifié pour « PFE Application web de gestion RH » le "
-                + AUJOURDHUI.plusDays(3) + " à 10:30.", 1, false);
+                + Dates.jour(AUJOURDHUI.plusDays(3)) + " à 10:30.", 1, false);
         notification(sara, "CANDIDATURE_ACCEPTEE", "Votre candidature à « PFE Tableau de bord du risque de crédit » est acceptée : "
                 + "confirmez-la dans les 7 jours.", 2, false);
         notification(sara, "CANDIDATURE_EXAMEN", "Banque Al Amal examine votre candidature.", 9, true);

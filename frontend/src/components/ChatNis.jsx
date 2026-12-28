@@ -1,10 +1,10 @@
 // Discussion avec Nis (ajout hors cahier des charges) : l'utilisateur connecté pose une question,
-// le backend retrouve les règles utiles, ajoute les données de la personne et fait rédiger la réponse par Claude.
+// le backend retrouve les règles utiles, ajoute les données de la personne et fait rédiger la réponse par un modèle de langage (ou répond sans IA).
 import { useEffect, useRef, useState } from "react";
 import { api } from "../services/api";
 
 const QUESTION_MAX = 500;
-const ECHANGES_ENVOYES = 6;
+const ECHANGES_ENVOYES = 4;
 
 const SUGGESTIONS = {
   etudiant: ["Combien de candidatures me reste-t-il ?", "Où en est ma convention ?", "Comment est calculée ma note finale ?"],
@@ -14,10 +14,11 @@ const SUGGESTIONS = {
 };
 
 /**
- * messages : [{ question, reponse, sources, erreur }] ; gardés par GuideNis pour survivre à la fermeture de la fenêtre.
+ * service : nom du service d'IA (vide : réponses sans IA).
+ * messages : [{ question, reponse, sources, ia, erreur }] ; gardés par GuideNis pour survivre à la fermeture de la fenêtre.
  * jouer(geste) : fait bouger l'avatar pendant la réflexion et à la réponse.
  */
-export default function ChatNis({ role, messages, setMessages, jouer, onFermer }) {
+export default function ChatNis({ role, service, messages, setMessages, jouer, onFermer }) {
   const [question, setQuestion] = useState("");
   const [attente, setAttente] = useState(false);
   const fil = useRef(null);
@@ -51,7 +52,7 @@ export default function ChatNis({ role, messages, setMessages, jouer, onFermer }
     setAttente(true);
     try {
       const r = await api.post("/api/assistant", { question: q, historique });
-      completer({ reponse: r.reponse, sources: r.sources });
+      completer({ reponse: r.reponse, sources: r.sources, ia: r.ia });
       jouer("joie");
     } catch (e) {
       completer({ erreur: e.message });
@@ -90,6 +91,7 @@ export default function ChatNis({ role, messages, setMessages, jouer, onFermer }
           <div key={m.id} className="nis-chat__echange">
             <p className="nis-chat__moi">{m.question}</p>
             {m.reponse && <p className="nis-chat__nis">{m.reponse}</p>}
+            {m.reponse && m.ia === false && <small className="nis-chat__secours">Réponse directe, sans IA</small>}
             {m.erreur && <p className="nis-chat__nis is-ko">{m.erreur}</p>}
             {m.reponse && m.sources?.length > 0 && (
               <details className="nis-chat__sources">
@@ -121,8 +123,9 @@ export default function ChatNis({ role, messages, setMessages, jouer, onFermer }
         <button type="submit" disabled={attente || !question.trim()}>Envoyer</button>
       </form>
       <small className="nis-chat__note">
-        Réponses rédigées par une IA (Claude, d'Anthropic), à qui {etudiant ? "ta question et un résumé de ton dossier" : "votre question et un résumé de votre dossier"} sont
-        envoyés. {etudiant ? "Vérifie" : "Vérifiez"} les informations importantes.
+        {service
+          ? `Réponses rédigées par une IA (${service}), à qui ${etudiant ? "ta question et un résumé de ton dossier" : "votre question et un résumé de votre dossier"} sont envoyés. ${etudiant ? "Vérifie" : "Vérifiez"} les informations importantes.`
+          : `Réponses tirées directement des règles du site et de ${etudiant ? "ton" : "votre"} dossier, sans IA.`}
       </small>
     </section>
   );

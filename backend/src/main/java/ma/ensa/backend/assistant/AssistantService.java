@@ -2,12 +2,14 @@ package ma.ensa.backend.assistant;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import ma.ensa.backend.assistant.dto.AssistantRequest;
@@ -24,15 +26,16 @@ import ma.ensa.backend.utilisateur.Utilisateur;
  * Principe du RAG (génération augmentée par recherche) :
  * 1. recherche : RechercheFiches retrouve les fiches de règles les plus proches de la question (TF-IDF) ;
  * 2. contexte : ContexteUtilisateur résume les données de l'utilisateur (seulement les siennes) ;
- * 3. génération : le modèle Claude rédige la réponse à partir de ces deux sources uniquement.
- * Garde-fous : question de 500 caractères au plus, 6 échanges d'historique, un nombre de questions par jour.
+ * 3. génération : le modèle de langage rédige la réponse à partir de ces deux sources uniquement.
+ * Si le modèle ne répond pas (pas de clé, limite atteinte, panne), Nis répond sans IA (ReponseSansIa).
+ * Garde-fous : question de 500 caractères au plus, 4 échanges d'historique, un nombre de questions par jour.
  */
 @Service
 public class AssistantService {
 
     static final int QUESTION_MAX = 500;
-    static final int HISTORIQUE_MAX = 6;
-    static final int REPONSE_HISTORIQUE_MAX = 1500;
+    static final int HISTORIQUE_MAX = 4;
+    static final int REPONSE_HISTORIQUE_MAX = 700;
     static final int FICHES_MAX = 4;
     private static final Pattern PARAMETRE = Pattern.compile("\\{([a-zA-Z_.]+)\\}");
     private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -62,22 +65,30 @@ public class AssistantService {
     private final ContexteUtilisateur contexte;
     private final ParametreService parametreService;
     private final UtilisateurCourant utilisateurCourant;
+    private final boolean active;
     private final Map<Long, Compteur> compteurs = new ConcurrentHashMap<>();
 
     private record Compteur(LocalDate jour, int questions) {
     }
 
     public AssistantService(ModeleLangage modele, RechercheFiches recherche, ContexteUtilisateur contexte,
-            ParametreService parametreService, UtilisateurCourant utilisateurCourant) {
+            ParametreService parametreService, UtilisateurCourant utilisateurCourant,
+            @Value("${stageensa.assistant.active:true}") boolean active) {
         this.modele = modele;
         this.recherche = recherche;
         this.contexte = contexte;
         this.parametreService = parametreService;
         this.utilisateurCourant = utilisateurCourant;
+        this.active = active;
     }
 
-    public boolean disponible() {
-        return modele.disponible();
+    public boolean active() {
+        return active;
+    }
+
+    /** Service d'IA utilisé, ou vide si Nis répond sans IA. */
+    public String serviceIa() {
+        return modele.disponible() ? modele.service() : "";
     }
 
     public AssistantResponse repondre(AssistantRequest req) {
@@ -86,18 +97,36 @@ public class AssistantService {
         if (question.length() > QUESTION_MAX) {
             throw new BusinessException("Question trop longue : " + QUESTION_MAX + " caractères maximum.");
         }
-        if (!modele.disponible()) throw new AssistantIndisponibleException(ClaudeModeleLangage.PAS_CONFIGURE);
+        if (!active) throw new AssistantIndisponibleException("Les questions à Nis sont désactivées pour le moment.");
         Utilisateur u = utilisateurCourant.get();
         compter(u.getId());
 
         List<Echange> historique = historique(req.historique());
-        // La question précédente aide à comprendre une question de suite (« et pour le PFE ? »)
-        String aChercher = historique.isEmpty() ? question : question + " " + historique.get(historique.size() - 1).question();
-        List<FicheConnaissance> fiches = recherche.chercher(aChercher, u.getRole(), FICHES_MAX);
-        String message = message(u.getRole(), fiches, contexte.decrire(), question);
+        List<FicheConnaissance> fiches = fiches(question, historique, u.getRole());
+        String donnees = contexte.decrire();
 
-        String reponse = modele.repondre(CONSIGNES, historique, message);
-        return new AssistantResponse(reponse, fiches.stream().map(FicheConnaissance::titre).toList());
+        if (modele.disponible()) {
+            try {
+                String reponse = modele.repondre(CONSIGNES, historique, message(u.getRole(), fiches, donnees, question));
+                return new AssistantResponse(reponse, fiches.stream().map(FicheConnaissance::titre).toList(), true);
+            } catch (AssistantIndisponibleException e) {
+                // déjà noté dans le journal par le modèle : on passe à la réponse de secours
+            }
+        }
+        FicheConnaissance fiche = fiches.isEmpty() ? null : fiches.get(0);
+        String secours = ReponseSansIa.rediger(question, fiche, fiche == null ? "" : parametres(fiche.texte()), donnees, u.getRole() == Role.ETUDIANT);
+        return new AssistantResponse(secours, List.of(), false);
+    }
+
+    /** D'abord les fiches de la question, puis celles de la question précédente (utile pour « et pour le PFE ? »). */
+    private List<FicheConnaissance> fiches(String question, List<Echange> historique, Role role) {
+        List<FicheConnaissance> fiches = new ArrayList<>(recherche.chercher(question, role, FICHES_MAX));
+        if (!historique.isEmpty()) {
+            for (FicheConnaissance f : recherche.chercher(historique.get(historique.size() - 1).question(), role, FICHES_MAX)) {
+                if (fiches.size() < FICHES_MAX && !fiches.contains(f)) fiches.add(f);
+            }
+        }
+        return fiches;
     }
 
     /** Fiches retrouvées + données de l'utilisateur + question : le seul contenu que le modèle peut utiliser. */

@@ -3,6 +3,7 @@ package ma.ensa.backend.transversal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -65,6 +66,16 @@ public class ParametreService implements ApplicationRunner {
         DEFAUTS.put(ASSISTANT_QUESTIONS_JOUR, new String[] {"30", "Assistant Nis : nombre maximum de questions par utilisateur et par jour (limite le coût du service d'IA)"});
     }
 
+    /** Ces délais peuvent valoir 0 ; les autres paramètres valent au moins 1. */
+    private static final Set<String> ZERO_PERMIS = Set.of(ALERTE_CONVENTION_JOURS, DELAI_RAPPORT_APRES_FIN_JOURS);
+
+    /** Paramètres qui doivent rester dans l'ordre croissant. */
+    private static final List<List<String>> ORDRE_CROISSANT = List.of(
+            List.of("offre.duree_min.STAGE_INITIATION", "offre.duree_max.STAGE_INITIATION"),
+            List.of("offre.duree_min.STAGE_ETE", "offre.duree_max.STAGE_ETE"),
+            List.of("offre.duree_min.PFE", "offre.duree_max.PFE"),
+            List.of(NOTE_ADMISSION, MENTION_ASSEZ_BIEN, MENTION_BIEN, MENTION_TRES_BIEN));
+
     private final ParametreRepository parametreRepository;
 
     public ParametreService(ParametreRepository parametreRepository) {
@@ -101,12 +112,45 @@ public class ParametreService implements ApplicationRunner {
     public Parametre modifier(String cle, String valeur) {
         Parametre p = parametreRepository.findById(cle)
                 .orElseThrow(() -> new ResourceNotFoundException("Paramètre inconnu : " + cle));
+        int v;
         try {
-            Integer.parseInt(valeur.trim());
+            v = Integer.parseInt(valeur.trim());
         } catch (NumberFormatException e) {
             throw new BusinessException("La valeur d'un paramètre doit être un nombre entier");
         }
-        p.setValeur(valeur.trim());
+        verifier(cle, v);
+        p.setValeur(String.valueOf(v));
+        // RG41 : les deux poids de la note finale font toujours 100 %, changer l'un ajuste l'autre
+        if (cle.equals(PONDERATION_JURY)) ajuster(PONDERATION_TUTEUR, 100 - v);
+        if (cle.equals(PONDERATION_TUTEUR)) ajuster(PONDERATION_JURY, 100 - v);
         return p;
+    }
+
+    private void ajuster(String cle, int v) {
+        parametreRepository.findById(cle).ifPresent(p -> p.setValeur(String.valueOf(v)));
+    }
+
+    /** Une valeur absurde (délai négatif, note sur 30, minimum au-dessus du maximum…) bloquerait le site. */
+    private void verifier(String cle, int v) {
+        boolean poids = cle.equals(PONDERATION_JURY) || cle.equals(PONDERATION_TUTEUR);
+        boolean note = cle.startsWith("note.") && !poids;
+        int min = poids || note || ZERO_PERMIS.contains(cle) ? 0 : 1;
+        int max = poids || cle.equals(PLAGIAT_SEUIL_ALERTE) ? 100 : note ? 20 : 365;
+        if (v < min || v > max) {
+            throw new BusinessException("Choisissez une valeur entre " + min + " et " + max);
+        }
+        for (List<String> ordre : ORDRE_CROISSANT) {
+            int i = ordre.indexOf(cle);
+            if (i > 0 && v < entier(ordre.get(i - 1))) {
+                throw new BusinessException("Valeur trop basse : " + nom(ordre.get(i - 1)) + " vaut " + entier(ordre.get(i - 1)));
+            }
+            if (i >= 0 && i < ordre.size() - 1 && v > entier(ordre.get(i + 1))) {
+                throw new BusinessException("Valeur trop haute : " + nom(ordre.get(i + 1)) + " vaut " + entier(ordre.get(i + 1)));
+            }
+        }
+    }
+
+    private static String nom(String cle) {
+        return "« " + DEFAUTS.get(cle)[1] + " »";
     }
 }

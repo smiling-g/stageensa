@@ -6,12 +6,16 @@ import ma.ensa.backend.assistant.dto.Echange;
 
 /**
  * Ajout hors cahier des charges (assistant Nis) : le modèle de langage qui rédige la réponse (étape « génération » du RAG).
- * L'implémentation réelle est ClaudeModeleLangage ; les tests en utilisent une fausse (aucun appel réseau).
+ * Deux implémentations au choix (stageensa.assistant.fournisseur) : GroqModeleLangage (gratuit, par défaut)
+ * et ClaudeModeleLangage. Les tests en utilisent une fausse (aucun appel réseau).
  */
 public interface ModeleLangage {
 
-    /** Faux si l'assistant est désactivé ou si aucune clé n'est configurée. */
+    /** Faux si aucune clé n'est configurée ou si elle vient d'être refusée. */
     boolean disponible();
+
+    /** Nom du service affiché à l'utilisateur, à qui la question est envoyée. */
+    String service();
 
     /**
      * @param consignes   instructions fixes de Nis (rôle, ton, limites)

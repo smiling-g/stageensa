@@ -27,6 +27,7 @@ import ma.ensa.backend.securite.JwtService;
 import ma.ensa.backend.tableaudebord.ExportService;
 import ma.ensa.backend.tableaudebord.TableauDeBordService;
 import ma.ensa.backend.transversal.JournalController;
+import ma.ensa.backend.transversal.ParametreService;
 import ma.ensa.backend.utilisateur.Utilisateur;
 import ma.ensa.backend.utilisateur.UtilisateurRepository;
 
@@ -42,6 +43,7 @@ class ReglesMetierTest {
     @Autowired private CandidatureService candidatureService;
     @Autowired private TableauDeBordService tableauDeBord;
     @Autowired private JournalController journal;
+    @Autowired private ParametreService parametres;
     @Autowired private AuthService authService;
     @Autowired private CompteService compteService;
     @Autowired private ExportService exportService;
@@ -193,6 +195,30 @@ class ReglesMetierTest {
         assertThrows(AccesRefuseException.class, () -> compteService.creerCoordinateur(req));
         connecter("coordinateur@ensa.ma");
         assertNotNull(compteService.creerCoordinateur(req).id());
+    }
+
+    @Test
+    void rg46UneValeurAbsurdeEstRefusee() {
+        for (String[] p : List.of(
+                new String[] {ParametreService.CANDIDATURES_MAX_ACTIVES, "-3"}, new String[] {ParametreService.CANDIDATURES_MAX_ACTIVES, "0"},
+                new String[] {ParametreService.CANDIDATURES_MAX_ACTIVES, "beaucoup"}, new String[] {ParametreService.NOTE_ADMISSION, "30"},
+                new String[] {ParametreService.PLAGIAT_SEUIL_ALERTE, "101"}, new String[] {ParametreService.PONDERATION_JURY, "120"},
+                new String[] {"offre.duree_min.PFE", "7"}, new String[] {"offre.duree_max.STAGE_ETE", "1"},
+                new String[] {ParametreService.MENTION_BIEN, "17"}, new String[] {ParametreService.MENTION_BIEN, "11"})) {
+            int avant = parametres.entier(p[0]);
+            assertThrows(BusinessException.class, () -> parametres.modifier(p[0], p[1]), p[0] + " = " + p[1]);
+            assertEquals(avant, parametres.entier(p[0]), "la valeur ne change pas");
+        }
+        parametres.modifier(ParametreService.DELAI_RAPPORT_APRES_FIN_JOURS, "0"); // aucun dépôt après la fin : permis
+        assertEquals(0, parametres.entier(ParametreService.DELAI_RAPPORT_APRES_FIN_JOURS));
+    }
+
+    @Test
+    void rg41LesDeuxPoidsDeLaNoteFontToujoursCent() {
+        parametres.modifier(ParametreService.PONDERATION_JURY, "70");
+        assertEquals(30, parametres.entier(ParametreService.PONDERATION_TUTEUR));
+        parametres.modifier(ParametreService.PONDERATION_TUTEUR, "45");
+        assertEquals(55, parametres.entier(ParametreService.PONDERATION_JURY));
     }
 
     @Test
