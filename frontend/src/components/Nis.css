@@ -196,10 +196,134 @@ body:has(.coord) .nis-guide__avatar { width: 104px; height: 120px; }
 
 /* Téléphone : Nis s'efface pendant la saisie (le clavier prend déjà de la place) */
 @media (max-width: 640px) {
-  body:has(input:focus, textarea:focus, select:focus) .nis-guide,
+  body:has(input:focus, textarea:focus, select:focus) .nis-guide:not(.nis-guide--chat),
   body:has(input:focus, textarea:focus, select:focus) .nis-pastille {
     opacity: 0;
     pointer-events: none;
   }
   .nis-guide { transition: opacity 0.2s; }
+}
+
+/* ---- Discussion avec Nis (ajout : assistant) ---- */
+.nis-guide__question {
+  margin: 0.15rem 0.4rem 0 0;
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  font: 700 0.72rem "Plus Jakarta Sans", system-ui, sans-serif;
+  color: #8d1418;
+  background: #fff;
+  box-shadow: 0 2px 0 rgba(120, 18, 26, 0.25), 0 8px 18px -6px rgba(30, 2, 6, 0.4);
+  cursor: pointer;
+}
+.nis-guide__question:hover { background: #fff0eb; }
+.nis-guide__question:focus-visible,
+.nis-chat button:focus-visible,
+.nis-chat summary:focus-visible { outline: 3px solid #e08a3c; outline-offset: 2px; }
+.nis-guide--menu .nis-guide__question { position: absolute; bottom: 0.2rem; margin: 0; white-space: nowrap; }
+
+.nis-chat {
+  position: absolute;
+  right: 0.4rem;
+  bottom: calc(100% - 1rem);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: min(370px, calc(100vw - 1.5rem));
+  height: min(500px, calc(100vh - 190px));
+  border-radius: 18px;
+  overflow: hidden;
+  color: #2b0b12;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-align: left;
+  background: #fff8f5;
+  box-shadow: 0 0 0 1px rgba(120, 18, 26, 0.14), 0 24px 48px -12px rgba(30, 2, 6, 0.55);
+}
+.nis-guide--menu .nis-chat { left: calc(100% + 0.6rem); right: auto; bottom: 0; height: min(500px, calc(100vh - 170px)); }
+.nis-chat__tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.6rem 0.65rem 1rem;
+  color: #fff;
+  background: #8d1418;
+}
+.nis-chat__tete button {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+}
+.nis-chat__tete button:hover { background: rgba(255, 255, 255, 0.3); }
+.nis-chat__fil {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.9rem;
+}
+.nis-chat__echange { display: flex; flex-direction: column; gap: 0.6rem; }
+.nis-chat__fil p { margin: 0; padding: 0.55rem 0.8rem; max-width: 88%; border-radius: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.nis-chat__nis { align-self: flex-start; background: #fff; box-shadow: 0 0 0 1px rgba(120, 18, 26, 0.1); border-bottom-left-radius: 4px !important; }
+.nis-chat__moi { align-self: flex-end; color: #fff; background: #a81c20; border-bottom-right-radius: 4px !important; }
+.nis-chat__nis.is-ko { color: #8d1418; background: #ffeceb; }
+.nis-chat__idees { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+.nis-chat__idees button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid rgba(141, 20, 24, 0.35);
+  border-radius: 999px;
+  font: 600 0.8rem "Plus Jakarta Sans", system-ui, sans-serif;
+  text-align: left;
+  color: #8d1418;
+  background: transparent;
+  cursor: pointer;
+}
+.nis-chat__idees button:hover { background: #ffe9e2; }
+.nis-chat__sources { margin-top: -0.25rem; font-size: 0.76rem; color: #6d4b52; }
+.nis-chat__sources summary { cursor: pointer; }
+.nis-chat__sources ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+.nis-chat__attente i { font-style: normal; animation: nis-point 1.2s infinite; }
+.nis-chat__attente i:nth-child(2) { animation-delay: 0.2s; }
+.nis-chat__attente i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes nis-point { 0%, 60%, 100% { opacity: 0.2; } 30% { opacity: 1; } }
+.nis-chat__saisie { display: flex; gap: 0.5rem; padding: 0.6rem 0.8rem 0.4rem; border-top: 1px solid rgba(120, 18, 26, 0.12); }
+.nis-chat__saisie input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(120, 18, 26, 0.28);
+  border-radius: 12px;
+  font: inherit;
+  color: #2b0b12;
+  background: #fff;
+}
+.nis-chat__saisie input:focus { outline: 2px solid #b91f1f; outline-offset: 0; }
+.nis-chat__saisie button {
+  padding: 0.55rem 0.9rem;
+  border: 0;
+  border-radius: 12px;
+  font: 700 0.82rem "Plus Jakarta Sans", system-ui, sans-serif;
+  color: #fff;
+  background: #b91f1f;
+  cursor: pointer;
+}
+.nis-chat__saisie button:disabled { opacity: 0.45; cursor: default; }
+.nis-chat__note { padding: 0 0.9rem 0.7rem; font-size: 0.68rem; line-height: 1.4; color: #6d4b52; }
+
+@media (max-width: 640px) {
+  /* Téléphone : la discussion occupe le bas de l'écran ; 16px évite le zoom automatique de l'iPhone */
+  .nis-guide .nis-chat { position: fixed; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: auto; height: min(520px, calc(100dvh - 1rem)); }
+  .nis-chat__saisie input { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nis-chat__attente i { animation: none; }
 }

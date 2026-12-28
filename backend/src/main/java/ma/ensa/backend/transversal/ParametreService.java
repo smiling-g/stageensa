@@ -36,6 +36,7 @@ public class ParametreService implements ApplicationRunner {
     public static final String MENTION_BIEN = "note.mention_bien";
     public static final String MENTION_TRES_BIEN = "note.mention_tres_bien";
     public static final String PLAGIAT_SEUIL_ALERTE = "plagiat.seuil_alerte";
+    public static final String ASSISTANT_QUESTIONS_JOUR = "assistant.questions_par_jour";
 
     private static final Map<String, String[]> DEFAUTS = new LinkedHashMap<>();
     static {
@@ -61,6 +62,7 @@ public class ParametreService implements ApplicationRunner {
         DEFAUTS.put(MENTION_TRES_BIEN, new String[] {"16", "Note minimale pour la mention très bien (RG42)"});
         // Ajout hors cahier des charges
         DEFAUTS.put(PLAGIAT_SEUIL_ALERTE, new String[] {"25", "Anti-plagiat : taux de ressemblance (en %) d'un rapport final à partir duquel l'encadrant et le coordinateur sont alertés"});
+        DEFAUTS.put(ASSISTANT_QUESTIONS_JOUR, new String[] {"30", "Assistant Nis : nombre maximum de questions par utilisateur et par jour (limite le coût du service d'IA)"});
     }
 
     private final ParametreRepository parametreRepository;

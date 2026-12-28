@@ -1,8 +1,10 @@
 // Nis accompagne l'utilisateur sur tout le site : il parle à chaque page, dit bonjour après la connexion,
 // au revoir à la déconnexion, et réagit aux erreurs et aux réussites. On peut le ranger dans une pastille.
+// Dans les espaces, on peut aussi lui poser une question (voir ChatNis).
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { getSession } from "../services/api";
+import { api, getSession } from "../services/api";
+import ChatNis from "./ChatNis";
 import { messagePour } from "./messagesNis";
 import "./Nis.css";
 
@@ -21,6 +23,9 @@ export default function GuideNis() {
   const [bulle, setBulle] = useState(null); // { id, texte, geste, titre, erreur }
   const [visible, setVisible] = useState(false);
   const place = usePlaceDansLeMenu(pathname);
+  const chat = useDiscussion(pathname);
+  const { ouvert: chatOuvert } = chat;
+  const jouer = useCallback((geste) => nis.current?.jouer(geste), []);
 
   const parler = useCallback((m) => {
     if (!m) return setVisible(false);
@@ -70,6 +75,7 @@ export default function GuideNis() {
   if (PAGES_SANS_GUIDE.includes(pathname)) return null;
 
   const ranger = (oui) => {
+    chat.setOuvert(false);
     localStorage.setItem(CLE_RANGE, oui ? "1" : "0");
     setRange(oui);
     if (!oui) setTimeout(() => parler({ geste: "salut", texte: "Me revoilà ! Clique sur moi pour revoir l'aide de la page." }), 500);
@@ -92,13 +98,16 @@ export default function GuideNis() {
 
   return (
     <aside
-      className={`nis-guide ${place ? "nis-guide--menu" : ""}`}
+      className={`nis-guide ${place ? "nis-guide--menu" : ""} ${chatOuvert ? "nis-guide--chat" : ""}`}
       style={place || undefined}
       aria-label="Nis, le guide du site"
       onMouseEnter={garder}
       onMouseLeave={relancer}
     >
-      {visible && bulle && (
+      {chatOuvert && (
+        <ChatNis role={chat.role} messages={chat.messages} setMessages={chat.setMessages} jouer={jouer} onFermer={() => chat.setOuvert(false)} />
+      )}
+      {visible && bulle && !chatOuvert && (
         <p key={bulle.id} className={`nis-bulle ${bulle.erreur ? "nis-bulle--erreur" : ""}`} role="status">
           {(bulle.titre || bulle.erreur) && <span className="nis-guide__titre">{bulle.titre || "Action impossible"}</span>}
           {bulle.texte}
@@ -110,12 +119,48 @@ export default function GuideNis() {
           ref={nis}
           className="nis-guide__avatar"
           gesteInitial={bulle?.geste}
-          onClick={() => (visible ? setVisible(false) : parler(messagePour(pathname, getSession()) || { geste: "joie", texte: "Coucou ! Je suis Nis, ton guide sur NIStage." }))}
+          onClick={() => (visible && !chatOuvert ? setVisible(false) : parler(messagePour(pathname, getSession()) || { geste: "joie", texte: "Coucou ! Je suis Nis, ton guide sur NIStage." }))}
         />
       </Suspense>
+      {chat.disponible && !chatOuvert && (
+        <button className="nis-guide__question" onClick={() => chat.setOuvert(true)}>
+          {chat.role === "etudiant" ? "Pose-moi une question" : "Posez-moi une question"}
+        </button>
+      )}
       <button className="nis-guide__reduire" onClick={() => ranger(true)}>Ranger Nis</button>
     </aside>
   );
+}
+
+/** Discussion avec Nis : seulement dans les espaces, et si l'assistant est configuré sur le serveur.
+ *  Tout est rattaché au jeton de connexion : une autre personne qui se connecte ne voit jamais la discussion précédente. */
+function useDiscussion(pathname) {
+  const session = pathname.startsWith("/espace/") ? getSession() : null;
+  const jeton = session?.token || null;
+  const [etat, setEtat] = useState({ jeton: null, disponible: false });
+  const [ouvertPour, setOuvertPour] = useState(null);
+  const [fil, setFil] = useState({ jeton: null, messages: [] });
+
+  useEffect(() => {
+    if (!jeton) return undefined;
+    let actif = true;
+    api.get("/api/assistant/etat")
+      .then((r) => actif && setEtat({ jeton, disponible: Boolean(r?.disponible) }))
+      .catch(() => actif && setEtat({ jeton, disponible: false }));
+    return () => {
+      actif = false;
+    };
+  }, [jeton]);
+
+  const disponible = Boolean(jeton) && etat.jeton === jeton && etat.disponible;
+  return {
+    disponible,
+    role: String(session?.role || "").toLowerCase(),
+    ouvert: disponible && ouvertPour === jeton,
+    setOuvert: (oui) => setOuvertPour(oui ? jeton : null),
+    messages: fil.jeton === jeton ? fil.messages : [],
+    setMessages: (f) => setFil((x) => ({ jeton, messages: f(x.jeton === jeton ? x.messages : []) })),
+  };
 }
 
 /** Dans les espaces, sur ordinateur, Nis s'installe dans la barre du menu (place .co-nis) :
