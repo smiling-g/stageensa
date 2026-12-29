@@ -1,7 +1,7 @@
 // Tableau de bord de l'entreprise : offres, candidatures, conventions, échéances.
 import { Link, useOutletContext } from "react-router-dom";
 import { BarList } from "../coordinator/Charts";
-import { Carte, Chargement, Echeances, Tuile, useApi } from "../espace/ui";
+import { Carte, Chargement, Echeances, Tuile, pluriel, useApi } from "../espace/ui";
 
 const BASE = "/espace/entreprise";
 const LIB = { SOUMISE: "Soumises", EN_EXAMEN: "En examen", ENTRETIEN: "Entretien", ACCEPTEE: "Acceptées", REFUSEE: "Refusées", RETIREE: "Retirées", ANNULEE: "Annulées", EXPIREE: "Expirées" };
@@ -17,7 +17,7 @@ export default function TableauEntreprise() {
           <>
             <section className="co-hello">
               <div><h2>Bonjour, {moi?.raisonSociale}</h2><p>{moi?.secteur} · {moi?.ville}</p></div>
-              <p className="co-hello__msg">{d.candidaturesANouveau > 0 ? `${d.candidaturesANouveau} nouvelle(s) candidature(s) à examiner.` : "Aucune nouvelle candidature."}</p>
+              <p className="co-hello__msg">{d.candidaturesANouveau > 0 ? `${pluriel(d.candidaturesANouveau, "nouvelle candidature", "nouvelles candidatures")} à examiner.` : "Aucune nouvelle candidature."}</p>
             </section>
             <section className="co-tiles">
               <Tuile Lien={Link} i={0} icone="offer" valeur={d.offresParStatut.PUBLIEE || 0} label="Offres publiées" to={`${BASE}/offres`} />

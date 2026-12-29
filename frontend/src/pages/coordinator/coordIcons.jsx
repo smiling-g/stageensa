@@ -3,6 +3,12 @@ import { ICONS } from "../home/icons";
 
 // Icônes de l'espace coordinateur
 export const CI = {
+  lieu: (
+    <Icon>
+      <path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </Icon>
+  ),
   dash: (
     <Icon>
       <rect x="3" y="3" width="8" height="8" rx="2" />

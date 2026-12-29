@@ -173,11 +173,12 @@
   position: relative;
   overflow: hidden;
 }
-.home .hero-bg::before {
-  content: "";
+.home .diapo {
   position: absolute;
   inset: 0;
-  background: url("./images ensa 3.jpg") center 45% / cover no-repeat;
+  background: center 55% / cover no-repeat;
+  opacity: 0;
+  transition: opacity 1.6s ease;
   filter: grayscale(1) contrast(1.05);
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
@@ -195,6 +196,45 @@
 .home .hero-bg .hero {
   position: relative;
   z-index: 1;
+}
+
+.home .diapo.is-on {
+  opacity: 1;
+}
+/* points sous le texte : choisir une photo (et arrêter le défilement) */
+.home .diapo-points {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 0.8rem;
+}
+.home .diapo-points button {
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.home .diapo-points button::before {
+  content: "";
+  display: block;
+  width: 9px;
+  height: 9px;
+  margin: auto;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.5);
+  transition: width 0.3s, background-color 0.3s;
+}
+.home .diapo-points button[aria-pressed="true"]::before {
+  width: 24px;
+  background: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .diapo {
+    transition: none;
+  }
 }
 
 /* ===== Hero ===== */
@@ -690,34 +730,77 @@
 
 /* ===== Footer ===== */
 .home .footer {
+  padding: 2.4rem 1.5rem 1.4rem;
+  background: #5f0d14;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--on-red);
+}
+.home .footer__colonnes {
+  max-width: 1132px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.6rem 3rem;
+}
+.home .footer__marque {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.9rem;
-  padding: 1.5rem;
-  background: #6f0f14;
-  font-size: 0.8rem;
-  color: var(--on-red);
-  text-align: center;
+  gap: 0.65rem;
+  margin-bottom: 0.7rem;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #fff;
+}
+.home .footer__marque img {
+  padding: 4px 5px;
+  border-radius: 9px;
+  background: #fff;
+}
+.home .footer h2 {
+  margin: 0 0 0.6rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--gold);
 }
 .home .footer p {
   margin: 0;
+  max-width: 46ch;
 }
-.home .footer {
-  flex-wrap: wrap;
+.home .footer p + p {
+  margin-top: 0.5rem;
 }
-.home .footer__lien {
+.home .footer ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.home .footer li a {
+  display: inline-block;
+  padding: 0.2rem 0;
+}
+.home .footer li a:hover {
   color: #fff;
-  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.home .footer__lien:hover {
-  color: #ffd9d9;
+.home .footer .footer__bas {
+  max-width: 1132px;
+  margin: 1.8rem auto 0;
+  padding: 1rem 8rem 0 0; /* place de Nis, en bas à droite */
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.78rem;
+}
+@media (min-width: 760px) {
+  .home .footer__colonnes {
+    grid-template-columns: 1.8fr 1fr 1fr;
+  }
 }
 
 /* ===== Responsive navbar ===== */
-@media (max-width: 900px) {
+@media (max-width: 979px) {
   .home .nav__links {
     display: none;
   }
@@ -752,12 +835,21 @@
   white-space: nowrap;
 }
 /* Écrans moyens : liens du menu un peu plus serrés pour que tout tienne sur une ligne */
-@media (min-width: 901px) and (max-width: 1150px) {
+@media (min-width: 980px) and (max-width: 1150px) {
+  .home .nav__inner {
+    gap: 1rem;
+    padding-inline: 1rem;
+  }
   .home .nav__links {
-    gap: 0.9rem;
+    gap: 0.65rem;
   }
   .home .nav__links a {
+    font-size: 0.77rem;
     white-space: nowrap;
+  }
+  .home .nav .btn {
+    padding: 0.6rem 0.75rem;
+    font-size: 0.8rem;
   }
 }
 
@@ -771,10 +863,11 @@
   grid-template-columns: 1fr;
   align-items: center;
 }
-@media (min-width: 980px) {
+/* sous 1100 px, la scène passe sous le texte : côte à côte, les cartes couvraient la phrase */
+@media (min-width: 1100px) {
   .home .hero-3d {
     grid-template-columns: 1.05fr 1fr;
-    gap: 1rem;
+    gap: 1.5rem;
   }
   .home .hero-3d .hero {
     text-align: left;
@@ -795,7 +888,7 @@
 .home .scene3d {
   --mx: 0;
   --my: 0;
-  --rayon: 225px;
+  --rayon: clamp(150px, 15vw, 185px); /* l'anneau reste dans sa colonne */
   position: relative;
   height: 470px;
   perspective: 1100px;
@@ -931,7 +1024,7 @@
   0%, 100% { opacity: 0.65; transform: scale(0.95); }
   50% { opacity: 1; transform: scale(1.05); }
 }
-@media (max-width: 979px) {
+@media (max-width: 1099px) {
   .home .scene3d { height: 360px; --rayon: 160px; margin-top: -1.5rem; }
   .home .scene3d__face { width: 142px; margin-left: -71px; padding-left: 2.4rem; }
   .home .scene3d__medaillon { width: 120px; height: 120px; }
@@ -1162,9 +1255,9 @@
   font-size: 0.74rem;
   color: var(--muted);
 }
-@media (min-width: 900px) {
+@media (min-width: 720px) {
   .home .innov__grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (prefers-reduced-motion: reduce) {

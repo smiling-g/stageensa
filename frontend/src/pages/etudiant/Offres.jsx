@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
+import { CI } from "../coordinator/coordIcons";
 import { controleTaille, LIMITE_MO, tailleLisible } from "../../services/fichiers";
-import { Bouton, Carte, Champ, Coeur, Compatibilite, EnTete, Fenetre, Filtres, Rebours, Recherche, TYPES_OFFRE, TypeOffre, fmtDate, tauxCompatibilite, useApi, useToast } from "../espace/ui";
+import { Bouton, Carte, Champ, Coeur, Compatibilite, EnTete, Fenetre, Filtres, Rebours, Recherche, TYPES_OFFRE, TypeOffre, fmtDate, pluriel, tauxCompatibilite, useApi, useToast } from "../espace/ui";
 
 export default function Offres() {
   const { moi } = useOutletContext();
@@ -103,7 +104,7 @@ export default function Offres() {
               <h3 style={{ margin: "0.6rem 0 0.3rem" }}>{o.titre}</h3>
               <p>{o.entreprise.raisonSociale} · {o.entreprise.secteur}</p>
               <div className="es-meta" style={{ marginTop: "0.5rem" }}>
-                <span>📍 {o.lieu}</span><span>⏱ {o.dureeMois} mois</span><span>👥 {o.nombrePlaces} place(s)</span><span>⏳ avant le {fmtDate(o.dateLimite)}</span>
+                <span>{CI.lieu}{o.lieu}</span><span>{CI.clock}{o.dureeMois} mois</span><span>{CI.users}{pluriel(o.nombrePlaces, "place", "places")}</span><span>{CI.calendar}avant le {fmtDate(o.dateLimite)}</span>
               </div>
               <div className="es-inline" style={{ justifyContent: "space-between", marginTop: "0.6rem" }}>
                 {o.statut && o.statut !== "PUBLIEE" ? <span className="co-status co-status--draft">Plus ouverte</span> : <Rebours date={o.dateLimite} prefixe="Clôture " />}

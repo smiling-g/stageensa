@@ -1,18 +1,13 @@
 // F4 : convention de l'étudiant (cycle RG26), PDF (RG30), dépôt de la version signée (RG27), avenants (RG29).
 import { api } from "../../services/api";
 import { LIMITE_MO } from "../../services/fichiers";
-import { BoutonPdf, Carte, Chargement, EnTete, Statut, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { BoutonPdf, Carte, Chargement, EnTete, EtapesConvention, Statut, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 import { libelle } from "../espace/libelles";
 
 export const ETAPES = ["BROUILLON", "A_VALIDER", "VALIDEE", "SIGNEE"];
 export function Etapes({ statut }) {
   if (!ETAPES.includes(statut)) return <Statut s={statut} />;
-  const pos = ETAPES.indexOf(statut);
-  return (
-    <div className="es-steps">
-      {ETAPES.map((s, i) => <span key={s} className={`es-step ${i < pos ? "is-done" : i === pos ? "is-now" : ""}`}>{["Brouillon", "À valider", "Validée", "Signée"][i]}</span>)}
-    </div>
-  );
+  return <EtapesConvention statut={statut} />;
 }
 
 export function DetailConvention({ c, montrer }) {

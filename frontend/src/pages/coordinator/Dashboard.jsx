@@ -2,7 +2,7 @@
 import { Link, useOutletContext } from "react-router-dom";
 import { CI } from "./coordIcons";
 import { BarList, Donut, LineChart } from "./Charts";
-import { Chargement, Compteur, useApi, useToast } from "../espace/ui";
+import { Chargement, Compteur, pluriel, useApi, useToast } from "../espace/ui";
 import { api } from "../../services/api";
 
 // F7.4 : exports CSV (ouverts directement par Excel)
@@ -44,7 +44,7 @@ export default function Dashboard() {
                 <p>{today} · {d.perimetre}</p>
               </div>
               <p className="co-hello__msg">
-                {d.anneeCloturee ? "Vous consultez une année archivée." : total > 0 ? `Vous avez ${total} validation(s) en attente.` : "Aucune validation en attente. Bien joué !"}
+                {d.anneeCloturee ? "Vous consultez une année archivée." : total > 0 ? `Vous avez ${pluriel(total, "validation", "validations")} en attente.` : "Aucune validation en attente. Bien joué !"}
               </p>
             </section>
 

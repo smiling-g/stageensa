@@ -1,6 +1,7 @@
 // « Nis », le guide 3D de NIStage ENSAKH (personnage original, dessiné avec three.js).
 // Un petit robot diplômé aux couleurs de l'ENSA : il flotte, cligne des yeux, suit la souris du regard
 // et fait des gestes : salut, joie, reflexion, au-revoir. Cliquer dessus le rend joyeux.
+// Humeur « triste » (page introuvable) : tête baissée, bouche à l'envers et petite larme.
 import { useEffect, useImperativeHandle, useRef } from "react";
 import * as THREE from "three";
 import logoUrl from "../pages/home/logo.png";
@@ -110,6 +111,7 @@ function construireNis() {
     const oeil = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.09, 6, 14), lumiere);
     oeil.position.set(0.2 * cote, 0.07, 0.585);
     oeil.rotation.y = 0.33 * cote;
+    oeil.userData.cote = cote;
     yeux.add(oeil);
   }
   tete.add(yeux);
@@ -119,6 +121,12 @@ function construireNis() {
   sourire.position.set(0, -0.13, 0.6);
   tete.add(sourire);
   p.sourire = sourire;
+
+  // Larme (visible seulement quand Nis est triste)
+  const larme = new THREE.Mesh(new THREE.SphereGeometry(0.045, 18, 14), new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true }));
+  larme.visible = false;
+  tete.add(larme);
+  p.larme = larme;
 
   // Toque de diplômé avec pompon doré
   const chapeau = new THREE.Group();
@@ -160,10 +168,11 @@ function construireNis() {
 /**
  * Nis en 3D. Props : taille (px, hauteur), className. Par ref : jouer("salut" | "joie" | "reflexion" | "au-revoir").
  */
-export default function Avatar3D({ ref, className = "", titre = "Nis, le guide de NIStage", onClick, gesteInitial }) {
+export default function Avatar3D({ ref, className = "", titre = "Nis, le guide de NIStage", onClick, gesteInitial, humeur }) {
   const boite = useRef(null);
   const commandes = useRef({ jouer: () => {} });
   const gesteDepart = useRef(gesteInitial);
+  const humeurDepart = useRef(humeur);
 
   useImperativeHandle(ref, () => ({ jouer: (nom) => commandes.current.jouer(nom) }), []);
 
@@ -196,7 +205,7 @@ export default function Avatar3D({ ref, className = "", titre = "Nis, le guide d
     scene.add(nis.racine);
 
     const cmd = commandes.current;
-    const etat = { geste: null, debut: 0, cx: 0, cy: 0, rx: 0, ry: 0, clin: -1, prochainClin: 1.5 };
+    const etat = { chagrin: humeurDepart.current === "triste" ? 1 : 0, geste: null, debut: 0, cx: 0, cy: 0, rx: 0, ry: 0, clin: -1, prochainClin: 1.5 };
     const maintenant = () => performance.now() / 1000;
     cmd.jouer = (nom) => {
       etat.geste = DUREES[nom] ? nom : null;
@@ -230,7 +239,7 @@ export default function Avatar3D({ ref, className = "", titre = "Nis, le guide d
       image = requestAnimationFrame(boucle);
       if (document.hidden) return;
       const t = maintenant();
-      const { corps, tete, brasD, brasG, yeux, sourire, pompon, ombre, racine } = nis;
+      const { corps, tete, brasD, brasG, yeux, sourire, pompon, ombre, racine, larme } = nis;
 
       // Repos : flottement, balancement des bras et du pompon
       const flotte = Math.sin(t * 2) * 0.06 * amplitude;
@@ -292,6 +301,29 @@ export default function Avatar3D({ ref, className = "", titre = "Nis, le guide d
         const salut = Math.sin(borne((d - 1.6) / 1.2) * Math.PI);
         corps.rotation.x = salut * 0.32;
         sourire.scale.set(1 + k * 0.2, 1 + k * 0.3, 1);
+      }
+
+      // Humeur triste : elle s'efface pendant un geste de joie (clic sur Nis), puis revient
+      if (humeurDepart.current === "triste") {
+        etat.chagrin += ((etat.geste === "joie" ? 0 : 1) - etat.chagrin) * 0.12;
+        const k = etat.chagrin;
+        tete.rotation.x += k * 0.2;
+        tete.rotation.z += k * (0.1 + Math.sin(t * 0.9) * 0.03 * amplitude);
+        corps.rotation.x += k * 0.06;
+        brasD.rotation.z -= k * 0.14;
+        brasG.rotation.z += k * 0.14;
+        yeux.children.forEach((o) => (o.rotation.z = k * 0.5 * o.userData.cote));
+        yeux.scale.y *= 1 - k * 0.18;
+        // la bouche passe du sourire à la moue
+        sourire.rotation.z = k > 0.5 ? 0 : Math.PI;
+        sourire.position.y = k > 0.5 ? -0.24 : -0.13;
+        sourire.scale.y *= Math.max(0.15, Math.abs(2 * k - 1)) * (k > 0.5 ? 0.8 : 1);
+        // la larme coule le long de la visière
+        const chute = calme ? 0.45 : (t % 2.8) / 2.8;
+        larme.visible = k > 0.5;
+        larme.position.set(0.27, -0.06 - chute * 0.22, 0.585 - chute * 0.05);
+        larme.scale.set(0.85, 1.25, 0.6);
+        larme.material.opacity = calme ? 0.95 : borne(chute / 0.15) * borne((1 - chute) / 0.25);
       }
 
       // L'ombre rétrécit quand Nis s'élève
