@@ -173,11 +173,12 @@
   position: relative;
   overflow: hidden;
 }
-.home .hero-bg::before {
-  content: "";
+.home .diapo {
   position: absolute;
   inset: 0;
-  background: url("./images ensa 3.jpg") center 45% / cover no-repeat;
+  background: center 55% / cover no-repeat;
+  opacity: 0;
+  transition: opacity 1.6s ease;
   filter: grayscale(1) contrast(1.05);
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
@@ -195,6 +196,45 @@
 .home .hero-bg .hero {
   position: relative;
   z-index: 1;
+}
+
+.home .diapo.is-on {
+  opacity: 1;
+}
+/* points sous le texte : choisir une photo (et arrêter le défilement) */
+.home .diapo-points {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 0.8rem;
+}
+.home .diapo-points button {
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.home .diapo-points button::before {
+  content: "";
+  display: block;
+  width: 9px;
+  height: 9px;
+  margin: auto;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.5);
+  transition: width 0.3s, background-color 0.3s;
+}
+.home .diapo-points button[aria-pressed="true"]::before {
+  width: 24px;
+  background: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .diapo {
+    transition: none;
+  }
 }
 
 /* ===== Hero ===== */

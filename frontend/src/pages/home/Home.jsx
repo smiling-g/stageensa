@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Logo from "./Logo";
 import Navbar from "./Navbar";
+import Diaporama from "./Diaporama";
 import { ICONS } from "./icons";
 import "./Home.css";
 import { api, getSession } from "../../services/api";
@@ -446,7 +447,7 @@ export default function Home() {
 
       <main>
         {/* ===== Hero ===== */}
-        <div className="hero-bg">
+        <Diaporama>
         <div className="hero-3d">
         <section className="hero">
           <span className="pill">Plateforme officielle • ENSA Khouribga</span>
@@ -467,7 +468,7 @@ export default function Home() {
         </section>
         <Scene3D />
         </div>
-        </div>
+        </Diaporama>
 
         {/* ===== Écosystème ===== */}
         <section className="ecosystem" id="ecosysteme">
