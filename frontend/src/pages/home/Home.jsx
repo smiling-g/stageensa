@@ -353,6 +353,21 @@ const EXCLUSIVITES = [
       </>
     ),
   },
+  {
+    cle: "nis",
+    nom: "Nis, l'assistant intelligent",
+    accroche: "Chatbot des 4 espaces",
+    probleme: "Les règles d'un stage sont nombreuses : délais, conventions, rapports, notes. On ne sait pas toujours où chercher la réponse.",
+    solution: "Posez votre question à Nis avec vos mots : il répond à partir des règles de la plateforme et de votre propre dossier, puis indique où cliquer.",
+    points: ["Réponses adaptées à votre profil et à votre dossier", "Fiches utilisées affichées sous la réponse", "Il guide, mais n'agit jamais à votre place"],
+    icone: (
+      <>
+        <path d="M5.5 4.5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H12l-4.5 4v-4h-2a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z" />
+        <path d="M9 9v1.2M15 9v1.2" />
+        <path d="M9.5 12.6c1.4 1.2 3.6 1.2 5 0" />
+      </>
+    ),
+  },
 ];
 
 /** Où mène le bouton de chaque exclusivité, selon la personne connectée. */
@@ -369,6 +384,12 @@ function lienExclusivite(cle, session) {
   if (cle === "observatoire" && role === "coordinateur") {
     return { href: "/espace/coordinateur/observatoire", texte: "Ouvrir l'observatoire" };
   }
+  if (cle === "nis") {
+    // « #nis » : la discussion s'ouvre toute seule en arrivant dans l'espace (voir GuideNis)
+    return session
+      ? { href: `/espace/${role}#nis`, texte: "Poser une question à Nis" }
+      : { href: "/login", texte: "Se connecter", note: "Pour tous les profils, une fois connecté" };
+  }
   return {
     href: session ? `/espace/${role}` : "/login",
     texte: session ? "Mon espace" : "Se connecter",
@@ -383,8 +404,8 @@ function Exclusivites() {
       <p className="innov__eyebrow">Uniquement sur NIStage</p>
       <h2 id="innov-titre">Les exclusivités NIStage</h2>
       <p className="innov__intro">
-        Trois outils pensés pour l'école : protéger ses documents officiels, garantir l'originalité des rapports et
-        adapter ses cours aux besoins des entreprises.
+        Quatre outils pensés pour l'école : protéger ses documents officiels, garantir l'originalité des rapports,
+        adapter ses cours aux besoins des entreprises et répondre aux questions de chacun.
       </p>
       <ol className="innov__grid">
         {EXCLUSIVITES.map((x, i) => {

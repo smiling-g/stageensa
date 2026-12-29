@@ -2,7 +2,7 @@
 // au revoir à la déconnexion, et réagit aux erreurs et aux réussites. On peut le ranger dans une pastille.
 // Dans les espaces, on peut aussi lui poser une question (voir ChatNis).
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api, getSession } from "../services/api";
 import ChatNis from "./ChatNis";
 import { messagePour } from "./messagesNis";
@@ -15,7 +15,8 @@ const CLE_RANGE = "nistage.nis.range";
 const DUREE_BULLE = 11000;
 
 export default function GuideNis() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
   const nis = useRef(null);
   const minuteur = useRef(0);
   const [range, setRange] = useState(() => localStorage.getItem(CLE_RANGE) === "1");
@@ -23,7 +24,7 @@ export default function GuideNis() {
   const [visible, setVisible] = useState(false);
   const place = usePlaceDansLeMenu(pathname);
   const chat = useDiscussion(pathname);
-  const { ouvert: chatOuvert } = chat;
+  const { ouvert: chatOuvert, disponible: chatDisponible, setOuvert: ouvrirChat } = chat;
   const jouer = useCallback((geste) => nis.current?.jouer(geste), []);
 
   const parler = useCallback((m) => {
@@ -68,6 +69,18 @@ export default function GuideNis() {
     window.addEventListener("nis", ecouter);
     return () => window.removeEventListener("nis", ecouter);
   }, [parler]);
+
+  // Lien « Poser une question à Nis » de l'accueil : /espace/…#nis ouvre la discussion, même si Nis était rangé
+  useEffect(() => {
+    if (hash !== "#nis" || !chatDisponible) return undefined;
+    const t = setTimeout(() => {
+      localStorage.setItem(CLE_RANGE, "0");
+      setRange(false);
+      ouvrirChat(true);
+      navigate(pathname, { replace: true });
+    }, 0);
+    return () => clearTimeout(t);
+  }, [hash, chatDisponible, ouvrirChat, navigate, pathname]);
 
   useEffect(() => () => clearTimeout(minuteur.current), []);
 
