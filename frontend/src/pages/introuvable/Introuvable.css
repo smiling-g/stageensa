@@ -1,0 +1,45 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
+.perdu {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1.5rem 2rem;
+  overflow: hidden;
+  color: #fff;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  background: linear-gradient(180deg, #b91f1f 0%, #a81b1c 45%, #7a1018 100%);
+}
+.perdu a { text-decoration: none; }
+.perdu :focus-visible { outline: 3px solid #f3d9a4; outline-offset: 3px; }
+.perdu__marque { align-self: flex-start; display: flex; align-items: center; gap: 0.6rem; color: #fff; }
+.perdu__marque img { padding: 4px 5px; border-radius: 10px; background: #fff; }
+.perdu__centre { margin: auto; max-width: 540px; text-align: center; }
+.perdu__scene { position: relative; display: grid; place-items: center; }
+.perdu__code {
+  position: absolute;
+  font-size: clamp(9rem, 34vw, 17rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: rgba(255, 255, 255, 0.13);
+  user-select: none;
+}
+.perdu__nis { position: relative; width: 230px; height: 270px; cursor: pointer; }
+.perdu h1 { margin: 0.4rem 0 0.6rem; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 800; letter-spacing: -0.02em; }
+.perdu p { margin: 0 auto; max-width: 42ch; line-height: 1.6; color: rgba(255, 255, 255, 0.9); text-wrap: balance; }
+.perdu__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 1.6rem; }
+.perdu__btn {
+  padding: 0.85rem 1.4rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border-radius: 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #fff;
+  transition: background-color 0.18s, border-color 0.18s;
+}
+.perdu__btn:hover { border-color: #fff; background: rgba(255, 255, 255, 0.12); }
+.perdu__btn--plein { color: #b91f1f; background: #fff; border-color: #fff; }
+.perdu__btn--plein:hover { background: #f3d9a4; border-color: #f3d9a4; }

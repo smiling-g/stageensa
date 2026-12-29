@@ -24,7 +24,7 @@ export default function Candidatures() {
 
   return (
     <>
-      <EnTete titre="Candidatures reçues" sous="SOUMISE → EN_EXAMEN → ENTRETIEN → ACCEPTÉE ou REFUSÉE. Un refus exige un motif visible de l'étudiant." />
+      <EnTete titre="Candidatures reçues" sous="Soumise → en examen → entretien → acceptée ou refusée. Un refus exige un motif visible de l'étudiant." />
       <div className="co-toolbar">
         <select className="es-input" style={{ maxWidth: 520 }} value={offreId || ""} onChange={(e) => (setOffreId(Number(e.target.value)), setSel(null))}>
           {liste.length === 0 && <option>Aucune offre publiée</option>}

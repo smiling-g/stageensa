@@ -1,6 +1,6 @@
 // F7.2 : tableau de bord de l'étudiant (candidatures en cours, état de la convention, prochaines échéances).
 import { Link, useOutletContext } from "react-router-dom";
-import { Carte, Chargement, Echeances, Statut, Tableau, Tuile, fmtDate, useApi } from "../espace/ui";
+import { Carte, Chargement, Echeances, EtapesConvention, Statut, Tableau, Tuile, fmtDate, useApi } from "../espace/ui";
 
 const BASE = "/espace/etudiant";
 
@@ -38,12 +38,7 @@ export default function TableauEtudiant() {
                     </div>
                     <Statut s={d.convention.statut} />
                   </div>
-                  <div className="es-steps">
-                    {["BROUILLON", "A_VALIDER", "VALIDEE", "SIGNEE"].map((s, i, l) => {
-                      const pos = l.indexOf(d.convention.statut);
-                      return <span key={s} className={`es-step ${i < pos ? "is-done" : i === pos ? "is-now" : ""}`}>{["Brouillon", "À valider", "Validée", "Signée"][i]}</span>;
-                    })}
-                  </div>
+                  <EtapesConvention statut={d.convention.statut} />
                   <p className="es-muted">Encadrant pédagogique : <strong>{d.encadrant || "pas encore affecté"}</strong></p>
                   <Link className="co-btn co-btn--ghost" to={`${BASE}/convention`}>Voir la convention</Link>
                 </>

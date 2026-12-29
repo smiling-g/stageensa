@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import { getSession } from "../../services/api";
 
@@ -11,9 +12,39 @@ const NAV = [
   { label: "À propos", href: "#apropos" },
 ];
 
+// Section affichée à l'écran : son lien est souligné dans le menu (seulement sur l'accueil)
+function useSectionVisible(actif) {
+  const [section, setSection] = useState("#accueil");
+  useEffect(() => {
+    if (!actif) return undefined;
+    let image = 0;
+    const mesurer = () => {
+      cancelAnimationFrame(image);
+      image = requestAnimationFrame(() => {
+        const enBas = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        const passees = NAV.filter((l) => {
+          const el = document.querySelector(l.href);
+          return el && el.getBoundingClientRect().top <= 140;
+        });
+        setSection(enBas ? NAV.at(-1).href : passees.at(-1)?.href || "#accueil");
+      });
+    };
+    mesurer();
+    window.addEventListener("scroll", mesurer, { passive: true });
+    window.addEventListener("resize", mesurer);
+    return () => {
+      cancelAnimationFrame(image);
+      window.removeEventListener("scroll", mesurer);
+      window.removeEventListener("resize", mesurer);
+    };
+  }, [actif]);
+  return actif ? section : null;
+}
+
 // base = "" sur l'accueil, "/" sur les autres pages (pour revenir aux sections de l'accueil)
 export default function Navbar({ base = "" }) {
   const session = getSession();
+  const visible = useSectionVisible(base === "");
   return (
     <header className="nav">
       <div className="nav__inner">
@@ -26,8 +57,8 @@ export default function Navbar({ base = "" }) {
         </a>
 
         <nav className="nav__links" aria-label="Navigation principale">
-          {NAV.map((l, i) => (
-            <a key={l.href} href={`${base}${l.href}`} className={i === 0 ? "is-current" : ""}>
+          {NAV.map((l) => (
+            <a key={l.href} href={`${base}${l.href}`} className={l.href === visible ? "is-current" : ""}>
               {l.label}
             </a>
           ))}

@@ -1,10 +1,9 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { getSession } from "./services/api";
 import Home from "./pages/home/Home";
-// three.js n'est chargé que sur la page qui en a besoin
-const ApercuAvatar = lazy(() => import("./pages/apercu/ApercuAvatar"));
 import GuideNis from "./components/GuideNis";
+import TitrePage from "./components/TitrePage";
+import Introuvable from "./pages/introuvable/Introuvable";
 import Login from "./pages/login/Login";
 import { MotDePasseOublie, ReinitialiserMotDePasse } from "./pages/login/MotDePasse";
 import Register from "./pages/register/Register";
@@ -38,16 +37,13 @@ import CentrePlagiat from "./pages/espace/CentrePlagiat";
 import VerifierEspace from "./pages/espace/VerifierEspace";
 import { Annees, Journal, ListeEcole, Parametres, Utilisateurs } from "./pages/coordinator/Gestion";
 
-function Introuvable() {
-  return (
-    <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", textAlign: "center" }}>
-      <div>
-        <h1 style={{ color: "#b91f1f" }}>Page introuvable</h1>
-        <Link to="/">← Retour à l'accueil</Link>
-      </div>
-    </div>
-  );
-}
+// Nis accompagne toutes les pages, sauf la page introuvable, où il a son propre décor
+const AvecNis = () => (
+  <>
+    <GuideNis />
+    <Outlet />
+  </>
+);
 
 // Connexion et inscription réservées aux visiteurs : un utilisateur déjà connecté est renvoyé vers son espace.
 // Pour changer de compte, il faut d'abord se déconnecter.
@@ -66,10 +62,10 @@ const communs = (
 export default function App() {
   return (
     <BrowserRouter>
-      <GuideNis />
+      <TitrePage />
       <Routes>
+        <Route element={<AvecNis />}>
         <Route path="/" element={<Home />} />
-        <Route path="/apercu-avatar" element={<Suspense fallback={null}><ApercuAvatar /></Suspense>} />
         <Route path="/login" element={<VisiteurSeulement><Login /></VisiteurSeulement>} />
         <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
         <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
@@ -122,6 +118,8 @@ export default function App() {
           <Route path="annees" element={<Annees />} />
           <Route path="journal" element={<Journal />} />
           {communs}
+        </Route>
+
         </Route>
 
         <Route path="*" element={<Introuvable />} />

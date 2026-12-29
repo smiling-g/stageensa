@@ -13,7 +13,6 @@ const Avatar3D = lazy(() => import("./Avatar3D"));
 
 const CLE_RANGE = "nistage.nis.range";
 const DUREE_BULLE = 11000;
-const PAGES_SANS_GUIDE = ["/apercu-avatar"];
 
 export default function GuideNis() {
   const { pathname } = useLocation();
@@ -71,8 +70,6 @@ export default function GuideNis() {
   }, [parler]);
 
   useEffect(() => () => clearTimeout(minuteur.current), []);
-
-  if (PAGES_SANS_GUIDE.includes(pathname)) return null;
 
   const ranger = (oui) => {
     chat.setOuvert(false);

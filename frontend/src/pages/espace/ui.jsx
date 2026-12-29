@@ -30,6 +30,27 @@ export function Statut({ s, label }) {
 }
 export const TypeOffre = ({ t }) => <span className={`co-type co-type--${t}`}>{TYPES_OFFRE[t] || t}</span>;
 
+const ETAPES_CONVENTION = [["BROUILLON", "Brouillon"], ["A_VALIDER", "À valider"], ["VALIDEE", "Validée"], ["SIGNEE", "Signée"]];
+/** Avancement d'une convention, du brouillon à la signature. */
+export function EtapesConvention({ statut }) {
+  const pos = ETAPES_CONVENTION.findIndex(([s]) => s === statut);
+  // la dernière étape est un aboutissement : elle s'affiche comme terminée
+  const faite = (i) => i < pos || (i === pos && i === ETAPES_CONVENTION.length - 1);
+  return (
+    <ol className="es-steps" aria-label="Avancement de la convention">
+      {ETAPES_CONVENTION.map(([s, nom], i) => (
+        <li key={s} className={`es-step ${faite(i) ? "is-done" : i === pos ? "is-now" : ""}`} aria-current={i === pos ? "step" : undefined}>
+          <i aria-hidden="true">{faite(i) ? CI.check : i + 1}</i>
+          {nom}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** « 1 offre », « 3 offres » : accorde le nom (et l'adjectif) avec le nombre. */
+export const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
+
 /* ---------- animations ---------- */
 /** Nombre qui défile de 0 à sa valeur (compteur animé). */
 export function Compteur({ valeur, decimales = 0, suffixe = "" }) {

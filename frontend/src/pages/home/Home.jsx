@@ -306,7 +306,7 @@ function Scene3D() {
 const EXCLUSIVITES = [
   {
     cle: "qr",
-    nom: "Documents infalsifiables",
+    nom: "Documents vérifiables",
     accroche: "QR code et code unique",
     probleme: "Une convention ou un procès-verbal peut être retouché avant d'être présenté à une entreprise ou à une administration.",
     solution: "Chaque document émis porte un QR code et un code unique : n'importe qui vérifie en quelques secondes qu'il est authentique et toujours valable, sans compte.",
@@ -498,13 +498,31 @@ export default function Home() {
       </main>
 
       <footer className="footer" id="apropos">
-        <Logo height={30} />
-        <p>
-          © {new Date().getFullYear()} NIStage ENSAKH — École Nationale des Sciences
-          Appliquées de Khouribga, Université Sultan Moulay Slimane.
-        </p>
-        <p className="footer__ni">« NI » : les initiales de Nouhaila et Ichraq, qui ont conçu la plateforme.</p>
-        <p><a className="footer__lien" href="/verifier">Vérifier l'authenticité d'une convention ou d'un procès-verbal</a></p>
+        <div className="footer__colonnes">
+          <div>
+            <div className="footer__marque"><Logo height={34} /> NIStage ENSAKH</div>
+            <p>École Nationale des Sciences Appliquées de Khouribga, Université Sultan Moulay Slimane.</p>
+            <p className="footer__ni">« NI » : les initiales de Nouhaila et Ichraq, qui ont conçu la plateforme.</p>
+          </div>
+          <nav aria-label="La plateforme">
+            <h2>La plateforme</h2>
+            <ul>
+              <li><a href="#acteurs">Les acteurs</a></li>
+              <li><a href="#processus">Le parcours d'un stage</a></li>
+              <li><a href="#exclusivites">Les exclusivités</a></li>
+            </ul>
+          </nav>
+          <nav aria-label="Accès rapide">
+            <h2>Accès rapide</h2>
+            <ul>
+              {getSession()
+                ? <li><a href={`/espace/${getSession().role}`}>Mon espace</a></li>
+                : <><li><a href="/login">Se connecter</a></li><li><a href="/register">Créer un compte</a></li></>}
+              <li><a href="/verifier">Vérifier un document</a></li>
+            </ul>
+          </nav>
+        </div>
+        <p className="footer__bas">© {new Date().getFullYear()} NIStage ENSAKH</p>
       </footer>
     </div>
   );
