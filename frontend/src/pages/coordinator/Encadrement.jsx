@@ -59,7 +59,7 @@ export default function Encadrement() {
             {ens.map((e) => (
               <li key={e.id}>
                 <span className={`co-list__icon ${e.etudiantsEncadres >= e.maximum ? "rapport" : "convention"}`}>{e.etudiantsEncadres}</span>
-                <div><p>{e.nomComplet}</p><small>{e.etudiantsEncadres} / {e.maximum} étudiants · {e.email}</small></div>
+                <div><p>{e.nomComplet}</p><small>{e.etudiantsEncadres} / {e.maximum} étudiants<br />{e.email}</small></div>
               </li>
             ))}
           </ul>
