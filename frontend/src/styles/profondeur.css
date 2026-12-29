@@ -277,6 +277,14 @@
 .co-table--compact { min-width: 0; }
 .co-table--compact td small { overflow-wrap: anywhere; }
 
+/* ---- Longues adresses e-mail : elles passent à la ligne au lieu de sortir du cadre ---- */
+.co-list li > div,
+.co-pagehead > div { min-width: 0; }
+.co-list p,
+.co-list small,
+.co-pagehead p,
+.done strong { overflow-wrap: anywhere; }
+
 /* ---- Grilles : un tableau large ne doit pas élargir la page (il défile dans sa carte) ---- */
 .es-page [class*="es-grid"] > *,
 .es-page .co-split > * {
