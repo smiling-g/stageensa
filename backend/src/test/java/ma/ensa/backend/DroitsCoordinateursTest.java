@@ -163,6 +163,36 @@ class DroitsCoordinateursTest {
     }
 
     @Test
+    void lesEvaluationsDeDemonstrationOntUneNoteParCritere() {
+        long criteres = em.createQuery("select count(k) from CritereEvaluation k", Long.class).getSingleResult();
+        var evaluations = em.createQuery("select e from EvaluationTuteur e", ma.ensa.backend.suivi.EvaluationTuteur.class).getResultList();
+        assertFalse(evaluations.isEmpty());
+        for (var e : evaluations) assertEquals(criteres, e.getNotes().size());
+    }
+
+    private ma.ensa.backend.compte.dto.CompteDtos.ImportResponse importer(String lignes) {
+        return compteService.importerListe(new org.springframework.mock.web.MockMultipartFile("fichier", "liste.csv", "text/csv",
+                ("numero;nom;prenom;email;filiere;annee\n" + lignes).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private long dansLaListe(String email) {
+        return em.createQuery("select count(r) from EtudiantReference r where r.email = :e", Long.class).setParameter("e", email).getSingleResult();
+    }
+
+    @Test
+    void importerDeuxFoisLeMemeFichierNeDoublePasLesEtudiants() {
+        connecter(IID);
+        String lignes = "X900;Essai;Un;un.essai@usms.ac.ma;IID;2\nX901;Essai;Deux;deux.essai@usms.ac.ma;IID;3\n";
+        var premier = importer(lignes);
+        assertEquals(2, premier.ajoutes());
+        var second = importer(lignes);
+        assertEquals(0, second.ajoutes());
+        assertEquals(2, second.misAJour());
+        assertTrue(second.erreurs().isEmpty());
+        assertEquals(1, dansLaListe("un.essai@usms.ac.ma"));
+    }
+
+    @Test
     void leTableauDeBordDuGeneralCouvreToutesLesFilieres() {
         connecter(GENERAL);
         var ecole = tableauDeBordService.coordinateur(null);

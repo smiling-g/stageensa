@@ -8,6 +8,7 @@ import java.util.Set;
 
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -44,9 +45,10 @@ import ma.ensa.backend.utilisateur.UtilisateurRepository;
 
 /**
  * Module 5 : encadrement et suivi du stage (F5.1 à F5.4, RG31 à RG36).
- * Au démarrage, crée la grille de critères d'évaluation si elle est vide.
+ * Au démarrage, crée la grille de critères d'évaluation si elle est vide (avant les données de démonstration, qui s'en servent).
  */
 @Service
+@Order(0)
 public class SuiviService implements ApplicationRunner {
 
     private static final long TAILLE_MAX_RAPPORT = 10L * 1024 * 1024;
