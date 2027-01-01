@@ -342,3 +342,6 @@ small .es-rebours { margin-left: 0.3rem; }
 .co-actions:has(> .co-actions__row:empty) {
   display: none;
 }
+/* Soutenance impossible à planifier : la raison est écrite sous le bouton */
+.so-planifier { display: grid; justify-items: end; gap: 0.35rem; }
+.so-planifier small { max-width: 190px; color: var(--muted); text-align: right; line-height: 1.35; }
