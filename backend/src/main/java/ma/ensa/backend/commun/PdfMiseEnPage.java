@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 
 import com.lowagie.text.Chunk;
@@ -26,7 +27,7 @@ import com.lowagie.text.pdf.PdfPageEventHelper;
 import com.lowagie.text.pdf.PdfWriter;
 
 /**
- * Mise en page commune des PDF officiels (attestation, convention, procès-verbal), comme un document administratif :
+ * Mise en page commune des PDF officiels (attestation, convention, fiche d'évaluation, procès-verbal), comme un document administratif :
  * en-tête avec logos, titre centré, texte rédigé en noir, signature posée sur le cachet, pied de page discret.
  */
 public final class PdfMiseEnPage {
@@ -230,6 +231,48 @@ public final class PdfMiseEnPage {
         p.setSpacingBefore(6);
         p.setSpacingAfter(12);
         return p;
+    }
+
+    /** Informations sur deux colonnes, sans cadre : libellé en gras, puis valeur. */
+    public static void informations(Document doc, List<String[]> lignes) {
+        PdfPTable t = new PdfPTable(new float[] {1.3f, 3.2f});
+        t.setWidthPercentage(100);
+        for (String[] l : lignes) {
+            for (int i = 0; i < 2; i++) {
+                PdfPCell c = sansBordure(new PdfPCell(new Phrase(14, l[i] == null || l[i].isBlank() ? "-" : insecables(l[i]), i == 0 ? GRAS : NORMAL)));
+                c.setPadding(0);
+                c.setPaddingBottom(5);
+                t.addCell(c);
+            }
+        }
+        t.setSpacingAfter(4);
+        doc.add(t);
+    }
+
+    /** Tableau des notes : un critère par ligne, puis la moyenne en gras. */
+    public static void tableauNotes(Document doc, List<String[]> lignes, String libelleTotal, String total) {
+        PdfPTable t = new PdfPTable(new float[] {4, 1.2f});
+        t.setWidthPercentage(100);
+        t.setSpacingBefore(6);
+        t.setSpacingAfter(8);
+        t.setHeaderRows(1);
+        ligneNote(t, "Critère", "Note", GRAS);
+        for (String[] l : lignes) ligneNote(t, l[0], l[1], NORMAL);
+        ligneNote(t, libelleTotal, total, GRAS);
+        doc.add(t);
+    }
+
+    private static void ligneNote(PdfPTable t, String libelle, String note, Font police) {
+        PdfPCell gauche = new PdfPCell(new Phrase(libelle, police));
+        PdfPCell droite = new PdfPCell(new Phrase(note, police));
+        droite.setHorizontalAlignment(Element.ALIGN_CENTER);
+        for (PdfPCell c : new PdfPCell[] {gauche, droite}) {
+            c.setPadding(5);
+            c.setPaddingTop(3);
+            c.setBorderColor(TRAIT);
+            c.setBorderWidth(0.6f);
+            t.addCell(c);
+        }
     }
 
     /** « Fait à Khouribga, le 1er janvier 2027 », à droite. */

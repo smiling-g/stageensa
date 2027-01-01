@@ -34,6 +34,7 @@ export function DetailConvention({ c, montrer }) {
           {/* Signée en ligne : la version électronique porte déjà toutes les signatures */}
           {c.versionSigneeDisponible && !c.signeeEnLigne && <BoutonPdf chemin={`/api/conventions/${c.id}/version-signee`} onErreur={(m) => montrer(m, true)}>Signée à la main (fichier déposé)</BoutonPdf>}
         </VersionsPdf>}
+        {c.evaluee && <VersionsPdf titre="Fiche d'évaluation" chemin={`/api/suivi/conventions/${c.id}/fiche-evaluation`} onErreur={(m) => montrer(m, true)} />}
         {c.attestation && <VersionsPdf titre="Attestation de fin de stage" chemin={`/api/conventions/${c.id}/attestation`} onErreur={(m) => montrer(m, true)} />}
       </div>
       {c.avenants.length > 0 && (
@@ -108,7 +109,8 @@ export default function Convention() {
                     </div>
                   </div>
                 )}
-                {c.attestation && <p className="es-alert es-alert--ok">Votre attestation de fin de stage est prête. Votre coordinateur la voit aussi : vous n'avez pas à la lui envoyer.</p>}
+                {c.evaluee && !c.attestation && <p className="es-alert es-alert--ok">Votre fiche d'évaluation est prête. Votre coordinateur la voit aussi : vous n'avez pas à la lui envoyer.</p>}
+                {c.attestation && <p className="es-alert es-alert--ok">Votre fiche d'évaluation et votre attestation de fin de stage sont prêtes. Votre coordinateur les voit aussi : vous n'avez pas à les lui envoyer.</p>}
                 <DetailConvention c={c} montrer={montrer} />
               </Carte>
             ))

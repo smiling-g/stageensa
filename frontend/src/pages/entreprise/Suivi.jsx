@@ -65,7 +65,7 @@ export default function Suivi() {
                   lignes={[["Sujet", c.sujet || c.offre], ["Période", `${fmtDate(c.dateDebut)} → ${fmtDate(c.dateFin)}`], ["Encadrant", c.encadrant]]}>
                   <div className="es-section">
                     <h4>Évaluation de fin de stage</h4>
-                    <Evaluation key={c.id} c={c} action={action} onEvaluee={etat.recharger} />
+                    <Evaluation key={c.id} c={c} action={action} montrer={montrer} onEvaluee={etat.recharger} />
                   </div>
                   <div className="es-section">
                     <h4>Attestation de fin de stage</h4>
@@ -112,7 +112,8 @@ function Attestation({ c, action, montrer, onDelivree }) {
   );
 }
 
-export function Evaluation({ c, action, lectureSeule, onEvaluee }) {
+/** L'évaluation enregistrée crée la fiche d'évaluation en PDF, pour l'étudiant et le coordinateur de sa filière. */
+export function Evaluation({ c, action, montrer, lectureSeule, onEvaluee }) {
   const existante = useApi(c.evaluee ? `/api/suivi/conventions/${c.id}/evaluation` : null); // rien à demander tant que le tuteur n'a pas noté
   const criteres = useApi("/api/suivi/criteres");
   const [notes, setNotes] = useState({});
@@ -127,6 +128,9 @@ export function Evaluation({ c, action, lectureSeule, onEvaluee }) {
         <p className="es-muted">Évaluée le {fmtDate(e.dateEvaluation)} · une seule évaluation par stage</p>
         <dl className="co-dl">{e.notes.map((n) => <div key={n.critereId}><dt>{n.critere}</dt><dd>{n.note} / 20</dd></div>)}</dl>
         {e.appreciation && <p className="es-comment">{e.appreciation}</p>}
+        {!lectureSeule && <p className="es-muted">Fiche visible par l'étudiant et par le coordinateur de sa filière.</p>}
+        {!lectureSeule && <RappelSignature document="la fiche d'évaluation" />}
+        {!lectureSeule && <VersionsPdf titre="Fiche d'évaluation" chemin={`/api/suivi/conventions/${c.id}/fiche-evaluation`} onErreur={(m) => montrer(m, true)} />}
       </>
     );
   }
@@ -140,7 +144,9 @@ export function Evaluation({ c, action, lectureSeule, onEvaluee }) {
           <input type="number" min={0} max={20} className="es-note" value={notes[k.id] ?? ""} onChange={(e) => setNotes({ ...notes, [k.id]: e.target.value })} />
         </Champ>
       ))}
-      <Champ label="Appréciation"><textarea rows={3} value={appreciation} onChange={(e) => setAppreciation(e.target.value)} /></Champ>
+      <Champ label="Appréciation"><textarea rows={3} maxLength={2000} value={appreciation} onChange={(e) => setAppreciation(e.target.value)} /></Champ>
+      <p className="es-muted">La fiche d'évaluation sera créée en PDF avec ces notes, votre signature et votre cachet. L'étudiant et le coordinateur de sa filière la recevront. L'évaluation ne pourra plus être modifiée.</p>
+      <RappelSignature document="la fiche d'évaluation" />
       <div>
         <Bouton
           variante="primary"
@@ -148,7 +154,7 @@ export function Evaluation({ c, action, lectureSeule, onEvaluee }) {
           onClick={async () => {
             const corps = { appreciation, notes: liste.map((k) => ({ critereId: k.id, note: Number(notes[k.id]) })) };
             if (liste.some((k) => notes[k.id] === undefined || notes[k.id] === "")) return action(() => Promise.reject(new Error("Notez tous les critères de 0 à 20.")));
-            if (await action(() => api.post(`/api/suivi/conventions/${c.id}/evaluation`, corps), "Évaluation enregistrée.")) (existante.recharger(), onEvaluee?.());
+            if (await action(() => api.post(`/api/suivi/conventions/${c.id}/evaluation`, corps), "Évaluation enregistrée : la fiche est envoyée à l'étudiant et à son coordinateur.")) (existante.recharger(), onEvaluee?.());
           }}
         >
           Enregistrer l'évaluation

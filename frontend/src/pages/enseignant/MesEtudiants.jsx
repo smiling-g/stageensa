@@ -73,7 +73,7 @@ export default function MesEtudiants() {
                     {c.type === "PFE" && (
                       <Carte titre="Anti-plagiat du rapport final" className="es-section"><AnalysePlagiat key={c.id} conventionId={c.id} /></Carte>
                     )}
-                    <Carte titre="Évaluation du tuteur" className="es-section"><Evaluation key={c.id} c={c} action={action} lectureSeule /></Carte>
+                    <Carte titre="Évaluation du tuteur" className="es-section"><Evaluation key={c.id} c={c} action={action} montrer={montrer} lectureSeule /></Carte>
                   </div>
                 </div>
               )}

@@ -44,7 +44,7 @@ ENTREPRISE | Où en sont mes offres ? | Publier une offre
 ENSEIGNANT | Comment voir le plagiat ? | L'anti-plagiat des rapports finals
 ENSEIGNANT | Quand saisir ma note de jury ? | La soutenance (date, salle, jury et notes)
 ENSEIGNANT | Combien d'étudiants puis-je encadrer ? | L'encadrant pédagogique
-ENSEIGNANT | Comment vérifier un document ? | Vérifier un document (convention, attestation ou procès-verbal)
+ENSEIGNANT | Comment vérifier un document ? | Vérifier un document (convention, fiche d'évaluation, attestation ou procès-verbal)
 ENSEIGNANT | Comment commenter un rapport ? | Les rapports d'avancement
 ENSEIGNANT | Comment est calculée la note finale ? | Le calcul de la note finale et la mention
 ENSEIGNANT | Comment modifier une note après le procès-verbal ? | Le procès-verbal et le verrouillage des notes
@@ -86,3 +86,6 @@ ENTREPRISE | comment délivrer une attestation ? | L'attestation de fin de stage
 COORDINATEUR | où je trouve les attestations des étudiants ? | L'attestation de fin de stage
 ENTREPRISE | où ajouter notre cachet ? | La signature électronique et le cachet
 ENSEIGNANT | comment ajouter ma signature électronique ? | La signature électronique et le cachet
+ETUDIANT | Où télécharger ma fiche d'évaluation ? | La fiche d'évaluation du stagiaire
+COORDINATEUR | Où trouver la fiche d'évaluation d'un étudiant ? | La fiche d'évaluation du stagiaire
+ENTREPRISE | Que contient la fiche d'évaluation ? | La fiche d'évaluation du stagiaire

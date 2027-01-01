@@ -1,5 +1,5 @@
 // Ajout hors cahier des charges : signature et cachet électroniques, ajoutés une fois dans le profil
-// puis placés par le site sur les PDF (convention, attestation, procès-verbal).
+// puis placés par le site sur les PDF (convention, fiche d'évaluation, attestation, procès-verbal).
 import { useEffect, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
@@ -7,7 +7,7 @@ import { confirmer } from "./confirmer";
 import { Bouton, Carte, Fenetre } from "./ui";
 
 const TEXTES = {
-  entreprise: "Ils figurent sur les conventions que vous soumettez et sur les attestations que vous délivrez.",
+  entreprise: "Ils figurent sur les conventions que vous soumettez et sur les fiches d'évaluation et les attestations que vous délivrez.",
   etudiant: "Elle figure sur votre convention quand vous la signez en ligne. C'est facultatif : vous pouvez aussi signer à la main.",
   enseignant: "Elle figure sur les procès-verbaux des soutenances que vous notez.",
   filiere: "Elle figure sur les conventions et les procès-verbaux que vous validez. Le cachet de l'école est ajouté par le coordinateur général.",

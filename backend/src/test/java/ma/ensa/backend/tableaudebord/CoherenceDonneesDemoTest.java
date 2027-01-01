@@ -54,6 +54,7 @@ class CoherenceDonneesDemoTest {
     @Autowired CompteService comptes;
     @Autowired ma.ensa.backend.observatoire.ObservatoireService observatoire;
     @Autowired ma.ensa.backend.attestation.AttestationService attestations;
+    @Autowired ma.ensa.backend.suivi.FicheEvaluationService fiches;
 
     private final List<String> ecarts = new ArrayList<>();
 
@@ -313,6 +314,11 @@ class CoherenceDonneesDemoTest {
                 connecter(e);
                 var pourEtudiant = soutenances.planning(null).getFirst();
                 if (!pourEtudiant.noteFinale().equals(s.noteFinale()) || !pourEtudiant.dateHeure().equals(s.dateHeure())) ecarts.add(nom + " : soutenance différente pour l'étudiant");
+            }
+            if (evaluation != null) {
+                connecter(e);
+                contient("Fiche d'évaluation de " + nom, fiches.pdf(c.getId(), false).getContenu(), c.getNumero(), e.getNomComplet(), en.getRaisonSociale(), vue.sujet(),
+                        jour(c.getDateDebut()), jour(c.getDateFin()), vue.encadrant(), e.getLibelleAnnee(), note(evaluation.calculerMoyenne()), evaluation.getAppreciation());
             }
             if (vue.attestation() != null) {
                 connecter(e);

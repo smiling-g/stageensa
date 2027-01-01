@@ -126,6 +126,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | Offres favorites de l'étudiant | entité `OffreFavorite`, `/api/favoris`, cœur sur les offres, onglet « Mes favoris » | `FonctionnalitesBonusTest` |
 | Taux de compatibilité étudiant / offre (compétences) | `Compatibilite.taux`, colonne côté entreprise, pastille et tri côté étudiant | `FonctionnalitesBonusTest` |
 | Case « Autre » des compétences (offres et profils) : ajout sans doublon, proposé à tous après publication de l'offre | `CompetenceService`, `ChoixCompetences.jsx` | `AutresCompetencesTest` |
+| Fiche d'évaluation du stagiaire en PDF (notes du tuteur, moyenne, appréciation, signature, cachet, QR code), pour l'étudiant et le coordinateur de sa filière | `FicheEvaluationService`, `FicheEvaluationPdfService`, `/api/suivi/conventions/{id}/fiche-evaluation` | `NouvellesReglesTest`, `CoherenceDonneesDemoTest` |
 | Comptes à rebours des échéances (confirmation RG22, date limite, entretiens) | composant `Rebours` | navigateur |
 | Mode sombre mémorisé | bouton lune/soleil, variables CSS | navigateur |
 | Animations (transitions, cascade, compteurs, confettis) | `Espace.css`, `ui.jsx` | navigateur |

@@ -86,7 +86,7 @@ const TYPES = {
   },
   conventions: {
     titre: "Conventions de stage",
-    sous: "Validez en choisissant l'encadrant, vérifiez la version signée, puis retrouvez l'attestation de fin de stage.",
+    sous: "Validez en choisissant l'encadrant, vérifiez la version signée, puis retrouvez la fiche d'évaluation et l'attestation de fin de stage.",
     chemin: "/api/conventions/mes-conventions",
     statut: etatConvention,
     deLAnnee: (r, annee) => r.anneeUniversitaire === annee.libelle,
@@ -171,7 +171,7 @@ export default function Validations({ type }) {
             ouvert={!!r}
             onFermer={() => setSel(null)}
             icone={type === "comptes" ? "building" : type === "offres" ? "offer" : "file"}
-            tableau={<Tableau colonnes={[...cfg.colonnes, { label: "Statut", cell: (x) => <><Statut s={cfg.statut(x, moi)} />{x.attestation && <small>Attestation reçue</small>}</> }]} lignes={f.lignes} selection={sel} onSelect={(x) => (setSel(x.id), setMode(null))} vide="Aucun élément dans cette vue." />}
+            tableau={<Tableau colonnes={[...cfg.colonnes, { label: "Statut", cell: (x) => <><Statut s={cfg.statut(x, moi)} />{x.evaluee && <small>Fiche d'évaluation reçue</small>}{x.attestation && <small>Attestation reçue</small>}</> }]} lignes={f.lignes} selection={sel} onSelect={(x) => (setSel(x.id), setMode(null))} vide="Aucun élément dans cette vue." />}
             detail={
               r && (
                 <Fiche statut={<Statut s={cfg.statut(r, moi)} />} titre={cfg.titreFiche(r)} onFermer={() => setSel(null)} lignes={cfg.lignes?.(r)}>
