@@ -10,7 +10,8 @@ const ONGLETS = [{ id: "ALL", label: "Tous" }, { id: "AVEC", label: "Avec encadr
 const garde = (k, s) => k === "ALL" || (k === "SANS" ? !s.enseignantId : !!s.enseignantId);
 
 export default function Encadrement() {
-  const { lectureSeule, rafraichir, anneeId, annee } = useOutletContext();
+  const { lectureSeule, rafraichir, anneeId, annee, moi } = useOutletContext();
+  const general = !moi?.filiere; // le coordinateur général consulte, chaque filière décide
   const suffixe = anneeId ? `?anneeId=${anneeId}` : "";
   const stages = useApi(`/api/suivi/encadrement${suffixe}`);
   const charges = useApi(`/api/suivi/charge-enseignants${suffixe}`);
@@ -35,7 +36,7 @@ export default function Encadrement() {
     .sort((a, b) => b.etudiantsEncadres - a.etudiantsEncadres || a.nomComplet.localeCompare(b.nomComplet, "fr"));
   return (
     <>
-      <EnTete titre="Encadrement pédagogique" sous="L'encadrant est choisi à la validation de la convention. Vous pouvez le remplacer ici." />
+      <EnTete titre="Encadrement pédagogique" sous={moi && general ? "Vous consultez toutes les filières. Chaque coordinateur de filière choisit les encadrants de ses étudiants." : "L'encadrant est choisi à la validation de la convention. Vous pouvez le remplacer ici."} />
       <BarreFiltres {...f.barre} placeholder="Étudiant, encadrant, entreprise…">
         <Filtres options={ONGLETS} valeur={onglet} onChange={setOnglet} compte={(k) => tous.filter((s) => garde(k, s)).length} />
       </BarreFiltres>
@@ -51,7 +52,7 @@ export default function Encadrement() {
                   { label: "Encadrant", cell: (s) => (
                     <div className="es-inline">
                       {s.enseignant ? <strong>{s.enseignant}</strong> : <em>aucun</em>}
-                      {!lectureSeule && <Bouton variante={s.enseignantId ? "ghost" : "primary"} onClick={() => setStage(s)}>{s.enseignantId ? "Changer" : "Choisir"}</Bouton>}
+                      {!lectureSeule && !general && <Bouton variante={s.enseignantId ? "ghost" : "primary"} onClick={() => setStage(s)}>{s.enseignantId ? "Changer" : "Choisir"}</Bouton>}
                     </div>
                   ) },
                 ]}

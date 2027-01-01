@@ -69,6 +69,7 @@ const TYPES = {
     peutDecider: (r, moi) => r.validations.some((v) => v.statut === "EN_ATTENTE" && (!moi?.filiere || v.filiere === moi.filiere)),
     consultation: (moi) => !moi?.filiere,
     messageConsultation: "Chaque coordinateur de filière valide l'offre pour sa filière.",
+    sousConsultation: "Vous consultez les offres en attente. Chaque coordinateur de filière décide pour sa filière.",
     valider: (r) => api.post(`/api/offres/${r.id}/valider`),
     refuser: (r, motif) => api.post(`/api/offres/${r.id}/refuser`, { motif }),
     ok: "Offre validée pour votre filière : ses étudiants la voient maintenant.",
@@ -101,6 +102,10 @@ const TYPES = {
     peutDecider: (r) => r.statut === "A_VALIDER",
     valider: (r, enseignantId) => api.post(`/api/conventions/${r.id}/valider`, { enseignantId }),
     refuser: (r, motif) => api.post(`/api/conventions/${r.id}/refuser`, { motif }),
+    // Le coordinateur de la filière décide ; le coordinateur général consulte
+    consultation: (moi) => !moi?.filiere,
+    messageConsultation: "Décision réservée au coordinateur de la filière.",
+    sousConsultation: "Vous consultez les conventions de toutes les filières. Chaque coordinateur de filière décide pour ses étudiants.",
     ok: "Convention validée : PDF généré avec son numéro.",
     ko: "Convention refusée : l'entreprise et l'étudiant sont notifiés.",
   },
@@ -141,7 +146,7 @@ export default function Validations({ type }) {
 
   return (
     <>
-      <EnTete titre={cfg.titre} sous={cfg.sous} />
+      <EnTete titre={cfg.titre} sous={(moi && consultationSeule && cfg.sousConsultation) || cfg.sous} />
       {type === "conventions" && !lectureSeule && <RappelSignature document="les conventions" />}
       <BarreFiltres key={type} {...f.barre}>
         <Filtres options={cfg.filtres} valeur={filtre} onChange={setFiltre} compte={(f) => (f === "ALL" ? toutes.length : toutes.filter((x) => cfg.statut(x) === f).length)} />
@@ -157,7 +162,7 @@ export default function Validations({ type }) {
               r && (
                 <Fiche statut={<Statut s={cfg.statut(r)} />} titre={cfg.titreFiche(r)} onFermer={() => setSel(null)} lignes={cfg.lignes?.(r)}>
                   {type === "conventions" && (<><Etapes statut={r.statut} /><DetailConvention c={r} montrer={montrer} /></>)}
-                  {r.signatureAVerifier && !lectureSeule && <p className="es-alert">L'étudiant a déposé sa version signée. Ouvrez-la et vérifiez les signatures et les cachets avant de confirmer.</p>}
+                  {r.signatureAVerifier && !lectureSeule && <p className="es-alert">L'étudiant a déposé sa version signée. {consultationSeule ? "Le coordinateur de la filière la vérifie." : "Ouvrez-la et vérifiez les signatures et les cachets avant de confirmer."}</p>}
                   {!lectureSeule && (
                     <footer className="co-actions">
                       {mode ? (
@@ -172,11 +177,11 @@ export default function Validations({ type }) {
                         <div className="co-actions__row">
                           {cfg.peutDecider(r, moi) && !consultationSeule && <Bouton variante="primary" icone="check" onClick={() => (type === "conventions" ? setEncadrant(true) : valider())}>Valider</Bouton>}
                           {r.signatureAVerifier && <BoutonPdf chemin={`/api/conventions/${r.id}/version-signee`} onErreur={(m) => montrer(m, true)}>Ouvrir le fichier signé</BoutonPdf>}
-                          {r.signatureAVerifier && <Bouton variante="primary" icone="check" onClick={async () => (await action(() => api.post(`/api/conventions/${r.id}/signature/confirmer`), "Signature vérifiée : la convention est signée.", true)) && apres()}>Confirmer la signature</Bouton>}
-                          {r.signatureAVerifier && <Bouton onClick={() => setMode("signature")}>Rejeter le fichier</Bouton>}
+                          {r.signatureAVerifier && !consultationSeule && <Bouton variante="primary" icone="check" onClick={async () => (await action(() => api.post(`/api/conventions/${r.id}/signature/confirmer`), "Signature vérifiée : la convention est signée.", true)) && apres()}>Confirmer la signature</Bouton>}
+                          {r.signatureAVerifier && !consultationSeule && <Bouton onClick={() => setMode("signature")}>Rejeter le fichier</Bouton>}
                           {cfg.peutDecider(r, moi) && !consultationSeule && <Bouton onClick={() => setMode("refus")}>Refuser</Bouton>}
                           {cfg.peutDecider(r, moi) && consultationSeule && <small>{cfg.messageConsultation || "Décision réservée au coordinateur général."}</small>}
-                          {type === "conventions" && ["BROUILLON", "A_VALIDER", "VALIDEE", "REFUSEE"].includes(r.statut) && <Bouton variante="danger" onClick={() => setMode("annulation")}>Annuler la convention</Bouton>}
+                          {type === "conventions" && !consultationSeule && ["BROUILLON", "A_VALIDER", "VALIDEE", "REFUSEE"].includes(r.statut) && <Bouton variante="danger" onClick={() => setMode("annulation")}>Annuler la convention</Bouton>}
                         </div>
                       )}
                     </footer>

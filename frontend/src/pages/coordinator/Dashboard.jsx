@@ -25,9 +25,11 @@ export default function Dashboard() {
     <Chargement etat={etat}>
       {(d) => {
         const t = d.aTraiter;
-        const total = t.comptes + t.offres + t.conventions + t.signatures;
+        // Le coordinateur général traite les comptes entreprises ; le reste est décidé par chaque filière, il le suit
+        const general = !moi?.filiere;
+        const total = general ? t.comptes : t.offres + t.conventions + t.signatures;
         const tiles = [
-          !moi?.filiere && { label: "Comptes entreprises", sub: "à valider", value: t.comptes, to: "comptes", icon: "building" },
+          general && { label: "Comptes entreprises", sub: "à valider", value: t.comptes, to: "comptes", icon: "building", aFaire: true },
           { label: "Offres", sub: "à valider", value: t.offres, to: "offres", icon: "offer" },
           { label: "Conventions", sub: "à valider", value: t.conventions, to: "conventions", icon: "file" },
           { label: "Signatures", sub: "à vérifier", value: t.signatures, to: "conventions", icon: "supervise" },
@@ -57,11 +59,11 @@ export default function Dashboard() {
 
             <section className="co-tiles" aria-label="À traiter">
               {tiles.map((x, i) => (
-                <Link key={x.label} to={`${BASE}/${x.to}`} className={`co-tile ${x.value > 0 ? "has-items" : ""}`} style={{ "--i": i }}>
+                <Link key={x.label} to={`${BASE}/${x.to}`} className={`co-tile ${x.value > 0 && (!general || x.aFaire) ? "has-items" : ""}`} style={{ "--i": i }}>
                   <span className="co-tile__icon">{CI[x.icon]}</span>
                   <strong>{x.value}</strong>
                   <span className="co-tile__label">{x.label} <em>{x.sub}</em></span>
-                  <span className="co-tile__go">Traiter <i>{CI.arrow}</i></span>
+                  <span className="co-tile__go">{!general || x.aFaire ? "Traiter" : "Consulter"} <i>{CI.arrow}</i></span>
                 </Link>
               ))}
             </section>

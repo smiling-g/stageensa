@@ -107,7 +107,7 @@ public class CompteService {
 
     @Transactional
     public UtilisateurResponse creerEnseignant(CompteRequest req) {
-        utilisateurCourant.coordinateur();
+        utilisateurCourant.coordinateurGeneral();
         Enseignant e = new Enseignant(emailLibre(req.email()), req.nom().trim(), req.prenom().trim());
         e.setMotDePasse(passwordEncoder.encode(req.motDePasse()));
         historiqueService.tracer(utilisateurCourant.get(), "Création de compte", "Enseignant " + e.getNomComplet());
@@ -118,9 +118,7 @@ public class CompteService {
     @Transactional
     public UtilisateurResponse creerCoordinateur(CompteRequest req) {
         // Seul le coordinateur général crée des coordinateurs : un coordinateur de filière ne peut pas se donner plus de droits
-        if (utilisateurCourant.coordinateur().getFiliere() != null) {
-            throw new AccesRefuseException("Seul le coordinateur général peut créer des comptes coordinateurs");
-        }
+        utilisateurCourant.coordinateurGeneral();
         Coordinateur c = new Coordinateur(emailLibre(req.email()), req.nom().trim(), req.prenom().trim());
         if (req.filiereId() != null) {
             c.setFiliere(filiereRepository.findById(req.filiereId())
@@ -144,19 +142,11 @@ public class CompteService {
     /**
      * Choix de conception pour F1.6 : une entreprise n'appartient à aucune filière (RG7), sa validation revient donc
      * au coordinateur général, comme un service des stages central. Les coordinateurs de filière consultent la liste sans décider.
+     * RG3, RG45 : l'entreprise validée peut publier des offres.
      */
-    private Coordinateur coordinateurGeneral() {
-        Coordinateur coord = utilisateurCourant.coordinateur();
-        if (coord.getFiliere() != null) {
-            throw new AccesRefuseException("La validation des comptes entreprises revient au coordinateur général");
-        }
-        return coord;
-    }
-
-    /** F1.6, RG3, RG45 : l'entreprise validée peut publier des offres. */
     @Transactional
     public UtilisateurResponse validerEntreprise(Long id) {
-        Coordinateur coord = coordinateurGeneral();
+        Coordinateur coord = utilisateurCourant.coordinateurGeneral();
         Entreprise en = entrepriseEnAttente(id);
         en.setStatutCompte(StatutCompteEntreprise.VALIDE);
         historiqueService.enregistrer(coord, "ENTREPRISE", en.getId(), Decision.VALIDE, null);
@@ -167,7 +157,7 @@ public class CompteService {
     /** F1.6, RG45 : refus motivé et historisé. */
     @Transactional
     public UtilisateurResponse refuserEntreprise(Long id, String motif) {
-        Coordinateur coord = coordinateurGeneral();
+        Coordinateur coord = utilisateurCourant.coordinateurGeneral();
         Entreprise en = entrepriseEnAttente(id);
         en.setStatutCompte(StatutCompteEntreprise.REFUSE);
         historiqueService.enregistrer(coord, "ENTREPRISE", en.getId(), Decision.REFUSE, motif.trim());
@@ -182,7 +172,7 @@ public class CompteService {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Utilisateur u = compteVisible(coord, id);
         if (u.getId().equals(coord.getId())) throw new BusinessException("Vous ne pouvez pas désactiver votre propre compte");
-        verifierGestionCoordinateur(coord, u, !actif);
+        verifierGestion(coord, u, !actif);
         u.setActif(actif);
         historiqueService.enregistrer(coord, "COMPTE", u.getId(), actif ? Decision.VALIDE : Decision.REFUSE,
                 actif ? "Activation du compte" : "Désactivation du compte");
@@ -195,7 +185,7 @@ public class CompteService {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Utilisateur u = compteVisible(coord, id);
         if (u.getId().equals(coord.getId())) throw new BusinessException("Vous ne pouvez pas supprimer votre propre compte");
-        verifierGestionCoordinateur(coord, u, true);
+        verifierGestion(coord, u, true);
         boolean lie = switch (u) {
             case Etudiant e -> candidatureRepository.existsByEtudiantId(e.getId());
             case Entreprise en -> offreRepository.existsByEntrepriseId(en.getId());
@@ -405,14 +395,15 @@ public class CompteService {
     }
 
     /**
-     * Comptes des coordinateurs : seul le coordinateur général les gère (un coordinateur de filière n'y touche pas, RG6),
-     * et le premier coordinateur général (créé au démarrage) ne peut être ni désactivé ni supprimé : la plateforme garde toujours un administrateur.
+     * Enseignants, entreprises et coordinateurs servent toute l'école : seul le coordinateur général gère ces comptes.
+     * Un coordinateur de filière gère les comptes de ses étudiants (RG6).
+     * Le premier coordinateur général (créé au démarrage) ne peut être ni désactivé ni supprimé : la plateforme garde toujours un administrateur.
      */
-    private void verifierGestionCoordinateur(Coordinateur coord, Utilisateur cible, boolean retrait) {
-        if (!(cible instanceof Coordinateur c)) return;
-        if (coord.getFiliere() != null) {
-            throw new AccesRefuseException("Seul le coordinateur général peut gérer les comptes des coordinateurs");
+    private void verifierGestion(Coordinateur coord, Utilisateur cible, boolean retrait) {
+        if (coord.getFiliere() != null && !(cible instanceof Etudiant)) {
+            throw new AccesRefuseException("Seul le coordinateur général peut gérer les comptes des enseignants, des entreprises et des coordinateurs");
         }
+        if (!(cible instanceof Coordinateur c)) return;
         if (retrait && c.getFiliere() != null) return;
         Long principal = utilisateurRepository.findByRole(Role.COORDINATEUR).stream()
                 .filter(u -> u instanceof Coordinateur x && x.getFiliere() == null)

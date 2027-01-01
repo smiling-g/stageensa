@@ -639,7 +639,7 @@ public class JeuDeDemo implements CommandLineRunner {
         notification(sara, "CANDIDATURE_ACCEPTEE", "Votre candidature à « PFE Tableau de bord du risque de crédit » est acceptée : "
                 + "confirmez-la dans les 7 jours.", 2, false);
         notification(sara, "CANDIDATURE_EXAMEN", "Banque Al Amal examine votre candidature.", 9, true);
-        notification(coord, "CONVENTION_A_VALIDER", "Nouvelle convention à valider : Imad Naji chez Jorf Industries.", 1, false);
+        notification(coordinateurs.get("GIND"), "CONVENTION_A_VALIDER", "Nouvelle convention à valider : Imad Naji chez Jorf Industries.", 1, false);
         notification(coord, "ENTREPRISE_A_VALIDER", "Nouvelle entreprise à valider : Nova Startup (Marrakech).", 3, false);
         Object[][] journal = {
                 {coordinateurs.get("GI").getNomComplet(), "COORDINATEUR", "Validation", "Offre n° 12 « Stage d'été Data Engineering »", 9},
