@@ -70,6 +70,7 @@ class NouvellesReglesTest {
     @Autowired private JournalController journal;
     @Autowired private AttestationService attestationService;
     @Autowired private SignatureService signatureService;
+    @Autowired private ma.ensa.backend.suivi.FicheEvaluationService ficheService;
     @Autowired private AuthenticiteService authenticiteService;
     @Autowired private UtilisateurRepository utilisateurRepository;
     @Autowired private ma.ensa.backend.referentiel.AnneeUniversitaireRepository anneeRepository;
@@ -416,6 +417,84 @@ class NouvellesReglesTest {
         assertEquals("AUTHENTIQUE", authenticiteService.verifierFichier(new MockMultipartFile("fichier", "a.pdf", "application/pdf", pdf)).etat());
         pdf[pdf.length / 2] ^= 1;
         assertEquals("INCONNU", authenticiteService.verifierFichier(new MockMultipartFile("fichier", "a.pdf", "application/pdf", pdf)).etat());
+    }
+
+    // ---------- Fiche d'évaluation ----------
+
+    private static MockMultipartFile fichierPdf(byte[] octets) {
+        return new MockMultipartFile("fichier", "f.pdf", "application/pdf", octets);
+    }
+
+    private SuiviDtos.EvaluationRequest evaluation(String appreciation, int premiere) {
+        int[] note = {premiere};
+        return new SuiviDtos.EvaluationRequest(appreciation, suiviService.criteres().stream().sorted(java.util.Comparator.comparing(SuiviDtos.CritereDto::id))
+                .map(c -> new SuiviDtos.NoteCritereRequest(c.id(), note[0]--)).toList());
+    }
+
+    @Test
+    void laFicheDEvaluationEstCreeeAvecLEvaluationPourLEtudiantEtSonCoordinateur() throws Exception {
+        Long id = convention("imane.chraibi@usms.ac.ma").getId(); // IID, stage terminé chez OCP
+        connecter("rh@ocp-demo.ma");
+        assertThrows(ResourceNotFoundException.class, () -> ficheService.pdf(id, false)); // pas encore évalué
+        suiviService.evaluer(id, evaluation("Travail soigné et régulier.", 19)); // 19, 18, 17, 16, 15 : moyenne 17
+
+        byte[] pdf = ficheService.pdf(id, false).getContenu();
+        String texte = texte(pdf).replaceAll("\\s+", " ");
+        for (String attendu : List.of("FICHE D'ÉVALUATION DU STAGIAIRE", "Imane Chraibi", convention("imane.chraibi@usms.ac.ma").getNumero(),
+                "Qualité du travail réalisé 19 / 20", "Autonomie et initiative 18 / 20", "Intégration dans l'équipe 17 / 20",
+                "Assiduité et ponctualité 16 / 20", "Communication écrite et orale 15 / 20", "Moyenne 17,00 / 20",
+                "Travail soigné et régulier.", "Signé en ligne")) assertTrue(texte.contains(attendu), attendu + " absent de : " + texte);
+        byte[] vierge = ficheService.pdf(id, true).getContenu();
+        assertTrue(texte(vierge).contains("Imane Chraibi") && !texte(vierge).contains("Signé en ligne"));
+
+        // L'étudiante et le coordinateur de sa filière sont prévenus et la voient ; les autres non
+        assertEquals(List.of("coord.iid@ensa.ma"), em.createQuery("select n.destinataire.email from Notification n where n.type = 'FICHE_EVALUATION'", String.class).getResultList());
+        for (String email : List.of("imane.chraibi@usms.ac.ma", "coord.iid@ensa.ma", GENERAL)) {
+            connecter(email);
+            assertArrayEquals(pdf, ficheService.pdf(id, false).getContenu(), email);
+        }
+        for (String email : List.of("coord.gi@ensa.ma", SARA)) {
+            connecter(email);
+            assertThrows(AccesRefuseException.class, () -> ficheService.pdf(id, false), email);
+        }
+
+        // Page publique : code, version signée et version à imprimer reconnus, fichier modifié refusé
+        String code = em.createQuery("select f.code from FicheEvaluation f where f.convention.id = :id", String.class).setParameter("id", id).getSingleResult();
+        var verif = authenticiteService.verifierCode(code);
+        assertEquals("AUTHENTIQUE", verif.etat());
+        assertEquals("FICHE_EVALUATION", verif.type());
+        assertTrue(verif.message().contains("17,00 / 20"), verif.message());
+        assertEquals("AUTHENTIQUE", authenticiteService.verifierFichier(fichierPdf(pdf)).etat());
+        assertEquals("AUTHENTIQUE", authenticiteService.verifierFichier(fichierPdf(vierge)).etat());
+        pdf[pdf.length / 2] ^= 1;
+        assertEquals("INCONNU", authenticiteService.verifierFichier(fichierPdf(pdf)).etat());
+    }
+
+    @Test
+    void laFicheExisteAussiPourUneAncienneEvaluationEtSansSignature() throws Exception {
+        Long id = convention("imane.chraibi@usms.ac.ma").getId();
+        Entreprise ocp = (Entreprise) utilisateurRepository.findByEmailIgnoreCase("rh@ocp-demo.ma").orElseThrow();
+        var cachet = ocp.getCachet();
+        ocp.setCachet(null);
+        connecter("rh@ocp-demo.ma");
+        suiviService.evaluer(id, evaluation(null, 14));
+        byte[] vierge = ficheService.pdf(id, true).getContenu();
+        assertArrayEquals(vierge, ficheService.pdf(id, false).getContenu(), "sans cachet : seule la version à imprimer existe");
+        assertTrue(texte(vierge).contains("Signature et cachet") && texte(vierge).contains("Aucune appréciation écrite."));
+        ocp.setCachet(cachet); // ajouté ensuite : la version signée est créée, même code
+        byte[] signee = ficheService.pdf(id, false).getContenu();
+        assertFalse(java.util.Arrays.equals(vierge, signee));
+        assertEquals("AUTHENTIQUE", authenticiteService.verifierFichier(fichierPdf(signee)).etat());
+        assertEquals("AUTHENTIQUE", authenticiteService.verifierFichier(fichierPdf(vierge)).etat());
+
+        // Évaluation enregistrée avant l'ajout de la fiche : créée à la première ouverture, puis toujours la même
+        em.createQuery("delete from FicheEvaluation").executeUpdate();
+        em.clear();
+        connecter("imane.chraibi@usms.ac.ma");
+        byte[] premiere = ficheService.pdf(id, false).getContenu();
+        assertTrue(texte(premiere).contains("Imane Chraibi") && !texte(premiere).contains("Signé en ligne le"));
+        assertArrayEquals(premiere, ficheService.pdf(id, false).getContenu());
+        assertEquals(1L, em.createQuery("select count(f) from FicheEvaluation f", Long.class).getSingleResult());
     }
 
     @Test

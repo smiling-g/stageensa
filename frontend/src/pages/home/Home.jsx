@@ -256,7 +256,7 @@ const EXCLUSIVITES = [
     cle: "qr",
     nom: "Documents vérifiables",
     accroche: "QR code et code unique",
-    texte: "Un QR code prouve qu'une convention, une attestation ou un procès-verbal est authentique et toujours valable.",
+    texte: "Un QR code prouve qu'une convention, une fiche d'évaluation, une attestation ou un procès-verbal est authentique et toujours valable.",
     icone: (
       <>
         <rect x="3.5" y="3.5" width="6" height="6" rx="1" />

@@ -1,5 +1,5 @@
 // Ajout hors cahier des charges : page publique « Vérifier un document ».
-// On y arrive en scannant le QR code d'une convention, d'une attestation ou d'un procès-verbal, ou en saisissant son code.
+// On y arrive en scannant le QR code d'une convention, d'une fiche d'évaluation, d'une attestation ou d'un procès-verbal, ou en saisissant son code.
 // Déposer le PDF contrôle qu'il est identique, octet par octet, au document émis (empreinte SHA-256).
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -37,7 +37,7 @@ export default function Verifier() {
         <section className="auth__form-side">
           <div className="auth__wrap">
             <h1>Vérifier un document</h1>
-            <p className="auth__sub">Convention, attestation de fin de stage ou procès-verbal de soutenance : vérifiez que le document est authentique et toujours valable.</p>
+            <p className="auth__sub">Convention, fiche d'évaluation, attestation de fin de stage ou procès-verbal de soutenance : vérifiez que le document est authentique et toujours valable.</p>
             <VerificationDocument key={code || ""} codeUrl={code} majUrl />
             <p className="auth__foot">
               {session ? (
@@ -54,7 +54,7 @@ export default function Verifier() {
             <figcaption className="slide__copy slide__copy--bottom">
               <span className="slide__bar" />
               <h2>Un document, une preuve</h2>
-              <p>Chaque convention, attestation et procès-verbal porte un QR code unique. Si une seule lettre du PDF change, il n'est plus reconnu.</p>
+              <p>Chaque convention, fiche d'évaluation, attestation et procès-verbal porte un QR code unique. Si une seule lettre du PDF change, il n'est plus reconnu.</p>
             </figcaption>
           </figure>
         </aside>
@@ -197,7 +197,7 @@ function Resultat({ r }) {
   const ton = r.etat === "AUTHENTIQUE" ? "ok" : r.etat === "ATTENTION" ? "attention" : "ko";
   const note = r.noteFinale != null ? `${r.noteFinale.toFixed(2).replace(".", ",")} / 20` : null;
   const lignes = [
-    ["Document", r.type === "CONVENTION" ? "Convention de stage" : r.type === "PROCES_VERBAL" ? "Procès-verbal de soutenance" : r.type === "ATTESTATION" ? "Attestation de fin de stage" : null],
+    ["Document", r.type === "CONVENTION" ? "Convention de stage" : r.type === "PROCES_VERBAL" ? "Procès-verbal de soutenance" : r.type === "ATTESTATION" ? "Attestation de fin de stage" : r.type === "FICHE_EVALUATION" ? "Fiche d'évaluation du stagiaire" : null],
     ["Numéro", r.numero],
     ["Année universitaire", r.anneeUniversitaire],
     ["Étudiant(e)", r.etudiant],

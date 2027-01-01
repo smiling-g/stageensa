@@ -245,6 +245,7 @@ public class ContexteUtilisateur {
             b.append(", version signée ").append(c.signatureAVerifier() ? "déposée, à vérifier par le coordinateur" : c.versionSigneeDisponible() ? "déposée" : "non déposée");
             if (c.motifRejetSignature() != null) b.append(", dernier fichier signé rejeté : « ").append(c.motifRejetSignature()).append(" »");
             if (c.encadrant() != null) b.append(", encadrant ").append(c.encadrant());
+            if (c.evaluee()) b.append(", fiche d'évaluation du tuteur disponible");
             if (c.attestation() != null) b.append(", attestation de fin de stage ").append(c.attestation()).append(" délivrée");
             if (c.noteFinale() != null) {
                 b.append(", note finale ").append(String.format(java.util.Locale.FRENCH, "%.2f", c.noteFinale())).append("/20");

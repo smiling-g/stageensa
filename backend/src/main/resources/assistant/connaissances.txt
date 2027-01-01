@@ -46,6 +46,9 @@ Pendant le stage, l'étudiant dépose un rapport d'avancement en PDF (4 Mo maxim
 === RG36 | ENTREPRISE,ETUDIANT | L'évaluation par le tuteur
 Après la fin du stage, l'entreprise évalue le stagiaire une seule fois, page Suivi des stagiaires, avec des critères notés de 0 à 20 et une appréciation.
 
+=== FICHE_EVALUATION | TOUS | La fiche d'évaluation du stagiaire
+La fiche d'évaluation est un PDF créé automatiquement quand l'entreprise enregistre l'évaluation du tuteur, page Suivi des stagiaires. Elle contient les informations du stage, le nom du tuteur, la note de chaque critère, la moyenne, l'appréciation, la signature et le cachet de l'entreprise, et un QR code. L'étudiant est prévenu par une notification et la télécharge dans Ma convention. Le coordinateur de sa filière est prévenu aussi et la trouve dans Conventions, onglet Signées. L'encadrant la voit dans Mes étudiants. Elle est différente de l'attestation de fin de stage, qui ne contient pas la note.
+
 === ATTESTATION | TOUS | L'attestation de fin de stage
 L'attestation de fin de stage est délivrée par l'entreprise, une seule fois, après la fin du stage et l'évaluation du stagiaire : page Suivi des stagiaires, bouton « Délivrer l'attestation ». Le PDF est créé automatiquement à partir de la convention, avec la signature et le cachet de l'entreprise, un numéro ATT-ANNÉE-NUMÉRO et un QR code ; la note n'y figure pas. L'étudiant est prévenu par e-mail et télécharge son attestation dans Ma convention. Le coordinateur de sa filière la voit directement dans Conventions, sans e-mail : l'étudiant n'a pas à la lui envoyer.
 
@@ -70,8 +73,8 @@ Un membre du jury voit sa propre note et la moyenne du jury, mais pas les notes 
 === ANTIPLAGIAT | ENSEIGNANT,COORDINATEUR | L'anti-plagiat des rapports finals
 Chaque rapport final est comparé automatiquement aux rapports finals déposés avant lui sur la plateforme, par suites de 6 mots. La bibliographie et les formules communes à beaucoup de rapports ne comptent pas. Au-delà de {plagiat.seuil_alerte} % de ressemblance, l'encadrant et le coordinateur reçoivent une alerte. Le Centre anti-plagiat liste les rapports de l'année du plus suspect au moins suspect ; un clic montre les passages copiés et leurs sources. L'étudiant ne voit pas le résultat.
 
-=== VERIFICATION | TOUS | Vérifier un document (convention, attestation ou procès-verbal)
-Chaque convention, chaque attestation de fin de stage et chaque procès-verbal porte, en bas de chaque page, un QR code et un code de 12 caractères. Pour vérifier un document : scanner le QR code, ou aller sur la page publique « Vérifier un document » (sans compte) et saisir le code, ou y déposer le PDF. Le site dit si le document est authentique, annulé ou remplacé. Un PDF modifié, même d'un seul caractère, n'est plus reconnu. Le coordinateur et l'enseignant ont aussi « Vérifier un document » dans leur menu.
+=== VERIFICATION | TOUS | Vérifier un document (convention, fiche d'évaluation, attestation ou procès-verbal)
+Chaque convention, chaque fiche d'évaluation, chaque attestation de fin de stage et chaque procès-verbal porte, en bas de chaque page, un QR code et un code de 12 caractères. Pour vérifier un document : scanner le QR code, ou aller sur la page publique « Vérifier un document » (sans compte) et saisir le code, ou y déposer le PDF. Le site dit si le document est authentique, annulé ou remplacé. Un PDF modifié, même d'un seul caractère, n'est plus reconnu. Le coordinateur et l'enseignant ont aussi « Vérifier un document » dans leur menu.
 
 === RG9,RG10,RG3 | ENTREPRISE,COORDINATEUR | Publier une offre
 Une entreprise publie des offres seulement après la validation de son compte par le coordinateur. Elle crée l'offre en brouillon, puis la soumet : l'offre passe En attente. Le coordinateur de chaque filière visée la valide ou la refuse (avec un motif) pour sa filière ; une offre refusée peut être corrigée puis soumise de nouveau. La date limite de candidature doit être après aujourd'hui et avant le début du stage. Une offre s'adresse à au moins une filière. Si une compétence recherchée n'est pas dans la liste, la case « Autre » permet de l'écrire.

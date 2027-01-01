@@ -53,6 +53,7 @@ public class EmailService {
             Map.entry("COMMENTAIRE", "Nouveau commentaire sur un rapport"),
             Map.entry("RAPPORT_EN_RETARD", "Rapport d'avancement en retard"),
             Map.entry("EVALUATION_TUTEUR", "Évaluation du tuteur"),
+            Map.entry("FICHE_EVALUATION", "Fiche d'évaluation d'un stagiaire"),
             Map.entry("ATTESTATION_DELIVREE", "Votre attestation de fin de stage"),
             Map.entry("SOUTENANCE_PLANIFIEE", "Soutenance planifiée"),
             Map.entry("RESULTAT_PFE", "Résultat de votre PFE"),

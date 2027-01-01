@@ -58,6 +58,7 @@ public class SuiviService implements ApplicationRunner {
 
     private final AffectationRepository affectationRepository;
     private final ma.ensa.backend.convention.ConventionService conventionService;
+    private final FicheEvaluationService ficheService;
     private final RapportAvancementRepository rapportRepository;
     private final EvaluationTuteurRepository evaluationRepository;
     private final CritereEvaluationRepository critereRepository;
@@ -82,7 +83,8 @@ public class SuiviService implements ApplicationRunner {
             NotificationService notificationService, NoteFinaleService noteFinaleService,
             ma.ensa.backend.transversal.HistoriqueService historiqueService,
             ma.ensa.backend.soutenance.RapportFinalRepository rapportFinalRepository,
-            ma.ensa.backend.convention.ConventionService conventionService) {
+            ma.ensa.backend.convention.ConventionService conventionService, FicheEvaluationService ficheService) {
+        this.ficheService = ficheService;
         this.conventionService = conventionService;
         this.rapportFinalRepository = rapportFinalRepository;
         this.historiqueService = historiqueService;
@@ -280,9 +282,13 @@ public class SuiviService implements ApplicationRunner {
             e.getNotes().add(nc);
         });
         evaluationRepository.save(e);
+        ficheService.emettre(e, LocalDate.now()); // fiche en PDF, pour l'étudiant et le coordinateur de sa filière
         // RG41 : la note finale est calculée dès que tout est disponible
         noteFinaleService.calculer(c, e, soutenanceRepository.findByConventionId(conventionId).orElse(null));
-        notificationService.notifier(c.getCandidature().getEtudiant(), "EVALUATION_TUTEUR", "Votre tuteur a évalué votre stage.");
+        notificationService.notifier(c.getCandidature().getEtudiant(), "EVALUATION_TUTEUR", "Votre tuteur a évalué votre stage. "
+                + "Téléchargez votre fiche d'évaluation dans « Ma convention ».");
+        notificationService.notifierCoordinateurs(c.getCandidature().getEtudiant().getFiliere(), "FICHE_EVALUATION", entreprise.getRaisonSociale()
+                + " a évalué le stage de " + c.getCandidature().getEtudiant().getNomComplet() + " : la fiche d'évaluation est dans « Conventions ».");
         historiqueService.tracer(entreprise, "Évaluation du tuteur", "Stage de " + c.getCandidature().getEtudiant().getNomComplet());
         return EvaluationResponse.de(e);
     }

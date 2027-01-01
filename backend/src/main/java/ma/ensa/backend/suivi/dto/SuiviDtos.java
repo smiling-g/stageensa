@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import ma.ensa.backend.suivi.Affectation;
 import ma.ensa.backend.suivi.EvaluationTuteur;
 import ma.ensa.backend.suivi.RapportAvancement;
@@ -62,7 +63,8 @@ public final class SuiviDtos {
             @Max(value = 20, message = "Chaque note doit être comprise entre 0 et 20") int note) {
     }
 
-    public record EvaluationRequest(String appreciation, @NotEmpty List<@Valid NoteCritereRequest> notes) {
+    public record EvaluationRequest(
+            @Size(max = 2000, message = "L'appréciation compte au plus 2000 caractères") String appreciation, @NotEmpty List<@Valid NoteCritereRequest> notes) {
     }
 
     public record NoteCritereResponse(Long critereId, String critere, int note) {

@@ -6,6 +6,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.Locale;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,9 @@ import ma.ensa.backend.soutenance.ProcesVerbal;
 import ma.ensa.backend.soutenance.ProcesVerbalRepository;
 import ma.ensa.backend.soutenance.Soutenance;
 import ma.ensa.backend.soutenance.SoutenanceRepository;
+import ma.ensa.backend.suivi.EvaluationTuteurRepository;
+import ma.ensa.backend.suivi.FicheEvaluation;
+import ma.ensa.backend.suivi.FicheEvaluationRepository;
 import ma.ensa.backend.utilisateur.Etudiant;
 
 /**
@@ -42,16 +46,21 @@ public class AuthenticiteService {
     private final SoutenanceRepository soutenanceRepository;
     private final ProcesVerbalRepository pvRepository;
     private final AttestationRepository attestationRepository;
+    private final FicheEvaluationRepository ficheRepository;
+    private final EvaluationTuteurRepository evaluationRepository;
     private final String siteUrl;
     private final SecureRandom hasard = new SecureRandom();
 
     public AuthenticiteService(DocumentOfficielRepository documentRepository, SoutenanceRepository soutenanceRepository,
             ProcesVerbalRepository pvRepository, AttestationRepository attestationRepository,
+            FicheEvaluationRepository ficheRepository, EvaluationTuteurRepository evaluationRepository,
             @Value("${stageensa.site.url}") String siteUrl) {
         this.documentRepository = documentRepository;
         this.soutenanceRepository = soutenanceRepository;
         this.pvRepository = pvRepository;
         this.attestationRepository = attestationRepository;
+        this.ficheRepository = ficheRepository;
+        this.evaluationRepository = evaluationRepository;
         this.siteUrl = siteUrl.replaceAll("/+$", "");
     }
 
@@ -64,7 +73,13 @@ public class AuthenticiteService {
             StringBuilder sb = new StringBuilder(LONGUEUR_CODE);
             for (int i = 0; i < LONGUEUR_CODE; i++) sb.append(ALPHABET.charAt(hasard.nextInt(ALPHABET.length())));
             code = sb.toString();
-        } while (documentRepository.existsByCode(code) || attestationRepository.existsByCode(code));
+        } while (documentRepository.existsByCode(code) || attestationRepository.existsByCode(code)
+                || ficheRepository.existsByCode(code));
+        return verification(code);
+    }
+
+    /** Lien et code imprimés sur un document dont le code existe déjà. */
+    public PdfMiseEnPage.Verification verification(String code) {
         return new PdfMiseEnPage.Verification(code, siteUrl + "/verifier/" + code, siteUrl.replaceFirst("^https?://", ""));
     }
 
@@ -122,6 +137,7 @@ public class AuthenticiteService {
         }
         return documentRepository.findByCode(code).map(d -> reponse(d, false))
                 .or(() -> attestationRepository.findByCode(code).map(a -> reponse(a, false)))
+                .or(() -> ficheRepository.findByCode(code).map(f -> reponse(f, false)))
                 .orElseGet(() -> VerificationResponse.inconnu(
                         "Aucun document émis par NIStage ENSAKH ne porte ce code. Vérifiez la saisie : le document est peut-être un faux.",
                         false));
@@ -141,6 +157,7 @@ public class AuthenticiteService {
         return documentRepository.findByEmpreinteOrEmpreinteViergeOrderByDateEmissionDesc(empreinte, empreinte).stream().findFirst()
                 .map(d -> reponse(d, true))
                 .or(() -> attestationRepository.findFirstByEmpreinteOrEmpreinteVierge(empreinte, empreinte).map(a -> reponse(a, true)))
+                .or(() -> ficheRepository.findFirstByEmpreinteOrEmpreinteVierge(empreinte, empreinte).map(f -> reponse(f, true)))
                 .orElseGet(() -> VerificationResponse.inconnu(
                         "Ce fichier ne correspond à aucun document émis par NIStage ENSAKH : il a été modifié après son émission, "
                                 + "ou ce n'est pas un original. Une version imprimée puis scannée n'est pas reconnue non plus : "
@@ -232,6 +249,21 @@ public class AuthenticiteService {
                 a.getNumero(), c.getAnneeUniversitaire().getLibelle(), nomAbrege(etudiant), etudiant.getFiliere().getNom(),
                 offre.getEntreprise().getRaisonSociale(), libelle(offre.getType()), c.getDateDebut(), c.getDateFin(),
                 a.getDateEmission(), null, null, null, null, null, parFichier);
+    }
+
+    /** Fiche d'évaluation : l'évaluation ne change plus après son enregistrement (RG36), la fiche non plus. */
+    private VerificationResponse reponse(FicheEvaluation f, boolean parFichier) {
+        Convention c = f.getConvention();
+        var etudiant = c.getCandidature().getEtudiant();
+        var offre = c.getCandidature().getOffre();
+        String moyenne = evaluationRepository.findByConventionId(c.getId())
+                .map(e -> String.format(Locale.FRANCE, " Moyenne donnée par le tuteur : %.2f / 20. Comparez-la avec celle du document.", e.calculerMoyenne()))
+                .orElse("");
+        return new VerificationResponse(true, "AUTHENTIQUE", "Fiche d'évaluation authentique",
+                "Évaluation enregistrée par l'entreprise depuis son compte validé par l'école." + moyenne, "FICHE_EVALUATION",
+                c.getNumero(), c.getAnneeUniversitaire().getLibelle(), nomAbrege(etudiant), etudiant.getFiliere().getNom(),
+                offre.getEntreprise().getRaisonSociale(), libelle(offre.getType()), c.getDateDebut(), c.getDateFin(),
+                f.getDateEmission(), null, null, null, null, null, parFichier);
     }
 
     /** « Sara A. » : la page est publique. */
