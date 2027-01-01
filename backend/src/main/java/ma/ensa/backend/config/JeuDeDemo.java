@@ -81,7 +81,6 @@ public class JeuDeDemo implements CommandLineRunner {
 
     private final Map<String, Filiere> filieres = new HashMap<>();
     private final Map<String, Competence> competences = new HashMap<>();
-    private final Map<String, TuteurEntreprise> tuteurs = new HashMap<>();
     private final List<Enseignant> enseignants = new ArrayList<>();
     private final Map<String, Coordinateur> coordinateurs = new HashMap<>();
     private final Map<Integer, Integer> numerosConvention = new HashMap<>(); // dernier numéro donné pour chaque année
@@ -193,8 +192,7 @@ public class JeuDeDemo implements CommandLineRunner {
     private Map<String, Entreprise> entreprises() {
         Map<String, Entreprise> m = new LinkedHashMap<>();
         m.put("ocp", (Entreprise) utilisateurRepository.findByEmailIgnoreCase(adresses.de("rh@ocp-demo.ma")).orElseThrow());
-        tuteurs.put("ocp", em.createQuery("select t from TuteurEntreprise t where t.entreprise = :e", TuteurEntreprise.class)
-                .setParameter("e", m.get("ocp")).getResultList().get(0));
+        TuteursDemo.ajouterSecond(em, adresses, m.get("ocp"), "ocp-demo.ma");
         String[][] liste = {
                 {"atlas", "rh@atlasdigital-demo.ma", "Atlas Digital", "Informatique & Digital", "Casablanca", "Mme Benjelloun", "Karima", "Benjelloun", "Lead développeuse"},
                 {"mds", "stages@maghrebdata-demo.ma", "Maghreb Data Solutions", "Informatique & Digital", "Rabat", "M. Kettani", "Adil", "Kettani", "Data scientist senior"},
@@ -217,8 +215,8 @@ public class JeuDeDemo implements CommandLineRunner {
             t.setFonction(l[8]);
             t.setEntreprise(e);
             em.persist(t);
+            TuteursDemo.ajouterSecond(em, adresses, e, l[1].split("@")[1]);
             m.put(l[0], e);
-            tuteurs.put(l[0], t);
         }
         // Deuxième entreprise en attente de validation (RG3), en plus de « Attente Demo »
         Entreprise nova = new Entreprise(adresses.de("hello@novastartup-demo.ma"), "Nova Startup", "Informatique & Digital", "Marrakech", "M. Idrissi");
@@ -500,7 +498,7 @@ public class JeuDeDemo implements CommandLineRunner {
             String sujet = o.getTitre().replaceFirst("^(PFE|Stage d'été|Stage d'initiation) ", "");
             c.setSujet(sujet.substring(0, 1).toUpperCase() + sujet.substring(1));
             c.setMissions(o.getDescription());
-            c.setTuteur(tuteurs.get(cleEntreprise(o.getEntreprise())));
+            c.setTuteur(TuteursDemo.pour(em, o));
             if (o.getType() == TypeOffre.PFE) c.setGratificationMensuelle(new BigDecimal("3500")); // RG25
         }
         em.persist(c);
@@ -546,11 +544,6 @@ public class JeuDeDemo implements CommandLineRunner {
             em.persist(a);
             if (c.getDateDebut().isBefore(AUJOURDHUI)) rapports(c, a.getEnseignant());
         }
-    }
-
-    private String cleEntreprise(Entreprise e) {
-        return tuteurs.entrySet().stream().filter(t -> t.getValue().getEntreprise().getId().equals(e.getId()))
-                .map(Map.Entry::getKey).findFirst().orElseThrow();
     }
 
     /** RG33, RG35 : stage en cours. Un des quatre étudiants n'a rien déposé depuis plus de 15 jours (alerte). */
@@ -629,7 +622,7 @@ public class JeuDeDemo implements CommandLineRunner {
             c.setDateFin(o.getDateFin());
             c.setSujet(o.getTitre().substring(4));
             c.setMissions(o.getDescription());
-            c.setTuteur(tuteurs.get(cleEntreprise(o.getEntreprise())));
+            c.setTuteur(TuteursDemo.pour(em, o));
             c.setNoteFinale(notes[i]);
             c.setAdmis(true);
             c.setMention(mentions[i]);

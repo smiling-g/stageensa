@@ -115,9 +115,10 @@ function Counter({ to, suffix, run }) {
 function Stats() {
   const [ref, seen] = useInView();
   const [chiffres, setChiffres] = useState(null);
+  // Demandé seulement quand on arrive aux chiffres : ouvrir l'accueil ne réveille pas le serveur
   useEffect(() => {
-    api.get("/api/statistiques-publiques").then(setChiffres).catch(() => setChiffres({}));
-  }, []);
+    if (seen) api.get("/api/statistiques-publiques").then(setChiffres).catch(() => setChiffres({}));
+  }, [seen]);
   return (
     <ul className={`stats ${seen ? "is-seen" : ""}`} id="statistiques" ref={ref}>
       {STATS.map((s, i) => (

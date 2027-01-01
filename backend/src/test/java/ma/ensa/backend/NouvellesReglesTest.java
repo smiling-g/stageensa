@@ -279,19 +279,23 @@ class NouvellesReglesTest {
         assertEquals("Directrice", modifie.fonction());
         assertEquals("SUPPRIME", tuteurService.supprimer(nouveau.id()).resultat());
         // Karima Benjelloun suit des stages en cours
-        Long karima = tuteurService.mesTuteurs().get(0).id();
+        Long karima = tuteurNomme("Benjelloun");
         refus("suit encore", () -> tuteurService.supprimer(karima));
         // Une autre entreprise n'y touche pas
         connecter("rh@ocp-demo.ma");
         assertThrows(AccesRefuseException.class, () -> tuteurService.modifier(karima, modifie));
         // Rachid Ouazzani : d'anciens stages, et un stage en préparation (Oumaima) qui bloque
-        Long rachid = tuteurService.mesTuteurs().get(0).id();
+        Long rachid = tuteurNomme("Ouazzani");
         refus("Oumaima", () -> tuteurService.supprimer(rachid));
         convention("oumaima.saadi@usms.ac.ma").setStatut(StatutConvention.ANNULEE);
         em.flush();
         assertEquals("RETIRE", tuteurService.supprimer(rachid).resultat());
         assertTrue(tuteurService.mesTuteurs().stream().noneMatch(t -> t.id().equals(rachid)));
         assertEquals("Ouazzani", convention("omar.bennis@usms.ac.ma").getTuteur().getNom(), "l'ancien stage garde son tuteur");
+    }
+
+    private Long tuteurNomme(String nom) {
+        return tuteurService.mesTuteurs().stream().filter(t -> t.nom().equals(nom)).findFirst().orElseThrow().id();
     }
 
     // ---------- Jury ----------

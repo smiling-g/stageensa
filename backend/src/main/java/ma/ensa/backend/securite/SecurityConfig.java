@@ -77,7 +77,13 @@ public class SecurityConfig {
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setExposedHeaders(List.of("Content-Disposition"));
+        config.setMaxAge(7200L); // le navigateur retient l'autorisation 2 h au lieu de la redemander avant chaque appel
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // Chiffres publics gardés par le réseau de Vercel : la même réponse doit servir à tous les sites
+        CorsConfiguration publics = new CorsConfiguration();
+        publics.setAllowedOrigins(List.of("*"));
+        publics.setAllowedMethods(List.of("GET"));
+        source.registerCorsConfiguration("/api/statistiques-publiques", publics);
         source.registerCorsConfiguration("/api/**", config);
         return source;
     }
