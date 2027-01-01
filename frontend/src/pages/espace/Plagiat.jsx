@@ -2,10 +2,10 @@
 // Réservé à l'encadrant, aux membres du jury et au coordinateur de la filière.
 import { useState } from "react";
 import { api } from "../../services/api";
+import { comparerAnalyses, pct } from "./comparerAnalyses";
 import { Bouton, Fenetre, fmtDate, useApi } from "./ui";
 import "./Plagiat.css";
 
-const pct = (t) => `${String(t).replace(".", ",")} %`;
 /** « de Hamza », mais « d'Imane » devant une voyelle. */
 const deNom = (nom) => (/^[aeiouyàâéèêëîïôöûü]/i.test(nom || "") ? "d'" : "de ");
 const NIVEAUX = { FAIBLE: "Ressemblance faible", MOYEN: "Ressemblance à vérifier", ELEVE: "Ressemblance élevée" };
@@ -15,6 +15,7 @@ export function AnalysePlagiat({ conventionId }) {
   const etat = useApi(`/api/plagiat/conventions/${conventionId}`);
   const [relance, setRelance] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [bilan, setBilan] = useState(null); // même résultat, ou résultat différent, après une relance
   const a = etat.data;
   if (etat.charge && !a) return <p className="es-muted pl-attente">Analyse du rapport en cours…</p>;
   if (etat.erreur) return <p className="es-alert es-alert--ko">{etat.erreur}</p>;
@@ -24,8 +25,10 @@ export function AnalysePlagiat({ conventionId }) {
   const relancer = async () => {
     setRelance(true);
     setErreur("");
+    setBilan(null);
     try {
-      await api.post(`/api/plagiat/conventions/${conventionId}/analyser`);
+      const nouvelle = await api.post(`/api/plagiat/conventions/${conventionId}/analyser`);
+      setBilan(comparerAnalyses(a, nouvelle));
       await etat.recharger();
     } catch (e) {
       setErreur(e.message);
@@ -34,6 +37,9 @@ export function AnalysePlagiat({ conventionId }) {
     }
   };
   const pied = (
+    <>
+    {erreur && <p className="es-alert es-alert--ko" role="alert">{erreur}</p>}
+    {bilan && <p className={`es-alert pl-bilan ${bilan.ton ? `es-alert--${bilan.ton}` : ""}`} role="status">{bilan.texte}</p>}
     <div className="pl-pied">
       <small className="es-muted">
         {a.dateAnalyse && <>Analyse du {fmtDate(a.dateAnalyse)}. </>}
@@ -41,12 +47,12 @@ export function AnalysePlagiat({ conventionId }) {
       </small>
       <Bouton onClick={relancer} disabled={relance}>{relance ? "Analyse…" : "Relancer l'analyse"}</Bouton>
     </div>
+    </>
   );
   if (a.statut === "TEXTE_INSUFFISANT") {
     return (
       <div className="pl">
         <p className="es-alert">{a.message}</p>
-        {erreur && <p className="es-alert es-alert--ko">{erreur}</p>}
         {pied}
       </div>
     );
@@ -98,7 +104,6 @@ export function AnalysePlagiat({ conventionId }) {
           </ol>
         </div>
       )}
-      {erreur && <p className="es-alert es-alert--ko">{erreur}</p>}
       {pied}
     </div>
   );

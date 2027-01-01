@@ -107,6 +107,8 @@
   -webkit-box-decoration-break: clone;
 }
 .es-sombre .pl-passages mark { background: #5b4313; }
+/* Après « Relancer l'analyse » : même résultat ou non */
+.pl-bilan { margin: 1rem 0 0.8rem; font-weight: 600; }
 .pl-pied {
   display: flex;
   align-items: center;
