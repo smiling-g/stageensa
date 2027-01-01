@@ -164,6 +164,7 @@ public class JeuDeDemo implements CommandLineRunner {
         // RG6 : un coordinateur de filière ne voit que sa filière (le coordinateur id 1 est général)
         Coordinateur ginf = coordinateur("coord.gi@ensa.ma", "Berrada", "Samir");
         ginf.setFiliere(filieres.get("GI"));
+        cachets.ajouter(ginf);
         coordinateurs.put("GI", utilisateurRepository.save(ginf));
         // F2.3 : chaque filière a son coordinateur, qui valide les offres pour sa filière
         String[][] autres = {{"IID", "Alami", "Hind"}, {"MGSI", "Bennis", "Omar"}, {"GPEE", "Cherkaoui", "Rim"},
@@ -172,6 +173,7 @@ public class JeuDeDemo implements CommandLineRunner {
             if (filieres.get(c[0]) == null) continue;
             Coordinateur coord = coordinateur("coord." + c[0].toLowerCase() + "@ensa.ma", c[1], c[2]);
             coord.setFiliere(filieres.get(c[0]));
+            cachets.ajouter(coord);
             coordinateurs.put(c[0], utilisateurRepository.save(coord));
         }
     }
@@ -502,9 +504,11 @@ public class JeuDeDemo implements CommandLineRunner {
             Coordinateur coord = coordinateurs.get(cand.getEtudiant().getFiliere().getCode());
             c.setValidateur(coord);
             c.setDateValidation(AUJOURDHUI);
-            byte[] pdf = pdfService.generer(c, choisi, ConventionPdfService.representant(coord), verification, AUJOURDHUI, null,
-                    signatureService.entreprise("Pour l'entreprise", o.getEntreprise(), AUJOURDHUI), null);
-            byte[] vierge = pdfService.generer(c, choisi, ConventionPdfService.representant(coord), verification, AUJOURDHUI, null, null, null);
+            byte[] pdf = pdfService.generer(c, choisi, ConventionPdfService.representant(signatureService.representantEcole()), verification, AUJOURDHUI, null,
+                    signatureService.entreprise("Pour l'entreprise", o.getEntreprise(), AUJOURDHUI),
+                    signatureService.filiere(coord, AUJOURDHUI), signatureService.ecole("Pour l'école", AUJOURDHUI));
+            byte[] vierge = pdfService.generer(c, choisi, ConventionPdfService.representant(signatureService.representantEcole()), verification, AUJOURDHUI, null, null,
+                    signatureService.filiereALaMain(coord), null);
             c.setPdfVierge(Fichiers.vierge(c.getNumero(), vierge));
             c.setPdf(new Fichier(c.getNumero() + ".pdf", "application/pdf", pdf));
             authenticiteService.enregistrer(verification, TypeDocument.CONVENTION, c, pdf, vierge, false);

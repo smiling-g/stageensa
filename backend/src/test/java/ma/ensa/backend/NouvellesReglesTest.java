@@ -314,6 +314,9 @@ class NouvellesReglesTest {
                 suiviService.criteres().stream().map(c -> new SuiviDtos.NoteCritereRequest(c.id(), 16)).toList()));
         connecter("coord.iid@ensa.ma");
         var vue = soutenanceService.validerPv(s.getId());
+        String pv = texte(Fichiers.charger(soutenanceService.pdfPv(s.getId())).getContenu());
+        assertTrue(pv.contains(utilisateurRepository.findByEmailIgnoreCase(GENERAL).orElseThrow().getNomComplet()), "le coordinateur général représente l'école");
+        assertTrue(pv.contains("Coordinateur de filière Hind Alami"), "le coordinateur de la filière signe aussi");
         assertEquals(3, vue.jury().stream().filter(m -> m.note() != null).count(), "le coordinateur voit tout");
         assertTrue(vue.pvDisponible());
         assertNotNull(soutenanceService.pdfPv(s.getId()));
@@ -412,9 +415,11 @@ class NouvellesReglesTest {
         refus("illisible", () -> signatureService.deposer(SignatureService.Image.SIGNATURE, new MockMultipartFile("fichier", "x.png", "image/png",
                 new byte[] {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 1, 2, 3})));
         connecter(GENERAL);
-        signatureService.deposer(SignatureService.Image.CACHET, png); // cachet de l'école, commun à toutes les filières
-        connecter("coord.iid@ensa.ma");
+        signatureService.deposer(SignatureService.Image.CACHET, png); // le coordinateur général représente l'école
         signatureService.deposer(SignatureService.Image.SIGNATURE, png);
+        connecter("coord.iid@ensa.ma"); // un coordinateur de filière signe, mais n'a pas de cachet
+        signatureService.deposer(SignatureService.Image.SIGNATURE, png);
+        assertThrows(AccesRefuseException.class, () -> signatureService.deposer(SignatureService.Image.CACHET, png));
 
         // Convention : l'entreprise qui l'a soumise et l'école qui la valide
         Convention c = conventionDeSaraConfirmee();
@@ -426,7 +431,12 @@ class NouvellesReglesTest {
         connecter("coord.iid@ensa.ma");
         conventionService.valider(c.getId(), enseignant("nadia.bennani@ensa.ma"));
         byte[] pdf = Fichiers.charger(conventionService.pdf(c.getId())).getContenu();
-        assertEquals(2, texte(pdf).split("Signé en ligne le", -1).length - 1, "entreprise et école ; l'étudiante signe elle-même");
+        assertEquals(3, texte(pdf).split("Signé en ligne le", -1).length - 1, "entreprise, coordinateur de filière et école ; l'étudiante signe elle-même");
+        String general = utilisateurRepository.findByEmailIgnoreCase(GENERAL).orElseThrow().getNomComplet();
+        assertTrue(texte(pdf).contains("représentée par " + general + ", coordinateur général des stages"), texte(pdf));
+        assertTrue(texte(pdf).contains("Pour l'école") && texte(pdf).split(general, -1).length - 1 == 2, "dans le texte et dans le cadre de l'école");
+        assertEquals(2, texte(pdf).split("Hind Alami", -1).length - 1, "celle qui a validé signe aussi");
+        assertTrue(texte(pdf).contains("Convention validée par Hind Alami, coordinateur de la filière, le"));
         try (var doc = Loader.loadPDF(pdf)) {
             assertEquals(1, doc.getNumberOfPages());
         }
@@ -435,6 +445,7 @@ class NouvellesReglesTest {
         byte[] vierge = Fichiers.charger(conventionService.pdf(c.getId(), true)).getContenu();
         assertFalse(texte(vierge).contains("Signé en ligne"));
         assertTrue(texte(vierge).contains(c.getNumero()));
+        assertEquals(2, texte(vierge).split(general, -1).length - 1, "à signer à la main par le même représentant");
         assertEquals("AUTHENTIQUE", authenticiteService.verifierFichier(new MockMultipartFile("fichier", "v.pdf", "application/pdf", vierge)).etat());
 
         // L'étudiante signe en ligne : il faut sa signature, puis celles de l'entreprise et de l'école
@@ -458,7 +469,7 @@ class NouvellesReglesTest {
         assertEquals(StatutConvention.SIGNEE, signee.statut());
         assertEquals(c.getNumero(), signee.numero());
         byte[] finale = Fichiers.charger(conventionService.pdf(c.getId())).getContenu();
-        assertEquals(3, texte(finale).split("Signé en ligne le", -1).length - 1, "étudiante, entreprise et école");
+        assertEquals(4, texte(finale).split("Signé en ligne le", -1).length - 1, "étudiante, entreprise, coordinateur de filière et école");
         assertEquals("INVALIDE", authenticiteService.verifierFichier(new MockMultipartFile("fichier", "a.pdf", "application/pdf", pdf)).etat(),
                 "la version d'avant sa signature est remplacée");
         refus("VALIDEE", () -> conventionService.signerEnLigne(c.getId()));
@@ -470,16 +481,16 @@ class NouvellesReglesTest {
         assertArrayEquals(finale, Fichiers.charger(conventionService.pdf(c.getId())).getContenu());
     }
 
-    /** Sans transaction autour, comme en vrai : la réponse doit être complète pour un coordinateur de filière aussi. */
+    /** Sans transaction autour, comme en vrai : la réponse doit être complète. */
     @Test
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
-    void unCoordinateurDeFiliereAjouteEtRetireSaSignature() throws Exception {
+    void leCoordinateurGeneralAjouteEtRetireSaSignature() throws Exception {
         var octets = new java.io.ByteArrayOutputStream();
         javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(60, 30, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", octets);
-        connecter("coord.iid@ensa.ma");
+        connecter(GENERAL);
         var vue = signatureService.deposer(SignatureService.Image.SIGNATURE, new MockMultipartFile("fichier", "s.png", "image/png", octets.toByteArray()));
         assertTrue(vue.signatureDisponible());
-        assertEquals("IID", vue.filiere());
+        assertNull(vue.filiere());
         assertArrayEquals(octets.toByteArray(), signatureService.image(SignatureService.Image.SIGNATURE).getContenu());
         assertFalse(signatureService.retirer(SignatureService.Image.SIGNATURE).signatureDisponible());
     }

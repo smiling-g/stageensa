@@ -20,19 +20,22 @@ import ma.ensa.backend.commun.Fichiers;
 import ma.ensa.backend.commun.PdfMiseEnPage.Signataire;
 import ma.ensa.backend.commun.ResourceNotFoundException;
 import ma.ensa.backend.compte.dto.CompteDtos.UtilisateurResponse;
+import ma.ensa.backend.referentiel.Filiere;
 import ma.ensa.backend.securite.UtilisateurCourant;
 import ma.ensa.backend.transversal.HistoriqueService;
 
 /**
  * Ajout hors cahier des charges : signature et cachet électroniques.
  * Chacun dépose une seule fois ses images dans son profil ; le site les place sur les PDF au moment où cette personne
- * agit (l'entreprise délivre l'attestation, le coordinateur valide, l'étudiant signe sa convention...). Une image n'est visible que par son propriétaire.
+ * agit (l'entreprise délivre l'attestation, l'étudiant signe sa convention...). Sur la convention et le procès-verbal, le
+ * coordinateur de la filière signe (sans cachet) et le coordinateur général signe au nom de l'école, avec son cachet. Une image n'est visible que par son propriétaire.
  * Ce n'est pas une signature certifiée : c'est le QR code du document qui prouve son authenticité.
  */
 @Service
 public class SignatureService {
 
     private static final long TAILLE_MAX = 1024L * 1024;
+    private static final String TITRE_FILIERE = "Coordinateur de filière";
 
     private final UtilisateurCourant utilisateurCourant;
     private final UtilisateurRepository utilisateurRepository;
@@ -83,9 +86,15 @@ public class SignatureService {
         return Fichiers.charger(f);
     }
 
-    /** La signature est celle d'une personne ; le cachet est celui de l'entreprise ou de l'école (coordinateurs). */
+    /**
+     * La signature est celle d'une personne ; le cachet est celui de l'entreprise ou de l'école (coordinateur général).
+     * Un coordinateur de filière signe, mais n'a pas de cachet propre.
+     */
     private Utilisateur proprietaire(Image type) {
         Utilisateur u = utilisateurCourant.get();
+        if (type == Image.CACHET && u instanceof Coordinateur c && c.getFiliere() != null) {
+            throw new AccesRefuseException("Le cachet de l'école est ajouté par le coordinateur général");
+        }
         boolean ok = u instanceof Entreprise || u instanceof Coordinateur
                 || (type == Image.SIGNATURE && (u instanceof Enseignant || u instanceof Etudiant));
         if (!ok) throw new AccesRefuseException("Votre rôle ne signe aucun document avec cette image");
@@ -117,11 +126,38 @@ public class SignatureService {
                 octets(e.getSignature()), octets(e.getCachet()), date);
     }
 
-    /** L'école : signature du coordinateur qui valide, et son cachet (sinon celui du coordinateur général). */
-    public Signataire ecole(String titre, Coordinateur c, LocalDate date) {
-        Fichier cachet = c.getCachet() != null ? c.getCachet()
-                : utilisateurRepository.coordinateursGenerauxAvecCachet().stream().findFirst().map(Utilisateur::getCachet).orElse(null);
-        return new Signataire(titre, c.getNomComplet(), true, octets(c.getSignature()), octets(cachet), date);
+    /** Le représentant de l'école sur tous les documents : le coordinateur général principal (null s'il n'existe pas). */
+    public Coordinateur representantEcole() {
+        return utilisateurRepository.coordinateursGeneraux().stream().findFirst().orElse(null);
+    }
+
+    /** L'école : nom et signature du coordinateur général, cachet de l'école. Une image absente s'ajoute à la main. */
+    public Signataire ecole(String titre, LocalDate date) {
+        Coordinateur c = representantEcole();
+        if (c == null) return Signataire.aLaMain(titre, "ENSA Khouribga", true);
+        return new Signataire(titre, c.getNomComplet(), true, octets(c.getSignature()), octets(c.getCachet()), date);
+    }
+
+    /** Le même cadre sans aucune image, pour la version à imprimer. */
+    public Signataire ecoleALaMain(String titre) {
+        Coordinateur c = representantEcole();
+        return Signataire.aLaMain(titre, c == null ? "ENSA Khouribga" : c.getNomComplet(), true);
+    }
+
+    /** Le coordinateur qui a validé ; à défaut, celui de la filière de l'étudiant (null s'il n'y en a pas). */
+    public Coordinateur coordinateurFiliere(Coordinateur validateur, Filiere filiere) {
+        if (validateur != null && validateur.getFiliere() != null) return validateur;
+        return utilisateurRepository.coordinateursDeLaFiliere(filiere.getId()).stream().findFirst().orElse(null);
+    }
+
+    /** Le coordinateur de la filière : sa signature, sans cachet. */
+    public Signataire filiere(Coordinateur c, LocalDate date) {
+        if (c == null) return filiereALaMain(null);
+        return new Signataire(TITRE_FILIERE, c.getNomComplet(), false, octets(c.getSignature()), null, date);
+    }
+
+    public Signataire filiereALaMain(Coordinateur c) {
+        return Signataire.aLaMain(TITRE_FILIERE, c == null ? "" : c.getNomComplet(), false);
     }
 
     public Signataire etudiant(String titre, Etudiant e, LocalDate date) {
@@ -129,14 +165,14 @@ public class SignatureService {
     }
 
     /** Ce qui manque à l'entreprise et à l'école pour qu'une convention soit entièrement signée en ligne (vide : rien). */
-    public List<String> manquePourLaConvention(Entreprise e, Coordinateur validateur) {
+    public List<String> manquePourLaConvention(Entreprise e, Coordinateur filiere) {
+        Coordinateur ecole = representantEcole();
         List<String> manque = new ArrayList<>();
         if (e.getSignature() == null) manque.add("la signature de l'entreprise");
         if (e.getCachet() == null) manque.add("le cachet de l'entreprise");
-        if (validateur == null || validateur.getSignature() == null) manque.add("la signature du coordinateur");
-        if ((validateur == null || validateur.getCachet() == null) && utilisateurRepository.coordinateursGenerauxAvecCachet().isEmpty()) {
-            manque.add("le cachet de l'école");
-        }
+        if (filiere == null || filiere.getSignature() == null) manque.add("la signature du coordinateur de la filière");
+        if (ecole == null || ecole.getSignature() == null) manque.add("la signature du coordinateur général");
+        if (ecole == null || ecole.getCachet() == null) manque.add("le cachet de l'école");
         return manque;
     }
 

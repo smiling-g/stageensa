@@ -10,26 +10,26 @@ const TEXTES = {
   entreprise: "Ils figurent sur les conventions que vous soumettez et sur les attestations que vous délivrez.",
   etudiant: "Elle figure sur votre convention quand vous la signez en ligne. C'est facultatif : vous pouvez aussi signer à la main.",
   enseignant: "Elle figure sur les procès-verbaux des soutenances que vous notez.",
-  coordinateur: "Ils figurent sur les conventions et les procès-verbaux que vous validez.",
+  filiere: "Elle figure sur les conventions et les procès-verbaux que vous validez. Le cachet de l'école est ajouté par le coordinateur général.",
+  coordinateur: "Vous représentez l'école : ils sont placés sur les conventions et les procès-verbaux de toutes les filières, quand le coordinateur de la filière les valide.",
 };
 
 export function CarteSignatures({ moi, setMoi, role, action }) {
-  const cachet = role === "entreprise" || role === "coordinateur";
-  const general = role === "coordinateur" && !moi?.filiere;
+  // Le coordinateur de filière signe ; seul le coordinateur général a le cachet de l'école
+  const filiere = role === "coordinateur" && !!moi?.filiere;
+  const cachet = role === "entreprise" || (role === "coordinateur" && !filiere);
   return (
-    <Carte titre={general ? "Cachet électronique de l'école" : cachet ? "Signature et cachet électroniques" : "Signature électronique"}>
-      <p className="es-muted">{general ? "Il figure sur les conventions et les procès-verbaux des filières dont le coordinateur n'a pas ajouté de cachet." : TEXTES[role]} Images PNG ou JPG, 1 Mo maximum, visibles par vous seul dans ce profil.</p>
+    <Carte titre={cachet ? "Signature et cachet électroniques" : "Signature électronique"}>
+      <p className="es-muted">{TEXTES[filiere ? "filiere" : role]} Images PNG ou JPG, 1 Mo maximum, visibles par vous seul dans ce profil.</p>
       <div className="es-signatures">
-        {/* Le coordinateur général ne valide ni convention ni procès-verbal : il n'a rien à signer */}
-        {!general && <ImageSignature type="signature" titre="Ma signature" present={moi?.signatureDisponible} moi={moi} setMoi={setMoi} action={action} dessin />}
-        {cachet && <ImageSignature type="cachet" titre={role === "entreprise" ? "Cachet de l'entreprise" : "Cachet de l'école"} present={moi?.cachetDisponible} moi={moi} setMoi={setMoi} action={action}
-          aide={role === "coordinateur" ? (general ? "Il sert à toutes les filières." : "Sans cachet ici, celui du coordinateur général est utilisé.") : null} />}
+        <ImageSignature type="signature" titre="Ma signature" present={moi?.signatureDisponible} moi={moi} setMoi={setMoi} action={action} dessin />
+        {cachet && <ImageSignature type="cachet" titre={role === "entreprise" ? "Cachet de l'entreprise" : "Cachet de l'école"} present={moi?.cachetDisponible} moi={moi} setMoi={setMoi} action={action} />}
       </div>
     </Carte>
   );
 }
 
-function ImageSignature({ type, titre, present, moi, setMoi, action, dessin, aide }) {
+function ImageSignature({ type, titre, present, moi, setMoi, action, dessin }) {
   const [apercu, setApercu] = useState(null);
   const [dessiner, setDessiner] = useState(false);
   const chemin = `/api/profil/${type}`;
@@ -53,7 +53,6 @@ function ImageSignature({ type, titre, present, moi, setMoi, action, dessin, aid
     <div className="es-signature">
       <h4>{titre}</h4>
       <div className="es-signature__vue">{present && apercu ? <img src={apercu} alt={titre} /> : <span>Aucune image</span>}</div>
-      {aide && <p className="es-muted">{aide}</p>}
       <div className="es-inline">
         {dessin && <Bouton variante="primary" onClick={() => setDessiner(true)}>Dessiner</Bouton>}
         <label className={`co-btn co-btn--${dessin ? "ghost" : "primary"}`} style={{ cursor: "pointer" }}>
@@ -124,9 +123,8 @@ export function DessinSignature({ onFermer, onValider }) {
 export function RappelSignature({ document }) {
   const { moi, role } = useOutletContext();
   if (!moi) return null;
-  const general = role === "coordinateur" && !moi.filiere;
-  const sansSignature = !general && !moi.signatureDisponible;
-  const sansCachet = (role === "entreprise" || general) && !moi.cachetDisponible;
+  const sansSignature = !moi.signatureDisponible;
+  const sansCachet = (role === "entreprise" || (role === "coordinateur" && !moi.filiere)) && !moi.cachetDisponible;
   if (!sansSignature && !sansCachet) return null;
   const manque = [sansSignature && "votre signature", sansCachet && (role === "entreprise" ? "votre cachet" : "le cachet de l'école")].filter(Boolean).join(" et ");
   return <p className="es-alert">Ajoutez {manque} dans <Link to={`/espace/${role}/profil`}>votre profil</Link> : le site {sansSignature && sansCachet ? "les" : sansSignature ? "la" : "le"} placera sur {document}.</p>;

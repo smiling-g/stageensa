@@ -46,7 +46,6 @@ import ma.ensa.backend.utilisateur.SignatureService;
 import ma.ensa.backend.utilisateur.TuteurEntreprise;
 import ma.ensa.backend.utilisateur.TuteurEntrepriseRepository;
 import ma.ensa.backend.utilisateur.Utilisateur;
-import ma.ensa.backend.utilisateur.UtilisateurRepository;
 
 /**
  * Module 4 : conventions de stage (F4.1 à F4.5).
@@ -71,7 +70,6 @@ public class ConventionService {
     private final AuthenticiteService authenticiteService;
     private final AffectationService affectationService;
     private final EvaluationTuteurRepository evaluationRepository;
-    private final UtilisateurRepository utilisateurRepository;
     private final AttestationRepository attestationRepository;
     private final SignatureService signatureService;
 
@@ -81,13 +79,12 @@ public class ConventionService {
             ParametreService parametreService, AffectationRepository affectationRepository,
             SoutenanceRepository soutenanceRepository, AuthenticiteService authenticiteService,
             AffectationService affectationService, EvaluationTuteurRepository evaluationRepository,
-            UtilisateurRepository utilisateurRepository, AttestationRepository attestationRepository,
+            AttestationRepository attestationRepository,
             SignatureService signatureService) {
         this.signatureService = signatureService;
         this.attestationRepository = attestationRepository;
         this.affectationService = affectationService;
         this.evaluationRepository = evaluationRepository;
-        this.utilisateurRepository = utilisateurRepository;
         this.conventionRepository = conventionRepository;
         this.tuteurRepository = tuteurRepository;
         this.pdfService = pdfService;
@@ -208,7 +205,7 @@ public class ConventionService {
         c.setValidateur(coord);
         c.setDateValidation(LocalDate.now());
         // RG30 : PDF généré à partir de la version validée, avec son QR code de vérification (ajout)
-        emettrePdf(c, LocalDate.now(), true, coord);
+        emettrePdf(c, LocalDate.now(), true, true);
         historiqueService.enregistrer(coord, "CONVENTION", c.getId(), Decision.VALIDE, null);
         String msg = "La convention " + c.getNumero() + " est validée. Encadrant pédagogique : "
                 + affectation.getEnseignant().getNomComplet() + ". ";
@@ -334,7 +331,7 @@ public class ConventionService {
         } else {
             LocalDate dateValidation = dateValidation(c);
             c.setValidateur(coord); // la nouvelle version porte sa signature
-            emettrePdf(c, dateValidation, true, coord);
+            emettrePdf(c, dateValidation, true, true);
             boolean dejaDeposee = c.getVersionSignee() != null;
             if (dejaDeposee) {
                 c.setVersionSignee(null);
@@ -373,7 +370,7 @@ public class ConventionService {
         if (c.getVersionSignee() != null) throw new BusinessException("Vous avez déjà déposé une version signée : le coordinateur la vérifie");
         if (etudiant.getSignature() == null) throw new BusinessException("Ajoutez d'abord votre signature dans votre profil");
         Entreprise entreprise = c.getCandidature().getOffre().getEntreprise();
-        List<String> manque = signatureService.manquePourLaConvention(entreprise, c.getValidateur());
+        List<String> manque = signatureService.manquePourLaConvention(entreprise, coordinateurDe(c));
         if (!manque.isEmpty()) {
             throw new BusinessException("Signature en ligne impossible pour l'instant, il manque : " + String.join(", ", manque));
         }
@@ -381,7 +378,8 @@ public class ConventionService {
         LocalDate aujourdhui = LocalDate.now();
         c.setVersionSignee(emettrePdf(c, dateValidation(c), true, signatureService.etudiant("Le stagiaire", etudiant, aujourdhui),
                 signatureService.entreprise("Pour l'entreprise", entreprise, emission),
-                signatureService.ecole("Pour l'école", c.getValidateur(), emission)));
+                signatureService.filiere(coordinateurDe(c), emission),
+                signatureService.ecole("Pour l'école", emission)));
         c.setMotifRejetSignature(null);
         c.setStatut(StatutConvention.SIGNEE);
         String msg = "La convention " + c.getNumero() + " de " + etudiant.getNomComplet() + " est signée en ligne : le stage est officiel.";
@@ -401,22 +399,29 @@ public class ConventionService {
     public void completerSignatures(SignatureService.ImageAjoutee ajout) {
         Utilisateur auteur = ajout.auteur();
         LocalDate aujourdhui = LocalDate.now();
+        // Le coordinateur général signe et cachette pour toutes les filières
+        Coordinateur ecole = signatureService.representantEcole();
+        boolean parEcole = ecole != null && ecole.getId().equals(auteur.getId());
         for (Convention c : conventionRepository.findByStatutOrderByIdAsc(StatutConvention.VALIDEE)) {
             Entreprise entreprise = c.getCandidature().getOffre().getEntreprise();
-            Coordinateur validateur = c.getValidateur();
             boolean parEntreprise = entreprise.getId().equals(auteur.getId());
-            // Le cachet du coordinateur général sert aux coordinateurs de filière qui n'en ont pas
-            boolean parEcole = validateur != null && (validateur.getId().equals(auteur.getId())
-                    || (auteur instanceof Coordinateur co && co.getFiliere() == null && co.getCachet() != null && validateur.getCachet() == null));
-            if ((!parEntreprise && !parEcole) || c.getVersionSignee() != null || c.getAnneeUniversitaire().isCloturee()) continue;
+            Coordinateur coordinateur = coordinateurDe(c);
+            boolean parFiliere = coordinateur != null && coordinateur.getId().equals(auteur.getId());
+            if ((!parEntreprise && !parFiliere && !parEcole) || c.getVersionSignee() != null || c.getAnneeUniversitaire().isCloturee()) continue;
             emettrePdf(c, dateValidation(c), false, null,
                     signatureService.entreprise("Pour l'entreprise", entreprise, parEntreprise ? aujourdhui : dateValidation(c)),
-                    validateur == null ? null : signatureService.ecole("Pour l'école", validateur, parEcole ? aujourdhui : dateValidation(c)));
-            if (signatureService.manquePourLaConvention(entreprise, validateur).isEmpty()) {
+                    signatureService.filiere(coordinateur, parFiliere ? aujourdhui : dateValidation(c)),
+                    signatureService.ecole("Pour l'école", parEcole ? aujourdhui : dateValidation(c)));
+            if (signatureService.manquePourLaConvention(entreprise, coordinateur).isEmpty()) {
                 notificationService.notifier(c.getCandidature().getEtudiant(), "CONVENTION_A_SIGNER", "La convention " + c.getNumero()
                         + " porte maintenant les signatures et les cachets de l'entreprise et de l'école : vous pouvez la signer en ligne.");
             }
         }
+    }
+
+    /** Coordinateur de la filière qui signe cette convention. */
+    private Coordinateur coordinateurDe(Convention c) {
+        return signatureService.coordinateurFiliere(c.getValidateur(), c.getCandidature().getEtudiant().getFiliere());
     }
 
     private static LocalDate dateValidation(Convention c) {
@@ -497,7 +502,7 @@ public class ConventionService {
         attestationRepository.numerosParConvention(ids).forEach(l -> attestations.put((Long) l[0], (String) l[1]));
         return liste.stream().map(c -> ConventionResponse.de(c, encadrants.get(c.getId()), evaluees.contains(c.getId()),
                 attestations.get(c.getId()), c.getStatut() != StatutConvention.VALIDEE ? List.of()
-                        : signatureService.manquePourLaConvention(c.getCandidature().getOffre().getEntreprise(), c.getValidateur()))).toList();
+                        : signatureService.manquePourLaConvention(c.getCandidature().getOffre().getEntreprise(), coordinateurDe(c)))).toList();
     }
 
     private ConventionResponse reponse(Convention c) {
@@ -531,34 +536,33 @@ public class ConventionService {
             // PDF émis avant l'ajout du QR code : on garde son empreinte (les copies déjà téléchargées restent
             // reconnues) et on le régénère une fois, avec le QR code et la date de validation d'origine.
             authenticiteService.enregistrerAncien(TypeDocument.CONVENTION, c, actuel.getContenu());
-            return emettrePdf(c, actuel.getDateDepot().toLocalDate(), false, null);
+            return emettrePdf(c, actuel.getDateDepot().toLocalDate(), false, false);
         }
         return actuel;
     }
 
     /**
      * PDF de la convention avec son code et son QR code de vérification, enregistré dans le registre des documents.
-     * @param signataire coordinateur qui valide : sa signature, le cachet de l'école, et ceux de l'entreprise (qui a soumis
-     *                   la convention) sont placés sur le PDF s'ils sont dans leurs profils. null : tout le monde signe à la main.
+     * @param enLigne true : les signatures du coordinateur de la filière, du coordinateur général (avec le cachet de l'école)
+     *                et de l'entreprise (avec son cachet) sont placés sur le PDF s'ils sont dans leurs profils. false : tout le monde signe à la main.
      */
-    private Fichier emettrePdf(Convention c, LocalDate dateValidation, boolean remplacerAnciens, Coordinateur signataire) {
-        if (signataire == null) return emettrePdf(c, dateValidation, remplacerAnciens, null, null, null);
+    private Fichier emettrePdf(Convention c, LocalDate dateValidation, boolean remplacerAnciens, boolean enLigne) {
+        if (!enLigne) return emettrePdf(c, dateValidation, remplacerAnciens, null, null, signatureService.filiereALaMain(coordinateurDe(c)), null);
         return emettrePdf(c, dateValidation, remplacerAnciens, null,
                 signatureService.entreprise("Pour l'entreprise", c.getCandidature().getOffre().getEntreprise(), LocalDate.now()),
-                signatureService.ecole("Pour l'école", signataire, LocalDate.now()));
+                signatureService.filiere(coordinateurDe(c), LocalDate.now()),
+                signatureService.ecole("Pour l'école", LocalDate.now()));
     }
 
     private Fichier emettrePdf(Convention c, LocalDate dateValidation, boolean remplacerAnciens, Signataire pourEtudiant,
-            Signataire pourEntreprise, Signataire pourEcole) {
+            Signataire pourEntreprise, Signataire coordinateur, Signataire pourEcole) {
         var verification = authenticiteService.nouvelleVerification();
-        var filiere = c.getCandidature().getEtudiant().getFiliere();
-        // Le représentant de l'école est le coordinateur qui a validé (celui de la filière, sinon le général)
-        Coordinateur representant = c.getValidateur() != null ? c.getValidateur()
-                : utilisateurRepository.coordinateursDeLaFiliere(filiere.getId()).stream().findFirst().orElse(null);
-        String coordinateur = ConventionPdfService.representant(representant);
-        byte[] octets = pdfService.generer(c, encadrantDe(c), coordinateur, verification, dateValidation,
-                pourEtudiant, pourEntreprise, pourEcole);
-        byte[] vierge = pdfService.generer(c, encadrantDe(c), coordinateur, verification, dateValidation, null, null, null);
+        // L'école est représentée par le coordinateur général ; le coordinateur de la filière, qui a validé, signe aussi (sans cachet)
+        String representant = ConventionPdfService.representant(signatureService.representantEcole());
+        byte[] octets = pdfService.generer(c, encadrantDe(c), representant, verification, dateValidation,
+                pourEtudiant, pourEntreprise, coordinateur, pourEcole);
+        byte[] vierge = pdfService.generer(c, encadrantDe(c), representant, verification, dateValidation, null, null,
+                signatureService.filiereALaMain(coordinateurDe(c)), null);
         Fichier f = new Fichier(c.getNumero() + ".pdf", "application/pdf", octets);
         c.setPdf(f);
         c.setPdfVierge(Fichiers.vierge(c.getNumero(), vierge));

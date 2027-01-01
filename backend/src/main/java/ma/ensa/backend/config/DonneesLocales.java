@@ -95,7 +95,9 @@ public class DonneesLocales implements CommandLineRunner {
         Filiere iid = filiereRepository.findByCode("IID").orElseThrow();
         // id 1
         String[] general = adresses.identite("coordinateur@ensa.ma", "ENSAKH", "Coordinateur");
-        utilisateurRepository.save(new Coordinateur(adresses.de("coordinateur@ensa.ma"), general[0], general[1]));
+        Coordinateur principal = new Coordinateur(adresses.de("coordinateur@ensa.ma"), general[0], general[1]);
+        cachets.ajouter(principal);
+        utilisateurRepository.save(principal);
         // id 2
         Entreprise ocp = new Entreprise(adresses.de("rh@ocp-demo.ma"), "OCP Demo", "Mines & Phosphates", "Khouribga", "M. Responsable");
         ocp.setStatutCompte(StatutCompteEntreprise.VALIDE);

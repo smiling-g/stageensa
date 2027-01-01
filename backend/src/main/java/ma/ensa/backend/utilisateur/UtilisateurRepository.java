@@ -13,13 +13,13 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
 
     List<Utilisateur> findByRole(Role role);
 
-    /** Le coordinateur de la filière (le plus ancien compte actif d'abord) : son nom figure sur la convention. */
+    /** Coordinateurs actifs d'une filière, le plus ancien d'abord. */
     @org.springframework.data.jpa.repository.Query("select c from Coordinateur c where c.filiere.id = :filiereId and c.actif = true order by c.id")
     List<Coordinateur> coordinateursDeLaFiliere(Long filiereId);
 
-    /** Coordinateur général qui a déposé le cachet de l'école. */
-    @org.springframework.data.jpa.repository.Query("select c from Coordinateur c where c.filiere is null and c.cachet is not null and c.actif = true order by c.id")
-    List<Coordinateur> coordinateursGenerauxAvecCachet();
+    /** Coordinateurs généraux, le principal (le plus ancien) d'abord : il représente l'école sur les documents. */
+    @org.springframework.data.jpa.repository.Query("select c from Coordinateur c where c.filiere is null and c.actif = true order by c.id")
+    List<Coordinateur> coordinateursGeneraux();
 
     // RG4 : numéro d'étudiant unique
     @org.springframework.data.jpa.repository.Query("select count(e) > 0 from Etudiant e where e.numeroEtudiant = :numero")
