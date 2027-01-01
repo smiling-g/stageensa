@@ -7,7 +7,7 @@ import { CarteSoutenance } from "../etudiant/Suivi";
 import { ChoixEnseignant } from "../espace/ChoixEnseignant";
 import { RappelSignature } from "../espace/Signatures";
 import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
-import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Motif, Statut, Tableau, fmtDate, useApi, useToast } from "../espace/ui";
+import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Motif, Statut, Tableau, fmtDate, fmtNote, useApi, useToast } from "../espace/ui";
 import { PastillePlagiat } from "../espace/Plagiat";
 
 const ONGLETS = [{ id: "ALL", label: "Toutes" }, { id: "AVENIR", label: "À venir" }, { id: "NOTES", label: "Notes en attente" }, { id: "PV", label: "PV à valider" }, { id: "VALIDE", label: "PV validé" }];
@@ -75,7 +75,7 @@ export default function Soutenances() {
                     <Carte key={s.id} titre={s.etudiant} extra={<Statut s={s.pvValide ? "VALIDEE" : "EN_ATTENTE"} label={LIBELLES[etatSoutenance(s)]} />}>
                       <p className="es-muted">{s.sujet} · {s.entreprise} · {s.filiere}</p>
                       <CarteSoutenance s={s} montrer={montrer} />
-                      <div className="es-muted">Notes : {s.jury.map((m) => `${m.enseignant} ${m.note ?? "—"}`).join(" · ")}</div>
+                      <div className="es-muted">Notes : {s.jury.map((m) => `${m.enseignant} ${fmtNote(m.note)}`).join(" · ")}</div>
                       <div className="es-inline" style={{ marginTop: "0.6rem" }}><PastillePlagiat conventionId={s.conventionId} etudiant={s.etudiant} /></div>
                       {!lectureSeule && (
                         <div className="es-actions">

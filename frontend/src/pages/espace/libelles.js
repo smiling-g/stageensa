@@ -15,3 +15,8 @@ export function libelle(code) {
     .map((m) => MOTS[m] || m.toLowerCase())
     .join(" ");
 }
+
+const RANGS = ["Première", "Deuxième", "Troisième"];
+
+/** Année du cycle ingénieur (1 à 3) : « Troisième année, cycle ingénieur ». */
+export const anneeCycle = (n) => (RANGS[n - 1] ? `${RANGS[n - 1]} année, cycle ingénieur` : "—");

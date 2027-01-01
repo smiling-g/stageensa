@@ -6,6 +6,7 @@ import { CI } from "../coordinator/coordIcons";
 import { api, getSession } from "../../services/api";
 import { logout } from "../../services/auth";
 import { Bouton, Confirmations, Fenetre, fmtDateHeure, ondeAuClic } from "./ui";
+import { anneeCycle } from "./libelles";
 import "../coordinator/Coordinator.css";
 import "./Espace.css";
 
@@ -130,7 +131,9 @@ export default function EspaceLayout({ role }) {
     if (role === "coordinateur") {
       api.get("/api/referentiel/annees").then((l) => {
         setAnnees(l);
-        const ouverte = [...l].filter((a) => !a.cloturee).sort((x, y) => y.dateDebut.localeCompare(x.dateDebut))[0];
+        // Année en cours : la plus récente déjà commencée (une année ouverte à l'avance attend son premier jour)
+        const ouvertes = l.filter((a) => !a.cloturee).sort((x, y) => x.dateDebut.localeCompare(y.dateDebut));
+        const ouverte = ouvertes.filter((a) => a.dateDebut <= new Date().toLocaleDateString("sv")).at(-1) || ouvertes[0];
         setAnneeId((ouverte || l[0])?.id ?? null);
       });
     }
@@ -180,7 +183,7 @@ export default function EspaceLayout({ role }) {
   const courant = nav.flatMap((g) => g.items).find((i) => (i.end ? pathname === i.to : pathname.startsWith(i.to)));
   const nom = moi?.raisonSociale || moi?.nomComplet || moi?.email || "";
   const sousNom =
-    role === "etudiant" ? `${moi?.filiere || ""} · ${moi?.anneeEtude || ""}e année`
+    role === "etudiant" ? `${moi?.filiere || ""} · ${anneeCycle(moi?.anneeEtude)}`
       : role === "coordinateur" ? (moi?.filiere ? `Filière ${moi.filiere}` : "Coordinateur général")
         : role === "entreprise" ? (moi?.statutCompte === "VALIDE" ? "Compte validé" : "Compte en attente de validation")
           : "Enseignant";

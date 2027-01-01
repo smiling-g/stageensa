@@ -56,8 +56,8 @@ import ma.ensa.backend.utilisateur.dto.TuteurDto;
 @Transactional
 class NouvellesReglesTest {
 
-    private static final String SARA = "sara.alaoui@usms.ac.ma";      // IID, 5e année
-    private static final String YASSINE = "yassine.elidrissi@usms.ac.ma"; // IID, 4e année
+    private static final String SARA = "sara.alaoui@usms.ac.ma";      // IID, troisième année
+    private static final String YASSINE = "yassine.elidrissi@usms.ac.ma"; // IID, deuxième année
     private static final String GENERAL = "coordinateur@ensa.ma";
 
     @Autowired private OffreService offreService;
@@ -72,6 +72,7 @@ class NouvellesReglesTest {
     @Autowired private SignatureService signatureService;
     @Autowired private AuthenticiteService authenticiteService;
     @Autowired private UtilisateurRepository utilisateurRepository;
+    @Autowired private ma.ensa.backend.referentiel.AnneeUniversitaireRepository anneeRepository;
     @Autowired private JwtService jwtService;
     @Autowired private EntityManager em;
 
@@ -135,14 +136,14 @@ class NouvellesReglesTest {
 
     @Test
     void chaqueAnneeVoitSesOffresEtCellesDesAnneesSuivantes() {
-        connecter("bilal.rachidi@usms.ac.ma"); // 3e année
+        connecter("bilal.rachidi@usms.ac.ma"); // première année
         assertEquals(Set.of(TypeOffre.STAGE_INITIATION, TypeOffre.STAGE_ETE, TypeOffre.PFE), typesDuCatalogue());
         refus("RG16", () -> postuler("Stage d'été Maintenance industrielle"));
-        connecter(YASSINE); // 4e année
+        connecter(YASSINE); // deuxième année
         assertEquals(Set.of(TypeOffre.STAGE_ETE, TypeOffre.PFE), typesDuCatalogue());
         refus("RG16", () -> postuler("PFE Application web de gestion RH"));
         assertTrue(offreService.recommandees(10).stream().allMatch(r -> r.offre().type() == TypeOffre.STAGE_ETE));
-        connecter(SARA); // 5e année
+        connecter(SARA); // troisième année
         assertEquals(Set.of(TypeOffre.PFE), typesDuCatalogue());
         Long ete = em.createQuery("select o.id from Offre o where o.titre = 'Stage d''été Data Engineering'", Long.class).getSingleResult();
         assertThrows(ResourceNotFoundException.class, () -> offreService.detail(ete));
@@ -337,7 +338,7 @@ class NouvellesReglesTest {
     // ---------- Attestation de fin de stage ----------
 
     @Test
-    void lAttestationEstDelivreeUneFoisApresLEvaluationEtVueParLeCoordinateur() {
+    void lAttestationEstDelivreeUneFoisApresLEvaluationEtVueParLeCoordinateur() throws Exception {
         Long id = convention("imane.chraibi@usms.ac.ma").getId(); // IID, stage terminé chez OCP
         Entreprise ocp = (Entreprise) utilisateurRepository.findByEmailIgnoreCase("rh@ocp-demo.ma").orElseThrow();
         var signature = ocp.getSignature();
@@ -354,24 +355,35 @@ class NouvellesReglesTest {
         assertFalse(vue.attestationADelivrer());
         refus("déjà délivrée", () -> attestationService.delivrer(id));
 
-        byte[] pdf = attestationService.pdf(id).getContenu();
+        byte[] pdf = attestationService.pdf(id, false).getContenu();
         String texte = texte(pdf);
         assertTrue(texte.contains("ATTESTATION DE FIN DE STAGE") && texte.contains("Imane Chraibi") && texte.contains(vue.attestation()), texte);
         assertFalse(texte.contains("17") && texte.contains("/ 20"), "pas de note sur l'attestation");
+
+        byte[] vierge = attestationService.pdf(id, true).getContenu(); // à imprimer : même numéro, sans signature
+        assertTrue(texte(vierge).contains(vue.attestation()) && !texte(vierge).contains("Signé en ligne") && texte.contains("Signé en ligne"));
+        assertEquals("AUTHENTIQUE", authenticiteService.verifierFichier(new MockMultipartFile("fichier", "v.pdf", "application/pdf", vierge)).etat());
 
         // L'étudiante est prévenue ; aucun coordinateur ne l'est, mais celui de sa filière la voit
         List<String> prevenus = em.createQuery("select n.destinataire.email from Notification n where n.type = 'ATTESTATION_DELIVREE'", String.class).getResultList();
         assertEquals(List.of("imane.chraibi@usms.ac.ma"), prevenus);
         connecter("coord.iid@ensa.ma");
         assertEquals(vue.attestation(), conventionService.mesConventions().stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow().attestation());
-        assertNotNull(attestationService.pdf(id));
+        assertNotNull(attestationService.pdf(id, false));
         connecter("coord.gi@ensa.ma");
-        assertThrows(AccesRefuseException.class, () -> attestationService.pdf(id));
+        assertThrows(AccesRefuseException.class, () -> attestationService.pdf(id, false));
         connecter(SARA);
-        assertThrows(AccesRefuseException.class, () -> attestationService.pdf(id));
+        assertThrows(AccesRefuseException.class, () -> attestationService.pdf(id, false));
         assertThrows(AccesRefuseException.class, () -> attestationService.delivrer(id));
         connecter("imane.chraibi@usms.ac.ma");
-        assertArrayEquals(pdf, attestationService.pdf(id).getContenu());
+        assertArrayEquals(pdf, attestationService.pdf(id, false).getContenu());
+
+        // L'entreprise change sa signature : l'attestation déjà délivrée garde l'ancienne
+        var nouvelle = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(80, 30, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", nouvelle);
+        connecter("rh@ocp-demo.ma");
+        signatureService.deposer(SignatureService.Image.SIGNATURE, new MockMultipartFile("fichier", "n.png", "image/png", nouvelle.toByteArray()));
+        assertArrayEquals(pdf, attestationService.pdf(id, false).getContenu());
 
         // QR code et fichier reconnus par la page publique, fichier modifié refusé
         String code = em.createQuery("select a.code from Attestation a where a.convention.id = :id", String.class).setParameter("id", id).getSingleResult();
@@ -391,9 +403,9 @@ class NouvellesReglesTest {
         javax.imageio.ImageIO.write(image, "png", octets);
         var png = new MockMultipartFile("fichier", "s.png", "image/png", octets.toByteArray());
 
-        // Chacun gère ses propres images ; l'étudiant n'en a pas, l'enseignant n'a pas de cachet
+        // Chacun gère ses propres images ; l'étudiant et l'enseignant n'ont pas de cachet
         connecter(SARA);
-        assertThrows(AccesRefuseException.class, () -> signatureService.deposer(SignatureService.Image.SIGNATURE, png));
+        assertThrows(AccesRefuseException.class, () -> signatureService.deposer(SignatureService.Image.CACHET, png));
         connecter("enseignant@ensa.ma");
         assertThrows(AccesRefuseException.class, () -> signatureService.deposer(SignatureService.Image.CACHET, png));
         refus("PNG et JPG", () -> signatureService.deposer(SignatureService.Image.SIGNATURE, PDF));
@@ -416,8 +428,46 @@ class NouvellesReglesTest {
         byte[] pdf = Fichiers.charger(conventionService.pdf(c.getId())).getContenu();
         assertEquals(2, texte(pdf).split("Signé en ligne le", -1).length - 1, "entreprise et école ; l'étudiante signe elle-même");
         try (var doc = Loader.loadPDF(pdf)) {
-            assertTrue(doc.getNumberOfPages() <= 2);
+            assertEquals(1, doc.getNumberOfPages());
         }
+
+        // Seconde version : même numéro, aucune signature, reconnue elle aussi comme authentique
+        byte[] vierge = Fichiers.charger(conventionService.pdf(c.getId(), true)).getContenu();
+        assertFalse(texte(vierge).contains("Signé en ligne"));
+        assertTrue(texte(vierge).contains(c.getNumero()));
+        assertEquals("AUTHENTIQUE", authenticiteService.verifierFichier(new MockMultipartFile("fichier", "v.pdf", "application/pdf", vierge)).etat());
+
+        // L'étudiante signe en ligne : il faut sa signature, puis celles de l'entreprise et de l'école
+        connecter(SARA);
+        refus("votre signature", () -> conventionService.signerEnLigne(c.getId()));
+        signatureService.deposer(SignatureService.Image.SIGNATURE, png);
+        e.setCachet(null);
+        assertEquals(List.of("le cachet de l'entreprise"), conventionService.detail(c.getId()).manqueSignatureEnLigne());
+        refus("il manque : le cachet de l'entreprise", () -> conventionService.signerEnLigne(c.getId()));
+        // L'entreprise ajoute son cachet plus tard : la convention en attente est complétée, l'étudiante est prévenue
+        connecter(e.getEmail());
+        signatureService.deposer(SignatureService.Image.CACHET, png);
+        byte[] completee = Fichiers.charger(conventionService.pdf(c.getId())).getContenu();
+        assertFalse(java.util.Arrays.equals(pdf, completee));
+        assertTrue(texte(completee).contains(c.getNumero()));
+        assertEquals("AUTHENTIQUE", authenticiteService.verifierFichier(new MockMultipartFile("fichier", "a.pdf", "application/pdf", pdf)).etat(),
+                "la version déjà téléchargée reste valable");
+        assertEquals(1, em.createQuery("select n from Notification n where n.type = 'CONVENTION_A_SIGNER' and n.destinataire.email = '" + SARA + "'").getResultList().size());
+        connecter(SARA);
+        var signee = conventionService.signerEnLigne(c.getId());
+        assertEquals(StatutConvention.SIGNEE, signee.statut());
+        assertEquals(c.getNumero(), signee.numero());
+        byte[] finale = Fichiers.charger(conventionService.pdf(c.getId())).getContenu();
+        assertEquals(3, texte(finale).split("Signé en ligne le", -1).length - 1, "étudiante, entreprise et école");
+        assertEquals("INVALIDE", authenticiteService.verifierFichier(new MockMultipartFile("fichier", "a.pdf", "application/pdf", pdf)).etat(),
+                "la version d'avant sa signature est remplacée");
+        refus("VALIDEE", () -> conventionService.signerEnLigne(c.getId()));
+
+        // Convention signée : un cachet ajouté ensuite ne la change plus
+        e.setCachet(null);
+        connecter(e.getEmail());
+        signatureService.deposer(SignatureService.Image.CACHET, png);
+        assertArrayEquals(finale, Fichiers.charger(conventionService.pdf(c.getId())).getContenu());
     }
 
     /** Sans transaction autour, comme en vrai : la réponse doit être complète pour un coordinateur de filière aussi. */
@@ -477,9 +527,38 @@ class NouvellesReglesTest {
         assertTrue(recues.stream().allMatch(c -> c.offre().entreprise().equals("OCP Demo")));
     }
 
+    /** Ouvrir l'année suivante à l'avance ne déplace pas le site dessus : elle attend son premier jour, ou la clôture de l'actuelle. */
+    @Test
+    void uneAnneeOuverteALAvanceAttendSonPremierJour() {
+        var actuelle = anneeRepository.enCours().orElseThrow();
+        var suivante = new ma.ensa.backend.referentiel.AnneeUniversitaire("2098-2099", java.time.LocalDate.now().plusMonths(8), java.time.LocalDate.now().plusMonths(18));
+        em.persist(suivante);
+        em.flush();
+        assertEquals(actuelle.getId(), anneeRepository.enCours().orElseThrow().getId());
+        actuelle.setCloturee(true);
+        em.flush();
+        assertEquals(suivante.getId(), anneeRepository.enCours().orElseThrow().getId());
+    }
+
     @Test
     void leCatalogueSeFiltreParDuree() {
         connecter("bilal.rachidi@usms.ac.ma");
+        // « Plus compatibles » : toutes les pages sont classées ensemble, sans perdre ni répéter une offre
+        var bilal = em.createQuery("select e from Etudiant e where e.email = 'bilal.rachidi@usms.ac.ma'", ma.ensa.backend.utilisateur.Etudiant.class).getSingleResult();
+        int nombre = (int) offreService.catalogue(null, null, null, null, null, null, 0, 50).totalElements();
+        var ids = new java.util.LinkedHashSet<Long>();
+        var taux = new java.util.ArrayList<Integer>();
+        for (int p = 0; p * 2 < nombre; p++) {
+            for (var o : offreService.catalogue(null, null, null, null, null, null, null, true, p, 2).contenu()) {
+                ids.add(o.id());
+                Integer t = ma.ensa.backend.commun.Compatibilite.taux(bilal.getCompetences(),
+                        em.find(ma.ensa.backend.offre.Offre.class, o.id()).getCompetences());
+                taux.add(t == null ? 0 : t);
+            }
+        }
+        assertEquals(nombre, ids.size());
+        assertEquals(taux.stream().sorted(java.util.Comparator.reverseOrder()).toList(), taux);
+
         int duree = offreService.catalogue(null, null, null, null, null, null, 0, 1).contenu().get(0).dureeMois();
         var filtrees = offreService.catalogue(null, null, null, null, null, duree, null, 0, 50).contenu();
         assertTrue(!filtrees.isEmpty() && filtrees.stream().allMatch(o -> o.dureeMois() == duree));

@@ -2,7 +2,7 @@ package ma.ensa.backend.offre;
 
 /**
  * Chaque type de stage correspond à une année du cycle ingénieur (RG16 renforcée) :
- * initiation en 1re année du cycle (3e année), été en 2e (4e année), PFE en dernière année (5e année).
+ * initiation en première année, été en deuxième année, PFE en troisième et dernière année.
  */
 public enum TypeOffre {
     STAGE_INITIATION(2),

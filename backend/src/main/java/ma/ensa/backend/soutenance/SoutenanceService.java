@@ -318,6 +318,13 @@ public class SoutenanceService {
     }
 
     @Transactional
+    public Fichier pdfPv(Long id, boolean vierge) {
+        Fichier electronique = pdfPv(id); // vérifie aussi les droits
+        ProcesVerbal pv = pvRepository.findBySoutenanceId(id).orElseThrow();
+        return vierge && pv.getPdfVierge() != null ? Fichiers.charger(pv.getPdfVierge()) : electronique;
+    }
+
+    @Transactional
     public Fichier pdfPv(Long id) {
         // Le PV contient la note de chaque membre du jury : il est réservé au coordinateur
         Coordinateur coord = utilisateurCourant.coordinateur();
@@ -344,9 +351,11 @@ public class SoutenanceService {
         LocalDate dateValidation = pv.getDateValidation() == null ? LocalDate.now() : pv.getDateValidation().toLocalDate();
         byte[] octets = pvPdfService.generer(pv.getSoutenance(), moyenneJury, evaluation, verification, dateValidation,
                 signataire == null ? null : signatureService.ecole("Pour l'école", signataire, dateValidation));
+        byte[] vierge = pvPdfService.generer(pv.getSoutenance(), moyenneJury, evaluation, verification, dateValidation, null);
         Fichier f = new Fichier("PV-" + c.getNumero() + ".pdf", "application/pdf", octets);
         pv.setPdf(f);
-        authenticiteService.enregistrer(verification, TypeDocument.PROCES_VERBAL, c, octets, remplacerAnciens);
+        pv.setPdfVierge(Fichiers.vierge("PV-" + c.getNumero(), vierge));
+        authenticiteService.enregistrer(verification, TypeDocument.PROCES_VERBAL, c, octets, vierge, remplacerAnciens);
         return f;
     }
 

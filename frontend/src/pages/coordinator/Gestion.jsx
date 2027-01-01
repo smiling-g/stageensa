@@ -5,7 +5,7 @@ import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { LIMITE_MO } from "../../services/fichiers";
 import { confirmer } from "../espace/confirmer";
-import { libelle } from "../espace/libelles";
+import { anneeCycle, libelle } from "../espace/libelles";
 import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
 import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Statut, Tableau, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
 
@@ -25,7 +25,7 @@ export function Utilisateurs() {
     texte: (u) => [u.nomComplet, u.email, u.filiere, u.numeroEtudiant, u.secteur, u.ville].join(" "),
     champs: [
       ["ETUDIANT", "COORDINATEUR"].includes(role) && { id: "filiere", label: "Filière", tous: "Toutes", valeur: (u) => u.filiere },
-      role === "ETUDIANT" && { id: "annee", label: "Année d'étude", tous: "Toutes", valeur: (u) => u.anneeEtude, libelle: (v) => `${v}e année` },
+      role === "ETUDIANT" && { id: "annee", label: "Année d'étude", tous: "Toutes", valeur: (u) => u.anneeEtude, libelle: anneeCycle },
       role === "ENTREPRISE" && { id: "secteur", label: "Secteur", valeur: (u) => u.secteur },
       role === "ENTREPRISE" && { id: "ville", label: "Ville", tous: "Toutes", valeur: (u) => u.ville },
       { id: "etat", label: "État du compte", valeur: (u) => (u.actif ? "ACTIF" : "INACTIF"), libelle: (v) => (v === "ACTIF" ? "Actif" : "Désactivé") },
@@ -49,7 +49,7 @@ export function Utilisateurs() {
             <Tableau
               colonnes={[
                 { label: "Nom", cell: (u) => <><strong>{u.nomComplet}</strong><small>{u.email}</small></> },
-                { label: role === "ETUDIANT" ? "Filière / année" : role === "ENTREPRISE" ? "Secteur" : "Détail", cell: (u) => (role === "ETUDIANT" ? `${u.filiere} · ${u.anneeEtude}e année · n° ${u.numeroEtudiant}` : role === "ENTREPRISE" ? `${u.secteur} · ${u.ville}` : role === "COORDINATEUR" ? (u.filiere ? `Filière ${u.filiere}` : "Général") : "Enseignant") },
+                { label: role === "ETUDIANT" ? "Filière / année" : role === "ENTREPRISE" ? "Secteur" : "Détail", cell: (u) => (role === "ETUDIANT" ? `${u.filiere} · ${anneeCycle(u.anneeEtude)} · n° ${u.numeroEtudiant}` : role === "ENTREPRISE" ? `${u.secteur} · ${u.ville}` : role === "COORDINATEUR" ? (u.filiere ? `Filière ${u.filiere}` : "Général") : "Enseignant") },
                 { label: "Créé le", cell: (u) => fmtDate(u.dateCreation) },
                 { label: "État", cell: (u) => <Statut s={u.actif ? "ACTIF" : "INACTIF"} /> },
                 {
@@ -131,14 +131,14 @@ export function ListeEcole() {
     texte: (r) => [r.prenom, r.nom, r.email, r.numeroEtudiant, r.filiere].join(" "),
     champs: [
       { id: "filiere", label: "Filière", tous: "Toutes", valeur: (r) => r.filiere },
-      { id: "annee", label: "Année d'étude", tous: "Toutes", valeur: (r) => r.anneeEtude, libelle: (v) => `${v}e année` },
+      { id: "annee", label: "Année d'étude", tous: "Toutes", valeur: (r) => r.anneeEtude, libelle: anneeCycle },
       { id: "compte", label: "Compte", valeur: (r) => String(r.compteCree), libelle: (v) => (v === "true" ? "Créé" : "Pas encore inscrit") },
     ],
     tris: [{ id: "nom", label: "Nom de A à Z", compare: parTexte((r) => r.nom) }, { id: "numero", label: "Par numéro", compare: parTexte((r) => r.numeroEtudiant) }],
   });
   return (
     <>
-      <EnTete titre="Liste de l'école" sous={`Seuls ces étudiants peuvent créer leur compte. Fichier CSV (${LIMITE_MO} Mo maximum) : numero;nom;prenom;email;filiere;annee`}>
+      <EnTete titre="Liste de l'école" sous={`Seuls ces étudiants peuvent créer leur compte. Fichier CSV (${LIMITE_MO} Mo maximum) : numero;nom;prenom;email;filiere;annee (1, 2 ou 3, cycle ingénieur)`}>
         <div className="es-inline">
           <Bouton icone="student" onClick={() => setEdition({})}>Ajouter un étudiant</Bouton>
           <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>Importer un CSV<input type="file" accept=".csv,text/csv" hidden onChange={importer} /></label>
@@ -158,7 +158,7 @@ export function ListeEcole() {
               colonnes={[
                 { label: "Étudiant", cell: (r) => <><strong>{r.prenom} {r.nom}</strong><small>{r.email}</small></> },
                 { label: "Numéro", cell: (r) => r.numeroEtudiant },
-                { label: "Filière", cell: (r) => `${r.filiere} · ${r.anneeEtude}e année${r.derniereAnnee ? " (dernière)" : ""}` },
+                { label: "Filière", cell: (r) => `${r.filiere} · ${anneeCycle(r.anneeEtude)}` },
                 { label: "Compte", cell: (r) => <Statut s={r.compteCree ? "ACTIF" : "BROUILLON"} label={r.compteCree ? "Créé" : "Pas encore inscrit"} /> },
                 {
                   label: "",
@@ -190,7 +190,6 @@ function FormEtudiantListe({ ligne, filiereImposee, onFermer, onValider }) {
     filiere: ligne.filiere || filiereImposee || "", anneeEtude: ligne.anneeEtude || 1,
   });
   const choix = (filieres.data || []).filter((x) => !filiereImposee || x.code === filiereImposee);
-  const max = (filieres.data || []).find((x) => x.code === f.filiere)?.nombreAnnees || 5;
   return (
     <Fenetre titre={ligne.id ? "Corriger les informations" : "Ajouter un étudiant"} onFermer={onFermer}
       pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" icone="check" onClick={() => onValider({ ...f, anneeEtude: Number(f.anneeEtude) })}>{ligne.id ? "Enregistrer" : "Ajouter"}</Bouton></>}>
@@ -208,7 +207,7 @@ function FormEtudiantListe({ ligne, filiereImposee, onFermer, onValider }) {
         </Champ>
         <Champ label="Année d'étude">
           <select value={f.anneeEtude} onChange={(e) => setF({ ...f, anneeEtude: e.target.value })}>
-            {Array.from({ length: max }, (_, i) => i + 1).map((a) => <option key={a} value={a}>{a}e année</option>)}
+            {[1, 2, 3].map((a) => <option key={a} value={a}>{anneeCycle(a)}</option>)}
           </select>
         </Champ>
       </div>
@@ -230,7 +229,7 @@ export function Parametres() {
             <Tableau
               colonnes={[
                 { label: "Paramètre", cell: (p) => <><strong>{p.description}</strong><small>{p.cle}</small></> },
-                { label: "Valeur", cell: (p) => <input className="es-input es-note" type="number" value={valeurs[p.cle] ?? p.valeur} onChange={(e) => setValeurs({ ...valeurs, [p.cle]: e.target.value })} /> },
+                { label: "Valeur", cell: (p) => <input className="es-input es-note" type="number" aria-label={p.description} value={valeurs[p.cle] ?? p.valeur} onChange={(e) => setValeurs({ ...valeurs, [p.cle]: e.target.value })} /> },
                 {
                   label: "",
                   cell: (p) => (

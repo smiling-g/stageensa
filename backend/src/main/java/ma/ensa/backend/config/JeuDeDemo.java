@@ -22,6 +22,7 @@ import ma.ensa.backend.candidature.StatutCandidature;
 import ma.ensa.backend.candidature.TypePiece;
 import ma.ensa.backend.commun.Dates;
 import ma.ensa.backend.commun.Fichier;
+import ma.ensa.backend.commun.Fichiers;
 import ma.ensa.backend.compte.EtudiantReference;
 import ma.ensa.backend.convention.Convention;
 import ma.ensa.backend.authenticite.AuthenticiteService;
@@ -36,6 +37,9 @@ import ma.ensa.backend.offre.TypeOffre;
 import ma.ensa.backend.referentiel.*;
 import ma.ensa.backend.soutenance.Mention;
 import ma.ensa.backend.suivi.Affectation;
+import ma.ensa.backend.suivi.CritereEvaluation;
+import ma.ensa.backend.suivi.EvaluationTuteur;
+import ma.ensa.backend.suivi.NoteCritere;
 import ma.ensa.backend.suivi.Commentaire;
 import ma.ensa.backend.suivi.RapportAvancement;
 import ma.ensa.backend.transversal.JournalAction;
@@ -66,6 +70,7 @@ public class JeuDeDemo implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final ConventionPdfService pdfService;
     private final AuthenticiteService authenticiteService;
+    private final SignatureService signatureService;
     private final String motDePasseDemo;
     private final AdressesDemo adresses;
 
@@ -80,6 +85,7 @@ public class JeuDeDemo implements CommandLineRunner {
     public JeuDeDemo(UtilisateurRepository utilisateurRepository, FiliereRepository filiereRepository,
             CompetenceRepository competenceRepository, AnneeUniversitaireRepository anneeRepository,
             PasswordEncoder passwordEncoder, ConventionPdfService pdfService, AuthenticiteService authenticiteService, AdressesDemo adresses,
+            SignatureService signatureService,
             @Value("${stageensa.demo.mot-de-passe:}") String motDePasseDemo) {
         this.utilisateurRepository = utilisateurRepository;
         this.filiereRepository = filiereRepository;
@@ -88,6 +94,7 @@ public class JeuDeDemo implements CommandLineRunner {
         this.passwordEncoder = passwordEncoder;
         this.pdfService = pdfService;
         this.authenticiteService = authenticiteService;
+        this.signatureService = signatureService;
         this.motDePasseDemo = motDePasseDemo;
         this.adresses = adresses;
     }
@@ -100,7 +107,7 @@ public class JeuDeDemo implements CommandLineRunner {
                 || utilisateurRepository.findByEmailIgnoreCase(adresses.de("coordinateur@ensa.ma")).isEmpty()) {
             return;
         }
-        AnneeUniversitaire annee = anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElseThrow();
+        AnneeUniversitaire annee = anneeRepository.enCours().orElseThrow();
         numeroConvention2026 = (int) (long) em.createQuery("select count(c) from Convention c", Long.class).getSingleResult();
         referentiels();
         comptes();
@@ -477,7 +484,8 @@ public class JeuDeDemo implements CommandLineRunner {
         c.setDateDebut(o.getDateDebut());
         c.setDateFin(o.getDateFin());
         if (statut != StatutConvention.BROUILLON) {
-            c.setSujet(o.getTitre().replaceFirst("^(PFE|Stage d'été|Stage d'initiation) ", ""));
+            String sujet = o.getTitre().replaceFirst("^(PFE|Stage d'été|Stage d'initiation) ", "");
+            c.setSujet(sujet.substring(0, 1).toUpperCase() + sujet.substring(1));
             c.setMissions(o.getDescription());
             c.setTuteur(tuteurs.get(cleEntreprise(o.getEntreprise())));
             if (o.getType() == TypeOffre.PFE) c.setGratificationMensuelle(new BigDecimal("3500")); // RG25
@@ -486,10 +494,16 @@ public class JeuDeDemo implements CommandLineRunner {
         if (statut == StatutConvention.VALIDEE || statut == StatutConvention.SIGNEE) {
             c.setNumero(String.format("CONV-%d-%04d", AUJOURDHUI.getYear(), ++numeroConvention2026)); // RG30
             var verification = authenticiteService.nouvelleVerification();
-            byte[] pdf = pdfService.generer(c, encadrant < 0 ? null : enseignants.get(encadrant),
-                    coordinateurs.get(cand.getEtudiant().getFiliere().getCode()).getNomComplet(), verification, LocalDate.now(), null, null);
+            Enseignant choisi = encadrant < 0 ? null : enseignants.get(encadrant);
+            Coordinateur coord = coordinateurs.get(cand.getEtudiant().getFiliere().getCode());
+            c.setValidateur(coord);
+            c.setDateValidation(AUJOURDHUI);
+            byte[] pdf = pdfService.generer(c, choisi, ConventionPdfService.representant(coord), verification, AUJOURDHUI, null,
+                    signatureService.entreprise("Pour l'entreprise", o.getEntreprise(), AUJOURDHUI), null);
+            byte[] vierge = pdfService.generer(c, choisi, ConventionPdfService.representant(coord), verification, AUJOURDHUI, null, null, null);
+            c.setPdfVierge(Fichiers.vierge(c.getNumero(), vierge));
             c.setPdf(new Fichier(c.getNumero() + ".pdf", "application/pdf", pdf));
-            authenticiteService.enregistrer(verification, TypeDocument.CONVENTION, c, pdf, false);
+            authenticiteService.enregistrer(verification, TypeDocument.CONVENTION, c, pdf, vierge, false);
         }
         // Youssef Amine a déposé sa version signée : le coordinateur doit la vérifier
         if (statut == StatutConvention.SIGNEE || cand.getEtudiant().getNom().equals("Amine")) {
@@ -596,6 +610,18 @@ public class JeuDeDemo implements CommandLineRunner {
             a.setEnseignant(enseignants.get(i % enseignants.size()));
             a.setDateAffectation(d(2026, 1, 20));
             em.persist(a);
+            EvaluationTuteur ev = new EvaluationTuteur(); // la note finale en dépend (RG41)
+            ev.setConvention(c);
+            ev.setDateEvaluation(c.getDateFin().plusDays(3));
+            ev.setAppreciation("Stage sérieux, objectifs atteints.");
+            for (CritereEvaluation critere : em.createQuery("select k from CritereEvaluation k", CritereEvaluation.class).getResultList()) {
+                NoteCritere note = new NoteCritere();
+                note.setEvaluation(ev);
+                note.setCritere(critere);
+                note.setNote((int) Math.round(notes[i]));
+                ev.getNotes().add(note);
+            }
+            em.persist(ev);
         }
     }
 

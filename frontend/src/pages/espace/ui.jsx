@@ -10,6 +10,8 @@ import { ecouterConfirmations } from "./confirmer";
 export const fmtDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00" : d).toLocaleDateString("fr-FR") : "—");
 export const fmtDateHeure = (d) =>
   d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
+/** Note à la française : 15,2 (et non 15.2). */
+export const fmtNote = (n) => (n == null ? "—" : Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 }));
 export const fmtTaille = (o) => (o > 1048576 ? `${(o / 1048576).toFixed(1)} Mo` : `${Math.ceil(o / 1024)} Ko`);
 export const TYPES_OFFRE = { STAGE_INITIATION: "Stage d'initiation", STAGE_ETE: "Stage d'été", PFE: "PFE" };
 export const DUREES = { STAGE_INITIATION: [1, 2], STAGE_ETE: [2, 3], PFE: [4, 6] }; // RG8
@@ -420,6 +422,17 @@ export function Bouton({ variante = "ghost", icone, children, onClick, disabled,
 }
 
 /** Bouton qui ouvre un PDF protégé par le jeton. */
+/** Les deux versions d'un document officiel : signée et cachetée en ligne, ou vierge à imprimer. */
+export function VersionsPdf({ titre, chemin, onErreur }) {
+  return (
+    <div className="es-versions">
+      {titre && <strong>{titre}</strong>}
+      <BoutonPdf chemin={chemin} onErreur={onErreur}>Version électronique</BoutonPdf>
+      <BoutonPdf chemin={`${chemin}?vierge=true`} onErreur={onErreur}>À imprimer, sans cachet</BoutonPdf>
+    </div>
+  );
+}
+
 export function BoutonPdf({ chemin, nom, children, onErreur }) {
   const [charge, setCharge] = useState(false);
   return (

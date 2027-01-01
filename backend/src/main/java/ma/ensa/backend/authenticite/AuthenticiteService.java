@@ -69,11 +69,12 @@ public class AuthenticiteService {
     }
 
     /**
-     * Enregistre le PDF émis (son code et son empreinte).
+     * Enregistre le PDF émis (son code et son empreinte), avec sa version à imprimer si elle existe (même code).
      * @param remplacerAnciens true : les versions précédentes du même document deviennent « remplacées »
      */
     @Transactional
-    public void enregistrer(PdfMiseEnPage.Verification v, TypeDocument type, Convention c, byte[] pdf, boolean remplacerAnciens) {
+    public void enregistrer(PdfMiseEnPage.Verification v, TypeDocument type, Convention c, byte[] pdf, byte[] pdfVierge,
+            boolean remplacerAnciens) {
         if (remplacerAnciens) {
             for (DocumentOfficiel ancien : documentRepository.findByConventionIdAndTypeAndRemplaceFalse(c.getId(), type)) {
                 ancien.setRemplace(true);
@@ -85,6 +86,7 @@ public class AuthenticiteService {
         d.setType(type);
         d.setConvention(c);
         d.setEmpreinte(empreinte(pdf));
+        if (pdfVierge != null) d.setEmpreinteVierge(empreinte(pdfVierge));
         documentRepository.save(d);
     }
 
@@ -97,7 +99,7 @@ public class AuthenticiteService {
     /** PDF émis avant l'ajout du QR code : on garde son empreinte, pour que les copies déjà téléchargées restent reconnues. */
     @Transactional
     public void enregistrerAncien(TypeDocument type, Convention c, byte[] pdf) {
-        enregistrer(nouvelleVerification(), type, c, pdf, false);
+        enregistrer(nouvelleVerification(), type, c, pdf, null, false);
     }
 
     /** Empreinte SHA-256 en hexadécimal (64 caractères). */
@@ -136,9 +138,9 @@ public class AuthenticiteService {
             throw new BusinessException("Lecture du fichier impossible");
         }
         String empreinte = empreinte(octets);
-        return documentRepository.findByEmpreinteOrderByDateEmissionDesc(empreinte).stream().findFirst()
+        return documentRepository.findByEmpreinteOrEmpreinteViergeOrderByDateEmissionDesc(empreinte, empreinte).stream().findFirst()
                 .map(d -> reponse(d, true))
-                .or(() -> attestationRepository.findFirstByEmpreinte(empreinte).map(a -> reponse(a, true)))
+                .or(() -> attestationRepository.findFirstByEmpreinteOrEmpreinteVierge(empreinte, empreinte).map(a -> reponse(a, true)))
                 .orElseGet(() -> VerificationResponse.inconnu(
                         "Ce fichier ne correspond à aucun document émis par NIStage ENSAKH : il a été modifié après son émission, "
                                 + "ou ce n'est pas un original. Une version imprimée puis scannée n'est pas reconnue non plus : "

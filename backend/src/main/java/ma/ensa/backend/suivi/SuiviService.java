@@ -162,7 +162,7 @@ public class SuiviService implements ApplicationRunner {
 
     private Long anneeChoisie(Long annee) {
         return annee != null ? annee
-                : anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().map(a -> a.getId()).orElse(-1L);
+                : anneeRepository.enCours().map(a -> a.getId()).orElse(-1L);
     }
 
     // ===================== Rapports d'avancement (F5.2, F5.3) =====================

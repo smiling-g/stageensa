@@ -4,7 +4,7 @@
 ETUDIANT | Comment postuler à une offre ? | Postuler à une offre
 ETUDIANT | Quelle est la durée d'un PFE ? | Les types de stage et leur durée
 ETUDIANT | Combien de temps j'ai pour confirmer ? | Confirmer un stage après une acceptation
-ETUDIANT | Puis-je postuler à un PFE en 4e année ? | Filière et année demandées pour postuler
+ETUDIANT | Puis-je postuler à un PFE en deuxième année ? | Filière et année demandées pour postuler
 ETUDIANT | Quelle taille maximale pour mon CV ? | La taille des fichiers
 ETUDIANT | Comment déposer mon rapport d'avancement ? | Les rapports d'avancement
 ETUDIANT | Quand a lieu la soutenance ? | La soutenance (date, salle, jury et notes)
@@ -76,7 +76,7 @@ ETUDIANT | que fait-on en génie industriel ? | La filière GIND : Génie Indust
 ETUDIANT | la filière génie informatique c'est quoi ? | La filière GI : Génie Informatique
 ETUDIANT | ma convention est refusée, est-ce que je perds mon stage ? | Les étapes d'une convention de stage
 ETUDIANT | est-ce que je peux annuler mon stage ? | Annuler un stage
-ETUDIANT | je suis en 4e année, je peux postuler à un PFE ? | Filière et année demandées pour postuler
+ETUDIANT | je suis en deuxième année, je peux postuler à un PFE ? | Filière et année demandées pour postuler
 ENSEIGNANT | est-ce que je vois les notes des autres membres du jury ? | Qui voit les notes des autres membres du jury
 ENTREPRISE | comment supprimer un tuteur ? | Le tuteur en entreprise
 COORDINATEUR | comment choisir l'encadrant d'un étudiant ? | L'encadrant pédagogique

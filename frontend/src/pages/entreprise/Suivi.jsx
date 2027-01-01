@@ -5,7 +5,7 @@ import { Rapports } from "../etudiant/Suivi";
 import { confirmer } from "../espace/confirmer";
 import { RappelSignature } from "../espace/Signatures";
 import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
-import { Bouton, BoutonPdf, Champ, Chargement, EnTete, Fiche, Filtres, Maitre, TYPES_OFFRE, Tableau, Vide, fmtDate, useApi, useToast } from "../espace/ui";
+import { Bouton, Champ, Chargement, EnTete, Fiche, Filtres, Maitre, TYPES_OFFRE, Tableau, VersionsPdf, Vide, fmtDate, fmtNote, useApi, useToast } from "../espace/ui";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 /** État d'un stage signé, du point de vue du tuteur. */
@@ -92,7 +92,7 @@ function Attestation({ c, action, montrer, onDelivree }) {
     return (
       <>
         <p className="es-muted">N° {c.attestation} · visible par l'étudiant et par le coordinateur de sa filière.</p>
-        <BoutonPdf chemin={`/api/conventions/${c.id}/attestation`} onErreur={(m) => montrer(m, true)}>Ouvrir l'attestation</BoutonPdf>
+        <VersionsPdf titre="Attestation" chemin={`/api/conventions/${c.id}/attestation`} onErreur={(m) => montrer(m, true)} />
       </>
     );
   }
@@ -123,7 +123,7 @@ export function Evaluation({ c, action, lectureSeule, onEvaluee }) {
     const e = existante.data;
     return (
       <>
-        <p className="es-big">{e.moyenne.toFixed(2)} <span className="es-muted">/ 20</span></p>
+        <p className="es-big">{fmtNote(e.moyenne)} <span className="es-muted">/ 20</span></p>
         <p className="es-muted">Évaluée le {fmtDate(e.dateEvaluation)} · une seule évaluation par stage</p>
         <dl className="co-dl">{e.notes.map((n) => <div key={n.critereId}><dt>{n.critere}</dt><dd>{n.note} / 20</dd></div>)}</dl>
         {e.appreciation && <p className="es-comment">{e.appreciation}</p>}

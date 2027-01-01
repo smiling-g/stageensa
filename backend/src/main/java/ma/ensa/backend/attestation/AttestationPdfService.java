@@ -2,7 +2,9 @@ package ma.ensa.backend.attestation;
 
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 
@@ -29,49 +31,44 @@ public class AttestationPdfService {
 
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
         Document doc = PdfMiseEnPage.ouvrir(sortie, "Attestation N° " + numero, verification);
-        PdfMiseEnPage.enteteAvecEntreprise(doc, logo, entreprise.getRaisonSociale());
-        PdfMiseEnPage.titre(doc, "ATTESTATION DE FIN DE STAGE", libelle(offre.getType()),
-                "N° " + numero + "   ·   Année universitaire " + c.getAnneeUniversitaire().getLibelle());
+        PdfMiseEnPage.enteteEntreprise(doc, logo, entreprise.getRaisonSociale(),
+                Stream.of(entreprise.getSecteur(), entreprise.getVille()).filter(v -> v != null && !v.isBlank()).collect(Collectors.joining(" - ")));
+        PdfMiseEnPage.titre(doc, "ATTESTATION DE FIN DE STAGE", null,
+                "N° " + numero + " - Année universitaire " + c.getAnneeUniversitaire().getLibelle(), 34);
 
-        doc.add(PdfMiseEnPage.texte("L'entreprise " + entreprise.getRaisonSociale()
-                + (responsableConnu ? ", représentée par " + entreprise.getResponsable() : "")
-                + ", atteste que " + etudiant.getNomComplet()
-                + ", élève ingénieur(e) à l'École Nationale des Sciences Appliquées de Khouribga, a effectué un stage "
-                + "en son sein du " + PdfMiseEnPage.date(c.getDateDebut()) + " au " + PdfMiseEnPage.date(c.getDateFin()) + "."));
-
-        PdfMiseEnPage.section(doc, "1", "Le stagiaire");
-        doc.add(PdfMiseEnPage.tableau(
-                "Étudiant(e)", etudiant.getNomComplet() + " — n° " + etudiant.getNumeroEtudiant(),
-                "Filière / année", etudiant.getFiliere().getNom() + " — " + etudiant.getAnneeEtude() + "e année"));
-
-        PdfMiseEnPage.section(doc, "2", "Le stage");
-        doc.add(PdfMiseEnPage.tableau(
-                "Type de stage", libelle(offre.getType()),
-                "Sujet", c.getSujet(),
-                "Période", "Du " + PdfMiseEnPage.date(c.getDateDebut()) + " au " + PdfMiseEnPage.date(c.getDateFin()),
-                "Lieu", offre.getLieu(),
-                "Tuteur en entreprise", tuteur == null ? null : tuteur.getNomComplet()
-                        + (tuteur.getFonction() == null || tuteur.getFonction().isBlank() ? "" : ", " + tuteur.getFonction()),
-                "Encadrant pédagogique", encadrant == null ? null : encadrant.getNomComplet(),
-                "Convention", "N° " + c.getNumero()));
-        // Un avenant a pu changer la période, le lieu ou le sujet : l'attestation le rappelle
-        if (!c.getAvenants().isEmpty()) {
-            doc.add(PdfMiseEnPage.tableau("Avenants", c.getAvenants().stream()
-                    .map(a -> PdfMiseEnPage.date(a.getDateAvenant()) + " : " + a.getModification()).collect(Collectors.joining("\n"))));
+        doc.add(PdfMiseEnPage.texte("Je soussigné(e), ", responsableConnu ? entreprise.getResponsable() : "le responsable",
+                ", représentant l'entreprise ", entreprise.getRaisonSociale(), ", atteste que :"));
+        doc.add(PdfMiseEnPage.personne(etudiant.getNomComplet(), "élève ingénieur(e) en " + etudiant.getLibelleAnnee() + ", filière "
+                + etudiant.getFiliere().getNom() + ",\nà l'École Nationale des Sciences Appliquées de Khouribga (n° étudiant "
+                + etudiant.getNumeroEtudiant() + "),"));
+        doc.add(PdfMiseEnPage.texte("a effectué un " + libelle(offre.getType()) + " au sein de notre entreprise"
+                + (offre.getLieu() == null || offre.getLieu().isBlank() ? "" : ", à " + offre.getLieu()) + ", du ",
+                PdfMiseEnPage.dateEnLettres(c.getDateDebut()), " au ", PdfMiseEnPage.dateEnLettres(c.getDateFin()), "."));
+        doc.add(PdfMiseEnPage.texte("Le stage a porté sur le sujet suivant : ", "« " + c.getSujet() + " »", "."));
+        String tuteurNom = tuteur == null ? null : tuteur.getNomComplet()
+                + (tuteur.getFonction() == null || tuteur.getFonction().isBlank() ? "" : " (" + tuteur.getFonction() + ")");
+        if (tuteurNom != null || encadrant != null) {
+            doc.add(PdfMiseEnPage.texte("Il a été encadré par " + Stream.of(
+                    tuteurNom == null ? null : tuteurNom + ", tuteur en entreprise",
+                    encadrant == null ? null : encadrant.getNomComplet() + ", encadrant pédagogique de l'école")
+                    .filter(Objects::nonNull).collect(Collectors.joining(", et par ")) + "."));
         }
-
-        doc.add(PdfMiseEnPage.texte("Cette attestation est délivrée à l'intéressé(e) pour servir et valoir ce que de droit."));
-        doc.add(PdfMiseEnPage.texte("Fait le " + PdfMiseEnPage.date(date) + ", depuis le compte de l'entreprise sur NIStage ENSAKH."));
-        PdfMiseEnPage.signatures(doc, 150, pourEntreprise);
+        // Un avenant a pu changer la période, le lieu ou le sujet : l'attestation le rappelle
+        doc.add(PdfMiseEnPage.texte("Ce stage a fait l'objet de la convention n° " + c.getNumero()
+                + (c.getAvenants().isEmpty() ? "." : ", modifiée par avenant : " + c.getAvenants().stream()
+                        .map(a -> a.getModification() + " (" + PdfMiseEnPage.date(a.getDateAvenant()) + ")").collect(Collectors.joining(" ; ")))));
+        doc.add(PdfMiseEnPage.texte("La présente attestation est délivrée à l'intéressé(e) pour servir et valoir ce que de droit."));
+        doc.add(PdfMiseEnPage.faitA(entreprise.getVille(), date));
+        PdfMiseEnPage.signatures(doc, pourEntreprise);
         doc.close();
         return sortie.toByteArray();
     }
 
     private static String libelle(TypeOffre t) {
         return switch (t) {
-            case STAGE_INITIATION -> "Stage d'initiation";
-            case STAGE_ETE -> "Stage d'été";
-            case PFE -> "Projet de fin d'études";
+            case STAGE_INITIATION -> "stage d'initiation";
+            case STAGE_ETE -> "stage d'été";
+            case PFE -> "stage de projet de fin d'études";
         };
     }
 }

@@ -17,7 +17,7 @@ const ESPACES = {
     "": { geste: "salut", texte: "Voici ton tableau de bord : tes candidatures, ta convention et tes prochaines échéances, en un coup d'œil." },
     offres: { geste: "joie", texte: "Voici les offres de ta filière. Celles marquées « Recommandé pour vous » correspondent le mieux à tes compétences. Le cœur ajoute une offre à tes favoris." },
     candidatures: { geste: "reflexion", texte: "Suis ici l'état de tes candidatures. Quand une entreprise t'accepte, confirme vite : le délai est limité !" },
-    convention: { geste: "reflexion", texte: "Ta convention apparaît dès que tu confirmes un stage. Une fois validée, télécharge-la, fais-la signer, puis dépose la version signée ici." },
+    convention: { geste: "reflexion", texte: "Ta convention apparaît dès que tu confirmes un stage. Une fois validée, signe-la en ligne, ou imprime-la et dépose ici la version signée." },
     suivi: { geste: "salut", texte: "Pendant ton stage, dépose un rapport d'avancement au moins tous les 15 jours, puis ton rapport final avant la soutenance." },
     notifications: { geste: "salut", texte: "Toutes tes notifications sont ici. Les plus importantes t'arrivent aussi par e-mail." },
     profil: { geste: "reflexion", texte: "Complète ton profil : tes compétences servent à calculer ta compatibilité avec chaque offre." },

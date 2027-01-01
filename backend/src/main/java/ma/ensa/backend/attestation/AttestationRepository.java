@@ -13,7 +13,7 @@ public interface AttestationRepository extends JpaRepository<Attestation, Long> 
 
     Optional<Attestation> findByCode(String code);
 
-    Optional<Attestation> findFirstByEmpreinte(String empreinte);
+    Optional<Attestation> findFirstByEmpreinteOrEmpreinteVierge(String empreinte, String empreinteVierge);
 
     boolean existsByCode(String code);
 

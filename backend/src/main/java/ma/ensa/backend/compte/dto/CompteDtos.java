@@ -54,6 +54,8 @@ public final class CompteDtos {
             @NotBlank @Size(min = 8, message = "doit contenir au moins 8 caractères") String nouveau) {
     }
 
+    // Dans les échanges avec le site, anneeEtude est l'année du cycle ingénieur : 1, 2 ou 3.
+
     /** F1.1 : ajout ou correction d'un étudiant de la liste de l'école, sans passer par un CSV. */
     public record ReferenceRequest(@NotBlank String numeroEtudiant, @NotBlank String nom, @NotBlank String prenom,
             @NotBlank @Email String email, @NotBlank String filiere, @jakarta.validation.constraints.Min(1) int anneeEtude) {
@@ -66,7 +68,7 @@ public final class CompteDtos {
             String filiereNom, int anneeEtude, boolean derniereAnnee, boolean compteCree) {
         public static ReferenceResponse de(EtudiantReference r, boolean compteCree) {
             return new ReferenceResponse(r.getId(), r.getNumeroEtudiant(), r.getNom(), r.getPrenom(), r.getEmail(),
-                    r.getFiliere().getCode(), r.getFiliere().getNom(), r.getAnneeEtude(),
+                    r.getFiliere().getCode(), r.getFiliere().getNom(), r.getFiliere().anneeDuCycle(r.getAnneeEtude()),
                     r.getAnneeEtude() >= r.getFiliere().getNombreAnnees(), compteCree);
         }
     }
@@ -94,7 +96,7 @@ public final class CompteDtos {
                 nom = e.getNom();
                 prenom = e.getPrenom();
                 filiere = e.getFiliere().getCode();
-                annee = e.getAnneeEtude();
+                annee = e.getFiliere().anneeDuCycle(e.getAnneeEtude());
                 derniere = e.estEnDerniereAnnee();
                 comp = e.getCompetences().stream().map(c -> c.getNom()).sorted().toList();
                 compIds = e.getCompetences().stream().map(c -> c.getId()).sorted().toList();

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api } from "../../services/api";
 import { BarreFiltres, parTexte, useFiltrage } from "../espace/Filtrage";
 import { Bouton, BoutonPdf, Champ, Chargement, Compatibilite, EnTete, Fenetre, Fiche, Filtres, Maitre, Motif, Statut, TYPES_OFFRE, Tableau, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
+import { anneeCycle } from "../espace/libelles";
 
 const FILTRES = [{ id: "ATRAITER", label: "À traiter" }, { id: "ACCEPTEE", label: "Acceptées" }, { id: "FINIES", label: "Terminées" }, { id: "ALL", label: "Toutes" }];
 const ACTIVES = ["SOUMISE", "EN_EXAMEN", "ENTRETIEN"];
@@ -54,7 +55,7 @@ export default function Candidatures() {
             tableau={
               <Tableau
                 colonnes={[
-                  { label: "Étudiant", cell: (x) => <><strong>{x.etudiant.nomComplet}</strong><small>{x.etudiant.filiere} · {x.etudiant.anneeEtude}e année</small></> },
+                  { label: "Étudiant", cell: (x) => <><strong>{x.etudiant.nomComplet}</strong><small>{x.etudiant.filiere} · {anneeCycle(x.etudiant.anneeEtude)}</small></> },
                   { label: "Offre", cell: (x) => <><span className="co-clamp">{x.offre.titre}</span><small>reçue le {fmtDate(x.dateCandidature)}</small></> },
                   { label: "Compatibilité", cell: (x) => (x.compatibilite == null ? <small>—</small> : <Compatibilite taux={x.compatibilite} detail="Part des compétences de l'offre présentes dans le profil de l'étudiant (indicatif)" />) },
                   { label: "Statut", cell: (x) => <Statut s={x.confirmee ? "CONFIRMEE" : x.statut} /> },
@@ -71,7 +72,7 @@ export default function Candidatures() {
                   statut={<Statut s={c.confirmee ? "CONFIRMEE" : c.statut} />}
                   titre={c.etudiant.nomComplet}
                   onFermer={() => setSel(null)}
-                  lignes={[["Offre", c.offre.titre], ["E-mail", c.etudiant.email], ["Numéro", c.etudiant.numeroEtudiant], ["Filière", `${c.etudiant.filiere}, ${c.etudiant.anneeEtude}e année`],
+                  lignes={[["Offre", c.offre.titre], ["E-mail", c.etudiant.email], ["Numéro", c.etudiant.numeroEtudiant], ["Filière", `${c.etudiant.filiere}, ${anneeCycle(c.etudiant.anneeEtude).toLowerCase()}`],
                     ["Message", c.message], c.motifRefus && ["Motif du refus", c.motifRefus]]}
                 >
                   <div className="es-actions">

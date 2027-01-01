@@ -22,6 +22,7 @@ import ma.ensa.backend.offre.dto.OffreResponse;
 import ma.ensa.backend.offre.dto.RecommandationResponse;
 import ma.ensa.backend.commun.Compatibilite;
 import ma.ensa.backend.utilisateur.Etudiant;
+import ma.ensa.backend.utilisateur.Role;
 import java.util.Comparator;
 import ma.ensa.backend.referentiel.AnneeUniversitaire;
 import ma.ensa.backend.referentiel.AnneeUniversitaireRepository;
@@ -96,12 +97,40 @@ public class OffreService {
         return catalogue(type, ville, entrepriseId, competenceId, filiereId, null, motCle, page, taille);
     }
 
+    /** Tri « Plus compatibles » : toutes les pages sont classées ensemble, pas seulement les offres affichées. */
+    @Transactional(readOnly = true)
+    public PageResponse<OffreResponse> catalogue(TypeOffre type, String ville, Long entrepriseId, Long competenceId,
+            Long filiereId, Integer dureeMois, String motCle, boolean parCompatibilite, int page, int taille) {
+        if (!parCompatibilite || utilisateurCourant.get().getRole() != Role.ETUDIANT) {
+            return catalogue(type, ville, entrepriseId, competenceId, filiereId, dureeMois, motCle, page, taille);
+        }
+        var competences = utilisateurCourant.etudiant().getCompetences();
+        var classees = offreRepository.findAll(criteres(type, ville, entrepriseId, competenceId, filiereDeLEtudiant(), dureeMois, motCle),
+                Sort.by("dateLimite").ascending()).stream()
+                .map(o -> new Score(o, Compatibilite.taux(competences, o.getCompetences())))
+                .sorted(Comparator.comparing(s -> s.taux() == null ? 0 : -s.taux()))
+                .map(s -> OffreResponse.de(s.offre())).toList();
+        int t = Math.min(Math.max(taille, 1), 50);
+        int p = Math.max(page, 0);
+        int debut = Math.min(p * t, classees.size());
+        return new PageResponse<>(classees.subList(debut, Math.min(debut + t, classees.size())), p, t, classees.size(),
+                (classees.size() + t - 1) / t);
+    }
+
     @Transactional(readOnly = true)
     public PageResponse<OffreResponse> catalogue(TypeOffre type, String ville, Long entrepriseId, Long competenceId,
             Long filiereId, Integer dureeMois, String motCle, int page, int taille) {
         Long filiereEtudiant = filiereDeLEtudiant();
         if (filiereEtudiant != null) filiereId = filiereEtudiant;
-        Specification<Offre> spec = Specification.allOf(
+        var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(taille, 1), 50),
+                Sort.by("dateLimite").ascending());
+        return PageResponse.de(offreRepository.findAll(
+                criteres(type, ville, entrepriseId, competenceId, filiereId, dureeMois, motCle), pageable).map(OffreResponse::de));
+    }
+
+    private Specification<Offre> criteres(TypeOffre type, String ville, Long entrepriseId, Long competenceId,
+            Long filiereId, Integer dureeMois, String motCle) {
+        return Specification.allOf(
                 OffreSpecifications.visibles(),
                 OffreSpecifications.parmiTypes(typesDeLEtudiant()),
                 OffreSpecifications.deType(type),
@@ -111,9 +140,6 @@ public class OffreService {
                 OffreSpecifications.pourFiliere(filiereId),
                 OffreSpecifications.deDuree(dureeMois),
                 OffreSpecifications.contient(motCle));
-        var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(taille, 1), 50),
-                Sort.by("dateLimite").ascending());
-        return PageResponse.de(offreRepository.findAll(spec, pageable).map(OffreResponse::de));
     }
 
     /**
@@ -464,7 +490,7 @@ public class OffreService {
     }
 
     private AnneeUniversitaire anneeCourante() {
-        return anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc()
+        return anneeRepository.enCours()
                 .orElseThrow(() -> new BusinessException("Aucune année universitaire ouverte"));
     }
 }

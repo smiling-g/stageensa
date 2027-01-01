@@ -43,14 +43,17 @@ public record ConventionResponse(
         String motifRejetSignature,
         boolean evaluee,
         String attestation,
-        boolean attestationADelivrer) {
+        boolean attestationADelivrer,
+        boolean signeeEnLigne,
+        List<String> manqueSignatureEnLigne) {
 
     public record AvenantResume(Long id, LocalDate dateAvenant, String motif, String modification) {
     }
 
     /** encadrant : enseignant affecté au stage (null si aucun) ; evaluee : le tuteur a déjà évalué le stagiaire ;
-     *  attestation : numéro de l'attestation de fin de stage (null si pas encore délivrée). */
-    public static ConventionResponse de(Convention c, Enseignant encadrant, boolean evaluee, String attestation) {
+     *  attestation : numéro de l'attestation de fin de stage (null si pas encore délivrée) ;
+     *  manque : ce que l'entreprise et l'école doivent encore ajouter pour que l'étudiant puisse signer en ligne. */
+    public static ConventionResponse de(Convention c, Enseignant encadrant, boolean evaluee, String attestation, List<String> manque) {
         var cand = c.getCandidature();
         var et = cand.getEtudiant();
         var ent = cand.getOffre().getEntreprise();
@@ -64,6 +67,8 @@ public record ConventionResponse(
                 c.getNoteFinale(), c.getAdmis(), c.getMention(),
                 encadrant == null ? null : encadrant.getId(), encadrant == null ? null : encadrant.getNomComplet(),
                 c.signatureAVerifier(), c.getMotifRejetSignature(), evaluee, attestation,
-                evaluee && attestation == null && c.getStatut() == StatutConvention.SIGNEE && !c.getAnneeUniversitaire().isCloturee());
+                evaluee && attestation == null && c.getStatut() == StatutConvention.SIGNEE && !c.getAnneeUniversitaire().isCloturee(),
+                c.getPdf() != null && c.getVersionSignee() != null && c.getPdf().getId() != null
+                        && c.getPdf().getId().equals(c.getVersionSignee().getId()), manque);
     }
 }

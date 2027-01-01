@@ -3,9 +3,12 @@ package ma.ensa.backend.utilisateur;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.imageio.ImageIO;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,7 +26,7 @@ import ma.ensa.backend.transversal.HistoriqueService;
 /**
  * Ajout hors cahier des charges : signature et cachet électroniques.
  * Chacun dépose une seule fois ses images dans son profil ; le site les place sur les PDF au moment où cette personne
- * agit (l'entreprise délivre l'attestation, le coordinateur valide...). Une image n'est visible que par son propriétaire.
+ * agit (l'entreprise délivre l'attestation, le coordinateur valide, l'étudiant signe sa convention...). Une image n'est visible que par son propriétaire.
  * Ce n'est pas une signature certifiée : c'est le QR code du document qui prouve son authenticité.
  */
 @Service
@@ -34,15 +37,21 @@ public class SignatureService {
     private final UtilisateurCourant utilisateurCourant;
     private final UtilisateurRepository utilisateurRepository;
     private final HistoriqueService historiqueService;
+    private final ApplicationEventPublisher evenements;
 
     public SignatureService(UtilisateurCourant utilisateurCourant, UtilisateurRepository utilisateurRepository,
-            HistoriqueService historiqueService) {
+            HistoriqueService historiqueService, ApplicationEventPublisher evenements) {
+        this.evenements = evenements;
         this.utilisateurCourant = utilisateurCourant;
         this.utilisateurRepository = utilisateurRepository;
         this.historiqueService = historiqueService;
     }
 
     public enum Image { SIGNATURE, CACHET }
+
+    /** Une signature ou un cachet qui manquait vient d'être ajouté : les conventions en attente peuvent être complétées. */
+    public record ImageAjoutee(Utilisateur auteur) {
+    }
 
     // ===================== Profil =====================
 
@@ -51,8 +60,10 @@ public class SignatureService {
         Utilisateur u = proprietaire(type);
         Fichier f = Fichiers.image(fichier, libelle(type), TAILLE_MAX);
         if (!lisible(f.getContenu())) throw new BusinessException(libelle(type) + " : cette image est illisible, essayez un autre fichier PNG ou JPG");
+        boolean manquait = (type == Image.SIGNATURE ? u.getSignature() : u.getCachet()) == null;
         enregistrer(u, type, f);
         historiqueService.tracer(u, libelle(type) + " électronique", "Image ajoutée au profil");
+        if (manquait) evenements.publishEvent(new ImageAjoutee(u));
         return UtilisateurResponse.de(u);
     }
 
@@ -75,7 +86,8 @@ public class SignatureService {
     /** La signature est celle d'une personne ; le cachet est celui de l'entreprise ou de l'école (coordinateurs). */
     private Utilisateur proprietaire(Image type) {
         Utilisateur u = utilisateurCourant.get();
-        boolean ok = u instanceof Entreprise || u instanceof Coordinateur || (type == Image.SIGNATURE && u instanceof Enseignant);
+        boolean ok = u instanceof Entreprise || u instanceof Coordinateur
+                || (type == Image.SIGNATURE && (u instanceof Enseignant || u instanceof Etudiant));
         if (!ok) throw new AccesRefuseException("Votre rôle ne signe aucun document avec cette image");
         return u;
     }
@@ -110,6 +122,22 @@ public class SignatureService {
         Fichier cachet = c.getCachet() != null ? c.getCachet()
                 : utilisateurRepository.coordinateursGenerauxAvecCachet().stream().findFirst().map(Utilisateur::getCachet).orElse(null);
         return new Signataire(titre, c.getNomComplet(), true, octets(c.getSignature()), octets(cachet), date);
+    }
+
+    public Signataire etudiant(String titre, Etudiant e, LocalDate date) {
+        return new Signataire(titre, e.getNomComplet(), false, octets(e.getSignature()), null, date);
+    }
+
+    /** Ce qui manque à l'entreprise et à l'école pour qu'une convention soit entièrement signée en ligne (vide : rien). */
+    public List<String> manquePourLaConvention(Entreprise e, Coordinateur validateur) {
+        List<String> manque = new ArrayList<>();
+        if (e.getSignature() == null) manque.add("la signature de l'entreprise");
+        if (e.getCachet() == null) manque.add("le cachet de l'entreprise");
+        if (validateur == null || validateur.getSignature() == null) manque.add("la signature du coordinateur");
+        if ((validateur == null || validateur.getCachet() == null) && utilisateurRepository.coordinateursGenerauxAvecCachet().isEmpty()) {
+            manque.add("le cachet de l'école");
+        }
+        return manque;
     }
 
     public Signataire enseignant(String titre, Enseignant e, LocalDate date) {

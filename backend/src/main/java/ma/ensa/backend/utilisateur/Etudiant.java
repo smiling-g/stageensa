@@ -25,7 +25,7 @@ public class Etudiant extends Utilisateur {
 
     private String prenom;
 
-    // RG4, RG16 : année d'étude (1 à Filiere.nombreAnnees)
+    // RG4, RG16 : année d'étude comptée depuis le bac (3 à 5) ; on affiche toujours l'année du cycle ingénieur (1 à 3)
     private int anneeEtude;
 
     private String liensProfessionnels;
@@ -54,12 +54,17 @@ public class Etudiant extends Utilisateur {
         this.filiere = filiere;
     }
 
+    /** « troisième année du cycle ingénieur ». */
+    public String getLibelleAnnee() {
+        return filiere.libelleAnnee(anneeEtude);
+    }
+
     // RG16 : dernière année de la filière
     public boolean estEnDerniereAnnee() {
         return filiere != null && anneeEtude >= filiere.getNombreAnnees();
     }
 
-    /** Le type de stage de son année : initiation (3e année), été (4e), PFE (5e). */
+    /** Le type de stage de son année : initiation (première année du cycle ingénieur), été (deuxième), PFE (troisième). */
     public TypeOffre typeDeStage() {
         int reste = filiere == null ? 2 : Math.max(0, Math.min(2, filiere.getNombreAnnees() - anneeEtude));
         return java.util.Arrays.stream(TypeOffre.values()).filter(t -> t.getAnneesAvantLaFin() == reste).findFirst().orElseThrow();

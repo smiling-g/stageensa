@@ -10,6 +10,7 @@ import ma.ensa.backend.commun.AccesRefuseException;
 import ma.ensa.backend.commun.BusinessException;
 import ma.ensa.backend.commun.Fichier;
 import ma.ensa.backend.commun.Fichiers;
+import ma.ensa.backend.commun.PdfMiseEnPage.Signataire;
 import ma.ensa.backend.commun.ResourceNotFoundException;
 import ma.ensa.backend.convention.Convention;
 import ma.ensa.backend.convention.ConventionService;
@@ -93,9 +94,14 @@ public class AttestationService {
         a.setConvention(c);
         a.setNumero(prefixe + String.format("%04d", rang));
         a.setCode(verification.code());
-        byte[] pdf = pdfService.generer(c, a.getNumero(),
-                affectationRepository.findByConventionId(conventionId).map(Affectation::getEnseignant).orElse(null),
-                verification, aujourdhui, signatureService.entreprise("Pour l'entreprise " + entreprise.getRaisonSociale(), entreprise, aujourdhui));
+        var encadrant = affectationRepository.findByConventionId(conventionId).map(Affectation::getEnseignant).orElse(null);
+        var signature = signatureService.entreprise("Pour l'entreprise", entreprise, aujourdhui);
+        byte[] pdf = pdfService.generer(c, a.getNumero(), encadrant, verification, aujourdhui, signature);
+        // Seconde version, même numéro et même code, à signer et cacheter à la main
+        byte[] vierge = pdfService.generer(c, a.getNumero(), encadrant, verification, aujourdhui,
+                Signataire.aLaMain(signature.titre(), signature.nom(), true));
+        a.setEmpreinteVierge(AuthenticiteService.empreinte(vierge));
+        a.setPdfVierge(Fichiers.vierge(a.getNumero(), vierge));
         a.setEmpreinte(AuthenticiteService.empreinte(pdf));
         a.setPdf(new Fichier(a.getNumero() + ".pdf", "application/pdf", pdf));
         attestationRepository.saveAndFlush(a);
@@ -110,9 +116,9 @@ public class AttestationService {
 
     /** Étudiant concerné, entreprise, coordinateur de la filière, encadrant ou jury : mêmes droits que la convention (RG6). */
     @Transactional(readOnly = true)
-    public Fichier pdf(Long conventionId) {
+    public Fichier pdf(Long conventionId, boolean vierge) {
         conventionService.detail(conventionId); // refuse l'accès si la convention n'est pas visible
-        return attestationRepository.findByConventionId(conventionId).map(a -> Fichiers.charger(a.getPdf()))
+        return attestationRepository.findByConventionId(conventionId).map(a -> Fichiers.charger(vierge && a.getPdfVierge() != null ? a.getPdfVierge() : a.getPdf()))
                 .orElseThrow(() -> new ResourceNotFoundException("L'attestation de ce stage n'est pas encore délivrée"));
     }
 }

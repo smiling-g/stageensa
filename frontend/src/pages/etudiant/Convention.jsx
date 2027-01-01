@@ -1,7 +1,11 @@
 // F4 : convention de l'étudiant (cycle RG26), PDF (RG30), dépôt de la version signée (RG27), avenants (RG29).
 import { api } from "../../services/api";
 import { LIMITE_MO } from "../../services/fichiers";
-import { BoutonPdf, Carte, Chargement, EnTete, EtapesConvention, Statut, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { Bouton, BoutonPdf, Carte, Chargement, EnTete, EtapesConvention, Statut, TypeOffre, fmtDate, fmtNote, VersionsPdf, useApi, useToast } from "../espace/ui";
+import { useState } from "react";
+import { useOutletContext } from "react-router-dom";
+import { confirmer } from "../espace/confirmer";
+import { DessinSignature } from "../espace/Signatures";
 import { libelle } from "../espace/libelles";
 import { etatConvention } from "../espace/filtresConventions";
 
@@ -22,13 +26,13 @@ export function DetailConvention({ c, montrer }) {
           ["Gratification", c.gratificationMensuelle ? `${Number(c.gratificationMensuelle).toLocaleString("fr-FR")} MAD / mois` : "Aucune"],
           ["Année", c.anneeUniversitaire], c.motifRefus && [c.statut === "ANNULEE" ? "Motif de l'annulation" : "Motif du refus", c.motifRefus], c.motifRejetSignature && ["Version signée rejetée", c.motifRejetSignature],
           c.attestation && ["Attestation de fin de stage", `${c.attestation} · délivrée par l'entreprise`],
-          c.noteFinale != null && ["Note finale", `${c.noteFinale} / 20 · ${c.admis ? "admis" : "non admis"}${c.mention ? " · " + libelle(c.mention) : ""}`],
+          c.noteFinale != null && ["Note finale", `${fmtNote(c.noteFinale)} / 20 · ${c.admis ? "admis" : "non admis"}${c.mention ? " · " + libelle(c.mention) : ""}`],
         ].filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd style={{ whiteSpace: "pre-line" }}>{v || "—"}</dd></div>)}
       </dl>
       <div className="es-actions">
-        {c.pdfDisponible && <BoutonPdf chemin={`/api/conventions/${c.id}/pdf`} onErreur={(m) => montrer(m, true)}>PDF {c.numero}</BoutonPdf>}
-        {c.versionSigneeDisponible && <BoutonPdf chemin={`/api/conventions/${c.id}/version-signee`} onErreur={(m) => montrer(m, true)}>Version signée</BoutonPdf>}
-        {c.attestation && <BoutonPdf chemin={`/api/conventions/${c.id}/attestation`} onErreur={(m) => montrer(m, true)}>Attestation de fin de stage</BoutonPdf>}
+        {c.pdfDisponible && <VersionsPdf titre={`Convention ${c.numero}`} chemin={`/api/conventions/${c.id}/pdf`} onErreur={(m) => montrer(m, true)} />}
+        {c.versionSigneeDisponible && !c.signeeEnLigne && <BoutonPdf chemin={`/api/conventions/${c.id}/version-signee`} onErreur={(m) => montrer(m, true)}>Version signée déposée</BoutonPdf>}
+        {c.attestation && <VersionsPdf titre="Attestation de fin de stage" chemin={`/api/conventions/${c.id}/attestation`} onErreur={(m) => montrer(m, true)} />}
       </div>
       {c.avenants.length > 0 && (
         <div className="co-history">
@@ -36,6 +40,29 @@ export function DetailConvention({ c, montrer }) {
           <ul>{c.avenants.map((a) => <li key={a.id}><strong>{fmtDate(a.dateAvenant)}</strong> · {a.motif}<p>{a.modification}</p></li>)}</ul>
         </div>
       )}
+    </>
+  );
+}
+
+/** Signature en ligne, au choix : le site réunit les signatures et cachets de chacun, la convention est signée aussitôt. */
+function SignerEnLigne({ c, action, onSignee }) {
+  const { moi, setMoi } = useOutletContext();
+  const [dessiner, setDessiner] = useState(false);
+  const signer = async () => {
+    const ok = await confirmer(`Votre signature sera placée sur la convention ${c.numero}, avec celles de l'entreprise et de l'école. Elle sera signée aussitôt et ne se modifiera plus que par un avenant.`,
+      { titre: "Signer la convention ?", libelle: "Signer" });
+    if (ok && (await action(() => api.post(`/api/conventions/${c.id}/signer-en-ligne`), "Convention signée : votre stage est officiel.", true))) onSignee();
+  };
+  const enregistrer = async (fichier) => {
+    const r = await action(() => api.envoyer("/api/profil/signature", { fichier }, "POST", 1), "Signature enregistrée dans votre profil.");
+    if (r) (setMoi(r), setDessiner(false), signer());
+  };
+  const manque = c.manqueSignatureEnLigne || [];
+  return (
+    <>
+      <p><strong>En ligne :</strong> {manque.length ? `pas encore possible, il manque ${manque.join(", ")}.` : "rien à imprimer, la convention est signée tout de suite."}</p>
+      {manque.length === 0 && <div className="es-actions"><Bouton variante="primary" icone="check" onClick={() => (moi?.signatureDisponible ? signer() : setDessiner(true))}>Signer en ligne</Bouton></div>}
+      {dessiner && <DessinSignature onFermer={() => setDessiner(false)} onValider={enregistrer} />}
     </>
   );
 }
@@ -67,9 +94,11 @@ export default function Convention() {
                 {c.signatureAVerifier && <p className="es-alert es-alert--ok">Version signée déposée : le coordinateur la vérifie.</p>}
                 {c.statut === "VALIDEE" && !c.signatureAVerifier && (
                   <div className={`es-alert ${c.motifRejetSignature ? "es-alert--ko" : "es-alert--ok"}`}>
-                    {c.motifRejetSignature ? `${c.motifRejetSignature} Déposez un nouveau fichier signé.` : `Téléchargez le PDF, signez-le et complétez les signatures ou cachets qui manquent, puis déposez la version signée avant le ${fmtDate(c.dateDebut)}.`}
+                    {c.motifRejetSignature ? `${c.motifRejetSignature} Signez de nouveau la convention.` : `Signez votre convention avant le ${fmtDate(c.dateDebut)}, en ligne ou à la main.`}
+                    <SignerEnLigne c={c} action={action} onSignee={etat.recharger} />
+                    <p><strong>À la main :</strong> imprimez la version sans cachet, faites-la signer et cacheter, scannez-la, puis déposez-la ici. Le coordinateur la vérifie.</p>
                     <div className="es-actions">
-                      <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
+                      <label className="co-btn co-btn--ghost" style={{ cursor: "pointer" }}>
                         Déposer la version signée (PDF)
                         <input type="file" accept="application/pdf" hidden onChange={(e) => deposer(c, e)} />
                       </label>

@@ -151,7 +151,7 @@ public class TableauDeBordService {
         Coordinateur coord = utilisateurCourant.coordinateur();
         AnneeUniversitaire annee = anneeId != null
                 ? anneeRepository.findById(anneeId).orElseThrow(() -> new ResourceNotFoundException("Année " + anneeId + " introuvable"))
-                : anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElse(null);
+                : anneeRepository.enCours().orElse(null);
         long a = annee == null ? -1L : annee.getId();
         // RG6 : un coordinateur de filière ne voit que sa filière ; -1 = coordinateur général (toutes)
         long f = coord.getFiliere() == null ? -1L : coord.getFiliere().getId();
@@ -338,7 +338,7 @@ public class TableauDeBordService {
     @Transactional(readOnly = true)
     public TableauEnseignant enseignant() {
         Enseignant e = utilisateurCourant.enseignant();
-        Long anneeId = anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().map(AnneeUniversitaire::getId).orElse(-1L);
+        Long anneeId = anneeRepository.enCours().map(AnneeUniversitaire::getId).orElse(-1L);
         long encadres = compter("""
                 select count(a) from Affectation a where a.enseignant.id = :id and a.convention.anneeUniversitaire.id = :a
                 and a.convention.statut <> ma.ensa.backend.convention.StatutConvention.ANNULEE""",

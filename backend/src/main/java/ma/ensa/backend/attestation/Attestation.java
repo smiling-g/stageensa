@@ -34,6 +34,10 @@ public class Attestation {
     @Column(nullable = false, length = 64)
     private String empreinte;
 
+    // SHA-256 de la version à imprimer (même document, même code, sans signature ni cachet)
+    @Column(length = 64)
+    private String empreinteVierge;
+
     @Column(nullable = false)
     private LocalDateTime dateEmission = LocalDateTime.now();
 
@@ -43,4 +47,8 @@ public class Attestation {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.ALL)
     private Fichier pdf;
+
+    // Même document sans signature ni cachet, à imprimer pour signer et cacheter à la main
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    private Fichier pdfVierge;
 }

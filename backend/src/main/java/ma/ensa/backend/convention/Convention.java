@@ -55,6 +55,10 @@ public class Convention {
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private Fichier pdf;
 
+    // Même document sans signature ni cachet, à imprimer pour signer et cacheter à la main
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    private Fichier pdfVierge;
+
     // F4.5 : version signée déposée
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private Fichier versionSignee;
@@ -64,6 +68,12 @@ public class Convention {
     private String motifRejetSignature;
 
     private Double noteFinale;
+
+    // Coordinateur qui a validé et jour de la validation : ils figurent sur le PDF, aussi quand l'étudiant signe en ligne
+    @ManyToOne(fetch = FetchType.LAZY)
+    private ma.ensa.backend.utilisateur.Coordinateur validateur;
+
+    private LocalDate dateValidation;
 
     private Boolean admis;
 

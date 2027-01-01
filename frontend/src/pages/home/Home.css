@@ -801,6 +801,10 @@
   .home .nav .btn--ghost-dark {
     display: none;
   }
+  .home .nav .btn {
+    padding: 0.55rem 0.75rem;
+    font-size: 0.78rem;
+  }
 }
 
 /* ===== Mouvement réduit ===== */
@@ -1014,5 +1018,13 @@
   }
   .home .innov__card:hover {
     transform: none;
+  }
+}
+
+/* Très petits téléphones */
+@media (max-width: 360px) {
+  .home .nav__inner {
+    gap: 0.5rem;
+    padding-inline: 0.6rem;
   }
 }

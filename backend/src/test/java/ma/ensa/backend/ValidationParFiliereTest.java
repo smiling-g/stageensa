@@ -38,7 +38,7 @@ import ma.ensa.backend.utilisateur.UtilisateurRepository;
 @Transactional
 class ValidationParFiliereTest {
 
-    private static final String SARA = "sara.alaoui@usms.ac.ma"; // IID, 5e année
+    private static final String SARA = "sara.alaoui@usms.ac.ma"; // IID, troisième année
 
     @Autowired private OffreService offreService;
     @Autowired private CompteService compteService;
@@ -77,7 +77,7 @@ class ValidationParFiliereTest {
         var offres = offreService.catalogue(null, null, null, null, null, null, 0, 50).contenu();
         assertFalse(offres.isEmpty());
         assertTrue(offres.stream().allMatch(o -> o.filieres().stream().anyMatch(f -> f.code().equals("IID"))), "seulement IID");
-        // En 5e année, seulement des PFE (RG16 renforcée)
+        // En troisième année, seulement des PFE (RG16 renforcée)
         assertTrue(offres.stream().allMatch(o -> o.type() == ma.ensa.backend.offre.TypeOffre.PFE));
         // Le filtre « filière » envoyé par le navigateur est ignoré pour un étudiant
         Long gi = em.createQuery("select f.id from Filiere f where f.code = 'GI'", Long.class).getSingleResult();
@@ -146,16 +146,20 @@ class ValidationParFiliereTest {
     @Test
     void ajouterCorrigerEtRetirerUnEtudiantDeLaListe() {
         connecter("coord.iid@ensa.ma");
-        var ajoute = compteService.ajouterALaListe(new ReferenceRequest("D999001", "Retard", "Inscrit", "inscrit.retard@example.com", "IID", 3));
+        var ajoute = compteService.ajouterALaListe(new ReferenceRequest("D999001", "Retard", "Inscrit", "inscrit.retard@example.com", "IID", 1));
         assertFalse(ajoute.compteCree());
         assertThrows(BusinessException.class,
-                () -> compteService.ajouterALaListe(new ReferenceRequest("D999001", "X", "Y", "x@example.com", "IID", 3)), "numéro en double");
+                () -> compteService.ajouterALaListe(new ReferenceRequest("D999001", "X", "Y", "x@example.com", "IID", 1)), "numéro en double");
         assertThrows(BusinessException.class,
-                () -> compteService.ajouterALaListe(new ReferenceRequest("D999002", "X", "Y", "y@example.com", "GI", 3)), "hors de sa filière");
+                () -> compteService.ajouterALaListe(new ReferenceRequest("D999002", "X", "Y", "y@example.com", "GI", 1)), "hors de sa filière");
 
-        var corrige = compteService.modifierDansLaListe(ajoute.id(), new ReferenceRequest("D999001", "Retard", "Inscrite", "inscrite.retard@example.com", "IID", 4));
+        var corrige = compteService.modifierDansLaListe(ajoute.id(), new ReferenceRequest("D999001", "Retard", "Inscrite", "inscrite.retard@example.com", "IID", 2));
         assertEquals("Inscrite", corrige.prenom());
-        assertEquals(4, corrige.anneeEtude());
+        assertEquals(2, corrige.anneeEtude());
+        assertEquals("deuxième année du cycle ingénieur", corrige.derniereAnnee() ? "" : referenceRepository.findByNumeroEtudiant("D999001")
+                .map(r -> r.getFiliere().libelleAnnee(r.getAnneeEtude())).orElseThrow());
+        assertThrows(BusinessException.class, () -> compteService.modifierDansLaListe(ajoute.id(),
+                new ReferenceRequest("D999001", "Retard", "Inscrite", "inscrite.retard@example.com", "IID", 4)), "le cycle ingénieur dure 3 ans");
 
         compteService.retirerDeLaListe(ajoute.id());
         assertTrue(referenceRepository.findByNumeroEtudiant("D999001").isEmpty());
@@ -167,8 +171,9 @@ class ValidationParFiliereTest {
         var ligne = referenceRepository.findByNumeroEtudiant(sara.getNumeroEtudiant()).orElseThrow();
         connecter("coord.iid@ensa.ma");
         compteService.modifierDansLaListe(ligne.getId(), new ReferenceRequest(ligne.getNumeroEtudiant(), "Alaoui-Bennani",
-                ligne.getPrenom(), ligne.getEmail(), "IID", ligne.getAnneeEtude()));
+                ligne.getPrenom(), ligne.getEmail(), "IID", 3));
         assertEquals("Alaoui-Bennani", sara.getNom());
+        assertTrue(sara.estEnDerniereAnnee(), "troisième année du cycle : toujours en dernière année");
 
         compteService.retirerDeLaListe(ligne.getId());
         assertFalse(sara.isActif(), "compte désactivé, historique conservé");

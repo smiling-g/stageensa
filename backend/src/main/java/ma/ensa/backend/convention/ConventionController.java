@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -50,8 +51,8 @@ public class ConventionController {
     }
 
     @GetMapping("/{id}/pdf")
-    public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
-        return Fichiers.telecharger(conventionService.pdf(id));
+    public ResponseEntity<byte[]> pdf(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean vierge) {
+        return Fichiers.telecharger(conventionService.pdf(id, vierge)); // vierge : version à imprimer, sans signature ni cachet
     }
 
     @GetMapping("/{id}/version-signee")
@@ -105,6 +106,12 @@ public class ConventionController {
     @PostMapping(path = "/{id}/version-signee", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ConventionResponse deposerVersionSignee(@PathVariable Long id, @RequestPart MultipartFile fichier) {
         return conventionService.deposerVersionSignee(id, fichier);
+    }
+
+    // ETUDIANT : signature en ligne (ajout), au choix à la place du dépôt ci-dessus
+    @PostMapping("/{id}/signer-en-ligne")
+    public ConventionResponse signerEnLigne(@PathVariable Long id) {
+        return conventionService.signerEnLigne(id);
     }
 
     @PostMapping("/{id}/avenants")

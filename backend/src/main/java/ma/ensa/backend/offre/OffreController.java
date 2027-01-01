@@ -41,9 +41,10 @@ public class OffreController {
             @RequestParam(required = false) Long filiereId,
             @RequestParam(required = false) Integer duree,
             @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "false") boolean parCompatibilite,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int taille) {
-        return offreService.catalogue(type, ville, entrepriseId, competenceId, filiereId, duree, q, page, taille);
+        return offreService.catalogue(type, ville, entrepriseId, competenceId, filiereId, duree, q, parCompatibilite, page, taille);
     }
 
     // F2.4 : liste du filtre par entreprise

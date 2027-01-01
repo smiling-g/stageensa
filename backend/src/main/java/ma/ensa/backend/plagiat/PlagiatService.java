@@ -157,7 +157,7 @@ public class PlagiatService {
         }
         AnneeUniversitaire annee = anneeId != null
                 ? anneeRepository.findById(anneeId).orElseThrow(() -> new ResourceNotFoundException("Année " + anneeId + " introuvable"))
-                : anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElse(null);
+                : anneeRepository.enCours().orElse(null);
         int seuil = seuil();
         List<RapportFinal> tous = rapportRepository.findAll();
         List<TableauPlagiatResponse.Ligne> lignes = new ArrayList<>();

@@ -5,7 +5,7 @@ import { api } from "../../services/api";
 import { CarteSoutenance } from "../etudiant/Suivi";
 import { RappelSignature } from "../espace/Signatures";
 import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
-import { Bouton, Carte, Chargement, EnTete, Filtres, Statut, useApi, useToast } from "../espace/ui";
+import { Bouton, Carte, Chargement, EnTete, Filtres, Statut, fmtNote, useApi, useToast } from "../espace/ui";
 import { libelle } from "../espace/libelles";
 import { PastillePlagiat } from "../espace/Plagiat";
 
@@ -55,10 +55,10 @@ export default function Jurys() {
                       <div className="es-section">
                         <h4>Ma note <span className="es-tag">Filière {s.filiere}</span> <span className="es-muted">{libelle(moiJury.role)}</span></h4>
                         {s.pvValide ? (
-                          <p className="es-muted">{moiJury.note} / 20 · verrouillée</p>
+                          <p className="es-muted">{fmtNote(moiJury.note)} / 20 · verrouillée</p>
                         ) : (
                           <div className="es-inline">
-                            <input className="es-input es-note" type="number" min={0} max={20} step={0.25} disabled={!commencee} placeholder={moiJury.note ?? "—"} value={notes[s.id] ?? ""} onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })} />
+                            <input className="es-input es-note" type="number" aria-label={`Note de ${s.etudiant} sur 20`} min={0} max={20} step={0.25} disabled={!commencee} placeholder={moiJury.note ?? "—"} value={notes[s.id] ?? ""} onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })} />
                             <Bouton
                               variante="primary"
                               disabled={!commencee || notes[s.id] === undefined || notes[s.id] === ""}

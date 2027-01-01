@@ -13,6 +13,7 @@ import ma.ensa.backend.commun.Fichiers;
 import ma.ensa.backend.commun.PdfMiseEnPage;
 import ma.ensa.backend.commun.PdfMiseEnPage.Signataire;
 import ma.ensa.backend.offre.TypeOffre;
+import ma.ensa.backend.utilisateur.Coordinateur;
 import ma.ensa.backend.utilisateur.Enseignant;
 
 /**
@@ -25,14 +26,15 @@ public class ConventionPdfService {
 
     /**
      * @param encadrant enseignant choisi à la validation (F5.1)
-     * @param coordinateur nom du coordinateur de la filière (null : nom non écrit)
+     * @param coordinateur nom et fonction du coordinateur qui représente l'école
      * @param verification code et lien imprimés dans le QR code (null : pas de cadre d'authenticité)
      * @param dateValidation date de validation par le coordinateur (gardée telle quelle si le PDF est régénéré)
+     * @param pourEtudiant signature en ligne de l'étudiant (null : il signe à la main)
      * @param pourEntreprise signature et cachet électroniques de l'entreprise (null : à signer à la main)
      * @param pourEcole signature du coordinateur qui valide et cachet de l'école (null : à signer à la main)
      */
     public byte[] generer(Convention c, Enseignant encadrant, String coordinateur, PdfMiseEnPage.Verification verification,
-            LocalDate dateValidation, Signataire pourEntreprise, Signataire pourEcole) {
+            LocalDate dateValidation, Signataire pourEtudiant, Signataire pourEntreprise, Signataire pourEcole) {
         var cand = c.getCandidature();
         var etudiant = cand.getEtudiant();
         var entreprise = cand.getOffre().getEntreprise();
@@ -43,46 +45,61 @@ public class ConventionPdfService {
         Document doc = PdfMiseEnPage.ouvrir(sortie, "Convention N° " + c.getNumero(), verification);
         PdfMiseEnPage.enteteAvecEntreprise(doc, logo, entreprise.getRaisonSociale());
         PdfMiseEnPage.titre(doc, "CONVENTION DE STAGE", libelleType(cand.getOffre().getType()),
-                "N° " + c.getNumero() + "   ·   Année universitaire " + c.getAnneeUniversitaire().getLibelle());
+                "N° " + c.getNumero() + " - Année universitaire " + c.getAnneeUniversitaire().getLibelle(), 12);
 
-        PdfMiseEnPage.section(doc, "1", "Les parties");
-        doc.add(PdfMiseEnPage.tableau(
-                "Établissement", "École Nationale des Sciences Appliquées de Khouribga, représentée par "
-                        + (coordinateur == null ? "le coordinateur de la filière" : coordinateur + ", coordinateur de la filière"),
-                "Encadrant pédagogique", encadrant == null ? "-" : encadrant.getNomComplet(),
-                "Entreprise", entreprise.getRaisonSociale() + " — " + val(entreprise.getSecteur()) + ", " + val(entreprise.getVille()),
-                "Responsable", val(entreprise.getResponsable()),
-                "Tuteur en entreprise", tuteur == null ? "-" : tuteur.getNomComplet() + ", " + val(tuteur.getFonction())
-                        + " (" + val(tuteur.getEmail()) + ")",
-                "Étudiant(e)", etudiant.getNomComplet() + " — n° " + etudiant.getNumeroEtudiant(),
-                "Filière / année", etudiant.getFiliere().getNom() + " — " + etudiant.getAnneeEtude() + "e année"));
+        doc.add(PdfMiseEnPage.texte("Entre les soussignés :"));
+        doc.add(PdfMiseEnPage.texte("", "L'École Nationale des Sciences Appliquées de Khouribga", ", représentée par "
+                + coordinateur + ", d'une part ;"));
+        doc.add(PdfMiseEnPage.texte("", "L'entreprise " + entreprise.getRaisonSociale(), suite(entreprise.getSecteur()) + suite(entreprise.getVille())
+                + (vide(entreprise.getResponsable()) ? "" : ", représentée par " + entreprise.getResponsable()) + ", d'autre part ;"));
+        doc.add(PdfMiseEnPage.texte("Et ", etudiant.getNomComplet(), ", élève ingénieur(e) en " + etudiant.getLibelleAnnee() + ", filière "
+                + etudiant.getFiliere().getNom() + " (n° étudiant " + etudiant.getNumeroEtudiant() + "), désigné(e) ci-après « le stagiaire »."));
+        doc.add(PdfMiseEnPage.texte("Il a été convenu ce qui suit :"));
 
-        PdfMiseEnPage.section(doc, "2", "Objet du stage");
-        doc.add(PdfMiseEnPage.tableau(
-                "Sujet", val(c.getSujet()),
-                "Missions", val(c.getMissions())));
+        PdfMiseEnPage.article(doc, "Article 1 : Objet du stage");
+        doc.add(PdfMiseEnPage.texte("Le stage porte sur le sujet « ", val(c.getSujet()), " ». Missions confiées au stagiaire : " + val(c.getMissions())));
 
-        PdfMiseEnPage.section(doc, "3", "Période, lieu et gratification");
-        String gratification = c.getGratificationMensuelle() == null ? "Aucune gratification prévue"
-                : NumberFormat.getNumberInstance(Locale.FRANCE).format(c.getGratificationMensuelle()) + " MAD par mois";
-        doc.add(PdfMiseEnPage.tableau(
-                "Période", "Du " + PdfMiseEnPage.date(c.getDateDebut()) + " au " + PdfMiseEnPage.date(c.getDateFin()),
-                "Lieu", val(cand.getOffre().getLieu()),
-                "Gratification", gratification));
+        PdfMiseEnPage.article(doc, "Article 2 : Durée et lieu");
+        doc.add(PdfMiseEnPage.texte("Le stage se déroule du ", PdfMiseEnPage.dateEnLettres(c.getDateDebut()), " au ",
+                PdfMiseEnPage.dateEnLettres(c.getDateFin()), vide(cand.getOffre().getLieu()) ? "." : ", à " + cand.getOffre().getLieu() + "."));
 
-        PdfMiseEnPage.section(doc, "4", "Engagements");
+        PdfMiseEnPage.article(doc, "Article 3 : Encadrement");
+        doc.add(PdfMiseEnPage.texte("Dans l'entreprise, le stagiaire est suivi par ", tuteur == null ? "-" : tuteur.getNomComplet(),
+                tuteur == null ? "" : suite(tuteur.getFonction()) + (vide(tuteur.getEmail()) ? "" : " (" + tuteur.getEmail() + ")"),
+                "", ". Son encadrant pédagogique à l'école est ", encadrant == null ? "-" : encadrant.getNomComplet(), "."));
+
+        PdfMiseEnPage.article(doc, "Article 4 : Gratification");
+        doc.add(c.getGratificationMensuelle() == null ? PdfMiseEnPage.texte("Aucune gratification n'est prévue.")
+                : PdfMiseEnPage.texte("L'entreprise verse au stagiaire une gratification de ",
+                        NumberFormat.getNumberInstance(Locale.FRANCE).format(c.getGratificationMensuelle()).replace('\u202F', '\u00A0') + " MAD par mois", "."));
+
+        PdfMiseEnPage.article(doc, "Article 5 : Engagements");
         doc.add(PdfMiseEnPage.texte("L'entreprise s'engage à confier au stagiaire des missions en rapport avec sa formation "
-                + "et à désigner un tuteur chargé de l'accompagner. L'étudiant(e) s'engage à respecter le règlement intérieur "
-                + "de l'entreprise et à déposer des rapports d'avancement réguliers sur la plateforme NIStage ENSAKH. "
-                + "Toute modification de la présente convention après signature fait l'objet d'un avenant."));
-        doc.add(PdfMiseEnPage.texte("Convention validée par le coordinateur le " + PdfMiseEnPage.date(dateValidation) + "."));
+                + "et à désigner un tuteur chargé de l'accompagner. Le stagiaire s'engage à respecter le règlement intérieur "
+                + "de l'entreprise et à déposer des rapports d'avancement réguliers sur la plateforme NIStage ENSAKH."));
 
-        PdfMiseEnPage.signatures(doc, 94,
-                Signataire.aLaMain("L'étudiant(e)", etudiant.getNomComplet(), false),
-                pourEntreprise != null ? pourEntreprise : Signataire.aLaMain("L'entreprise", entreprise.getRaisonSociale(), true),
-                pourEcole != null ? pourEcole : Signataire.aLaMain("L'établissement", coordinateur == null ? "ENSA Khouribga" : coordinateur, true));
+        PdfMiseEnPage.article(doc, "Article 6 : Modification");
+        doc.add(PdfMiseEnPage.texte("Toute modification de la présente convention après signature fait l'objet d'un avenant."));
+        doc.add(PdfMiseEnPage.texte("Convention validée par le coordinateur le " + PdfMiseEnPage.dateEnLettres(dateValidation) + "."));
+
+        PdfMiseEnPage.signatures(doc,
+                pourEtudiant != null ? pourEtudiant : Signataire.aLaMain("Le stagiaire", etudiant.getNomComplet(), false),
+                pourEntreprise != null ? pourEntreprise : Signataire.aLaMain("Pour l'entreprise", entreprise.getRaisonSociale(), true),
+                pourEcole != null ? pourEcole : Signataire.aLaMain("Pour l'école", nomSeul(coordinateur), true));
         doc.close();
         return sortie.toByteArray();
+    }
+
+    /** « Prénom Nom, fonction » du coordinateur qui représente l'école. */
+    public static String representant(Coordinateur c) {
+        if (c == null) return "le coordinateur de la filière";
+        return c.getNomComplet() + (c.getFiliere() == null ? ", coordinateur général des stages" : ", coordinateur de la filière");
+    }
+
+    /** « Prénom Nom, fonction » : sous la signature, le nom suffit. */
+    private static String nomSeul(String coordinateur) {
+        int v = coordinateur.indexOf(',');
+        return v < 0 ? "ENSA Khouribga" : coordinateur.substring(0, v);
     }
 
     private static String libelleType(TypeOffre type) {
@@ -93,7 +110,16 @@ public class ConventionPdfService {
         };
     }
 
+    private static boolean vide(String s) {
+        return s == null || s.isBlank();
+    }
+
     private static String val(String s) {
-        return s == null || s.isBlank() ? "-" : s;
+        return vide(s) ? "-" : s;
+    }
+
+    /** « , valeur », ou rien si elle n'est pas renseignée. */
+    private static String suite(String s) {
+        return vide(s) ? "" : ", " + s;
     }
 }

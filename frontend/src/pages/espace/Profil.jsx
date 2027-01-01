@@ -7,6 +7,7 @@ import { SECTEURS, VILLES } from "../../services/register";
 import { confirmer } from "./confirmer";
 import { CarteSignatures } from "./Signatures";
 import { Bouton, BoutonPdf, Carte, Champ, Chargement, EnTete, Fenetre, Recherche, Tableau, useApi, useToast } from "./ui";
+import { anneeCycle } from "./libelles";
 
 function MotDePasse({ action }) {
   const [f, setF] = useState({ ancien: "", nouveau: "", confirmation: "" });
@@ -55,7 +56,7 @@ function ProfilEtudiant({ moi, setMoi, action, montrer }) {
       <Carte titre="Mes informations" extra={<small>issues de la liste de l'école</small>}>
         <dl className="co-dl">
           {[["Nom", moi?.nomComplet], ["Numéro étudiant", moi?.numeroEtudiant], ["E-mail", moi?.email], ["Filière", moi?.filiere],
-            ["Année", moi?.anneeEtude ? `${moi.anneeEtude}e année${moi.derniereAnnee ? " (dernière année : PFE possible)" : ""}` : "—"]].map(([k, v]) => (
+            ["Année", moi?.anneeEtude ? `${anneeCycle(moi.anneeEtude)}${moi.derniereAnnee ? " (PFE possible)" : ""}` : "—"]].map(([k, v]) => (
             <div key={k}><dt>{k}</dt><dd>{v || "—"}</dd></div>
           ))}
         </dl>
@@ -231,7 +232,7 @@ export default function Profil() {
           </dl>
         </Carte>
       )}
-      {role !== "etudiant" && <div className="es-section"><CarteSignatures moi={moi} setMoi={setMoi} role={role} action={action} /></div>}
+      <div className="es-section"><CarteSignatures moi={moi} setMoi={setMoi} role={role} action={action} /></div>
       <div className="es-section"><MotDePasse action={action} /></div>
       {element}
     </>

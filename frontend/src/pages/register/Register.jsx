@@ -9,6 +9,7 @@ import "./Register.css";
 
 import imgEtudiant from "../login/images/etudiant.jpg";
 import imgEntreprise from "../login/images/entreprise.jpg";
+import { anneeCycle } from "../espace/libelles";
 
 const ROLES = [
   {
@@ -441,7 +442,7 @@ export default function Register() {
                             </strong>
                             <div className="verify__chips">
                               <span>Filière {check.info.filiere}</span>
-                              <span>{check.info.annee}e année</span>
+                              <span>{anneeCycle(check.info.annee)}</span>
                               {check.info.derniereAnnee && <span className="chip-red">Dernière année · accès PFE</span>}
                             </div>
                             <small>Informations fournies par l'école, non modifiables.</small>

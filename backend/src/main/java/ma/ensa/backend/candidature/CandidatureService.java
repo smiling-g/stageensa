@@ -106,7 +106,7 @@ public class CandidatureService {
             throw new BusinessException("Cette offre n'est pas destinée à votre filière (RG16)");
         }
         if (offre.getType() != etudiant.typeDeStage()) {
-            throw new BusinessException("En " + etudiant.getAnneeEtude() + "e année, vous pouvez postuler seulement aux offres de "
+            throw new BusinessException("En " + etudiant.getLibelleAnnee() + ", vous pouvez postuler seulement aux offres de "
                     + libelle(etudiant.typeDeStage()) + " (RG16)");
         }
         // RG17 : nombre maximum de candidatures actives

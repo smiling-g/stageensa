@@ -6,13 +6,13 @@ import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage
 import { Bouton, Chargement, EnTete, Fiche, Filtres, Maitre, Statut, Rebours, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
 
 const ACTIVES = ["SOUMISE", "EN_EXAMEN", "ENTRETIEN"];
-const FILTRES = [{ id: "ACTIVES", label: "En cours" }, { id: "ACCEPTEE", label: "Acceptées" }, { id: "FINIES", label: "Terminées" }, { id: "ALL", label: "Toutes" }];
+const FILTRES = [{ id: "ALL", label: "Toutes" }, { id: "ACTIVES", label: "En cours" }, { id: "ACCEPTEE", label: "Acceptées" }, { id: "FINIES", label: "Terminées" }];
 const LIBELLES = { SOUMISE: "Soumise", EN_EXAMEN: "En examen", ENTRETIEN: "Entretien", ACCEPTEE: "Acceptée", CONFIRMEE: "Confirmée", REFUSEE: "Refusée", RETIREE: "Retirée", ANNULEE: "Annulée", EXPIREE: "Expirée" };
 const garde = (f, c) => f === "ALL" || (f === "ACTIVES" ? ACTIVES.includes(c.statut) : f === "ACCEPTEE" ? c.statut === "ACCEPTEE" : !ACTIVES.includes(c.statut) && c.statut !== "ACCEPTEE");
 
 export default function Candidatures() {
   const etat = useApi("/api/candidatures/mes-candidatures");
-  const [filtre, setFiltre] = useState("ACTIVES");
+  const [filtre, setFiltre] = useState("ALL");
   const [sel, setSel] = useState(null);
   const { action, element } = useToast();
   const liste = etat.data || [];
@@ -78,12 +78,12 @@ export default function Candidatures() {
                   <footer className="co-actions">
                     <div className="co-actions__row">
                       {c.statut === "ACCEPTEE" && !c.confirmee && (
-                        <Bouton variante="primary" icone="check" onClick={() => confirmer(`${autres ? `Toutes tes autres candidatures (${autres}) seront annulées définitivement, entretiens compris.` : "Ta convention sera créée."} Tu ne pourras plus postuler cette année : un seul stage par an.`, { titre: "Confirmer ce stage ?", libelle: "Oui, je confirme ce stage" }).then((ok) => ok && faire(`/api/candidatures/${c.id}/confirmer`, "Stage confirmé : votre convention est créée.", true))}>
+                        <Bouton variante="primary" icone="check" onClick={() => confirmer(`${autres ? `Toutes vos autres candidatures (${autres}) seront annulées définitivement, entretiens compris.` : "Votre convention sera créée."} Vous ne pourrez plus postuler cette année : un seul stage par an.`, { titre: "Confirmer ce stage ?", libelle: "Oui, je confirme ce stage" }).then((ok) => ok && faire(`/api/candidatures/${c.id}/confirmer`, "Stage confirmé : votre convention est créée.", true))}>
                           Confirmer ce stage
                         </Bouton>
                       )}
                       {ACTIVES.includes(c.statut) && (
-                        <Bouton variante="danger" onClick={() => confirmer("L'entreprise ne verra plus ta candidature.", { titre: "Retirer cette candidature ?", libelle: "Retirer", danger: true }).then((ok) => ok && faire(`/api/candidatures/${c.id}/retirer`, "Candidature retirée."))}>Retirer</Bouton>
+                        <Bouton variante="danger" onClick={() => confirmer("L'entreprise ne verra plus votre candidature.", { titre: "Retirer cette candidature ?", libelle: "Retirer", danger: true }).then((ok) => ok && faire(`/api/candidatures/${c.id}/retirer`, "Candidature retirée."))}>Retirer</Bouton>
                       )}
                     </div>
                   </footer>

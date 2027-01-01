@@ -87,7 +87,7 @@ public class SoutenanceController {
     }
 
     @GetMapping("/{id}/pv")
-    public ResponseEntity<byte[]> pv(@PathVariable Long id) {
-        return Fichiers.telecharger(soutenanceService.pdfPv(id));
+    public ResponseEntity<byte[]> pv(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean vierge) {
+        return Fichiers.telecharger(soutenanceService.pdfPv(id, vierge)); // vierge : version à imprimer, sans signature ni cachet
     }
 }

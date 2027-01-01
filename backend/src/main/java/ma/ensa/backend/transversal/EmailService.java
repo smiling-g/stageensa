@@ -44,6 +44,7 @@ public class EmailService {
             Map.entry("CONVENTION_REFUSEE", "Convention refusée"),
             Map.entry("CONVENTION_ANNULEE", "Convention annulée"),
             Map.entry("CONVENTION_SIGNEE", "Convention signée"),
+            Map.entry("CONVENTION_A_SIGNER", "Votre convention est prête à signer en ligne"),
             Map.entry("SIGNATURE_A_VERIFIER", "Convention signée à vérifier"),
             Map.entry("SIGNATURE_REJETEE", "Convention signée à déposer de nouveau"),
             Map.entry("CONVENTION_NON_SIGNEE", "Alerte : convention non signée"),
@@ -89,7 +90,7 @@ public class EmailService {
             "CANDIDATURE_ACCEPTEE", "CANDIDATURE_REFUSEE", "CANDIDATURE_CONFIRMEE", "ACCEPTATION_EXPIREE", "ENTRETIEN_PLANIFIE",
             "OFFRE_VALIDEE", "OFFRE_REFUSEE", "COMPTE_VALIDE", "COMPTE_REFUSE",
             "CONVENTION_VALIDEE", "CONVENTION_REFUSEE", "CONVENTION_ANNULEE", "CONVENTION_NON_SIGNEE",
-            "CANDIDATURE_ANNULEE", "CONVENTION_SIGNEE", "SIGNATURE_REJETEE",
+            "CANDIDATURE_ANNULEE", "CONVENTION_SIGNEE", "CONVENTION_A_SIGNER", "SIGNATURE_REJETEE",
             "AFFECTATION", "RAPPORT_EN_RETARD", "SOUTENANCE_PLANIFIEE", "RESULTAT_PFE",
             "ATTESTATION_DELIVREE");
 

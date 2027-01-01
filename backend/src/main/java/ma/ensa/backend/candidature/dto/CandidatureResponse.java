@@ -46,7 +46,7 @@ public record CandidatureResponse(
                 c.getDateAcceptation() == null ? null : c.getDateAcceptation().plusDays(delaiJours),
                 c.getDateConfirmation(), c.estConfirmee(),
                 new EtudiantResume(e.getId(), e.getNomComplet(), e.getNumeroEtudiant(), e.getEmail(),
-                        e.getFiliere().getCode(), e.getAnneeEtude()),
+                        e.getFiliere().getCode(), e.getFiliere().anneeDuCycle(e.getAnneeEtude())),
                 new OffreResume(o.getId(), o.getTitre(), o.getType(), o.getEntreprise().getId(),
                         o.getEntreprise().getRaisonSociale(), o.getLieu(), o.getAnneeUniversitaire().getLibelle()),
                 c.getPieces().stream().map(p -> new PieceResume(p.getId(), p.getType(), p.getNomFichier(), p.getFichier().getTaille())).toList(),

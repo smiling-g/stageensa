@@ -12,7 +12,7 @@ public interface DocumentOfficielRepository extends JpaRepository<DocumentOffici
     boolean existsByCode(String code);
 
     // Le plus récent d'abord : en cas de doublon, on montre l'état le plus à jour
-    List<DocumentOfficiel> findByEmpreinteOrderByDateEmissionDesc(String empreinte);
+    List<DocumentOfficiel> findByEmpreinteOrEmpreinteViergeOrderByDateEmissionDesc(String empreinte, String empreinteVierge);
 
     boolean existsByEmpreinte(String empreinte);
 

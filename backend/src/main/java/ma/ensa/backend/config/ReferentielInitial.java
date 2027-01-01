@@ -43,7 +43,7 @@ public class ReferentielInitial implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         for (String[] f : FILIERES) {
-            // Cycle ingénieur de 5 ans (2 années préparatoires + 3 années de filière) : la 5e année ouvre le PFE (RG16)
+            // Cycle ingénieur de 5 ans (2 années préparatoires + 3 années de filière) : la troisième année du cycle ouvre le PFE (RG16)
             Filiere filiere = filiereRepository.findByCode(f[0]).orElseGet(() -> new Filiere(f[0], f[1], 5));
             filiere.setNom(f[1]);
             filiere.setDepartement(f[2]);

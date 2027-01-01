@@ -6,16 +6,18 @@ import { CI } from "../coordinator/coordIcons";
 import { controleTaille, LIMITE_MO, tailleLisible } from "../../services/fichiers";
 import { BarreFiltres } from "../espace/Filtrage";
 import { Bouton, Carte, Champ, Coeur, Compatibilite, EnTete, Fenetre, Filtres, Rebours, TYPES_OFFRE, TypeOffre, fmtDate, pluriel, tauxCompatibilite, useApi, useToast } from "../espace/ui";
+import { anneeCycle } from "../espace/libelles";
 
 const AUCUN = { q: "", type: "", ville: "", entrepriseId: "", competenceId: "", duree: "" };
 // Chaque année voit les offres de son stage et des années suivantes ; elle postule seulement aux siennes
 const ORDRE = ["STAGE_INITIATION", "STAGE_ETE", "PFE"];
-const ANNEE = { STAGE_INITIATION: "3e année", STAGE_ETE: "4e année", PFE: "5e année" };
+const ANNEE = { STAGE_INITIATION: "première année", STAGE_ETE: "deuxième année", PFE: "troisième année" };
 
 export default function Offres() {
   const { moi } = useOutletContext();
   const [filtres, setFiltres] = useState(AUCUN);
   const [page, setPage] = useState(0);
+  const [tri, setTri] = useState("limite");
   const [q, setQ] = useState("");
   useEffect(() => {
     const t = setTimeout(() => (setFiltres((f) => ({ ...f, q })), setPage(0)), 350);
@@ -23,6 +25,8 @@ export default function Offres() {
   }, [q]);
   const params = new URLSearchParams({ page, taille: 9 });
   Object.entries(filtres).forEach(([k, v]) => v && params.set(k, v));
+  const avecCompetences = moi?.competenceIds?.length > 0;
+  if (tri === "compatibilite") params.set("parCompatibilite", "true");
   const etat = useApi(`/api/offres?${params}`);
   const competences = useApi("/api/referentiel/competences");
   const entreprises = useApi("/api/offres/entreprises");
@@ -36,7 +40,6 @@ export default function Offres() {
   const favorisIds = useApi("/api/favoris/ids");
   const favorisListe = useApi("/api/favoris");
   const [vue, setVue] = useState("toutes");
-  const [tri, setTri] = useState("limite");
   const typesVisibles = ORDRE.slice(Math.max(0, ORDRE.indexOf(moi?.typeDeStage)));
   const monStage = (mes.data || []).find((c) => c.confirmee);
   const estFavori = (id) => (favorisIds.data || []).includes(id);
@@ -52,10 +55,10 @@ export default function Offres() {
 
   return (
     <>
-      <EnTete titre="Offres de stage et de PFE" sous={moi?.typeDeStage ? `En ${moi.anneeEtude}e année, vous postulez aux offres « ${TYPES_OFFRE[moi.typeDeStage]} ».` : ""} />
+      <EnTete titre="Offres de stage et de PFE" sous={moi?.typeDeStage ? `${anneeCycle(moi.anneeEtude)} : vous postulez aux offres « ${TYPES_OFFRE[moi.typeDeStage]} ».` : ""} />
       {monStage && <p className="es-alert es-alert--ok">Votre stage « {monStage.offre.titre} » est confirmé : vous pouvez consulter les offres, mais plus postuler cette année.</p>}
-      <BarreFiltres q={q} onQ={setQ} placeholder="Mot-clé, entreprise…" tri={tri} onTri={setTri}
-        tris={[{ id: "limite", label: "Date limite proche" }, { id: "compatibilite", label: "Plus compatibles" }]}
+      <BarreFiltres q={q} onQ={setQ} placeholder="Mot-clé, entreprise…" tri={tri} onTri={(t) => (setTri(t), setPage(0))}
+        tris={[{ id: "limite", label: "Date limite proche" }, avecCompetences && { id: "compatibilite", label: "Plus compatibles" }].filter(Boolean)}
         valeurs={filtres} onValeur={(id, v) => (setFiltres((f) => ({ ...f, [id]: v })), setPage(0))}
         onEffacer={() => (setFiltres(AUCUN), setQ(""), setPage(0))}
         champs={vue === "favoris" ? [] : [

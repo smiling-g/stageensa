@@ -99,7 +99,7 @@ public class ContexteUtilisateur {
     private static String profil(Utilisateur u) {
         if (u instanceof Etudiant e) {
             return "Profil : étudiant(e) " + e.getPrenom() + ", filière " + e.getFiliere().getNom()
-                    + ", " + e.getAnneeEtude() + "e année"
+                    + ", " + e.getLibelleAnnee()
                     + (e.estEnDerniereAnnee() ? " (dernière année)" : "")
                     + ", peut postuler seulement aux offres de type " + libelle(e.typeDeStage())
                     + ", CV dans le profil : " + (e.getCv() != null ? "oui" : "non")

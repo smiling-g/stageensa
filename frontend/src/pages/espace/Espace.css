@@ -324,3 +324,11 @@ small .es-rebours { margin-left: 0.3rem; }
 .es-signature__vue { display: grid; place-items: center; height: 130px; padding: 8px; border: 1px dashed #d9c3c3; border-radius: 12px; background: #fff; color: #7a6a6a; font-size: 0.85rem; }
 .es-signature__vue img { max-width: 100%; max-height: 112px; object-fit: contain; }
 .es-signature__toile { display: block; width: 100%; aspect-ratio: 720 / 300; border: 1px solid #d9c3c3; border-radius: 12px; background: #fff; cursor: crosshair; touch-action: none; }
+.es-versions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.es-versions > strong { flex-basis: 100%; }
+
+/* Notification : le bouton passe sous le message sur téléphone */
+@media (max-width: 560px) {
+  .es-timeline li header { flex-wrap: wrap; }
+}
+.es-sombre .co-filters button.is-on em { background: rgba(0, 0, 0, 0.25); }

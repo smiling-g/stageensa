@@ -57,7 +57,7 @@ public class ExportService {
             long candidatures = em.createQuery("select count(ca) from Candidature ca where ca.etudiant = :e", Long.class)
                     .setParameter("e", e).getSingleResult();
             ligne(sb, e.getNumeroEtudiant(), e.getNom(), e.getPrenom(), e.getEmail(), e.getFiliere().getCode(),
-                    e.getAnneeEtude() + "e année", candidatures);
+                    e.getLibelleAnnee(), candidatures);
         }
         return fichier("etudiants-sans-stage", c, sb);
     }
@@ -116,7 +116,7 @@ public class ExportService {
         Coordinateur coord = utilisateurCourant.coordinateur();
         AnneeUniversitaire annee = anneeId != null
                 ? anneeRepository.findById(anneeId).orElseThrow(() -> new ResourceNotFoundException("Année " + anneeId + " introuvable"))
-                : anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElse(null);
+                : anneeRepository.enCours().orElse(null);
         return new Contexte(annee == null ? -1L : annee.getId(), coord.getFiliere() == null ? -1L : coord.getFiliere().getId(),
                 annee == null ? "aucune-annee" : annee.getLibelle(), coord.getFiliere() == null ? null : coord.getFiliere().getCode());
     }

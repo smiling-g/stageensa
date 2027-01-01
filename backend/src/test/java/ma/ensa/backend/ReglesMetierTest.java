@@ -87,7 +87,7 @@ class ReglesMetierTest {
 
     @Test
     void rg16_pfeReserveALaDerniereAnnee_etALaFiliere() {
-        connecter("yassine.elidrissi@usms.ac.ma"); // IID, 4e année
+        connecter("yassine.elidrissi@usms.ac.ma"); // IID, deuxième année
         refusAvecRegle("RG16", () -> postuler("PFE Application web de gestion RH"));
         refusAvecRegle("RG16", () -> postuler("Stage d'été Administration réseaux")); // offre IRIC
     }

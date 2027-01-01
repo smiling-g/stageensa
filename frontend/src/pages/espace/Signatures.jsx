@@ -8,12 +8,13 @@ import { Bouton, Carte, Fenetre } from "./ui";
 
 const TEXTES = {
   entreprise: "Ils figurent sur les conventions que vous soumettez et sur les attestations que vous délivrez.",
+  etudiant: "Elle figure sur votre convention quand vous la signez en ligne. C'est facultatif : vous pouvez aussi signer à la main.",
   enseignant: "Elle figure sur les procès-verbaux des soutenances que vous notez.",
   coordinateur: "Ils figurent sur les conventions et les procès-verbaux que vous validez.",
 };
 
 export function CarteSignatures({ moi, setMoi, role, action }) {
-  const cachet = role !== "enseignant";
+  const cachet = role === "entreprise" || role === "coordinateur";
   const general = role === "coordinateur" && !moi?.filiere;
   return (
     <Carte titre={cachet ? "Signature et cachet électroniques" : "Signature électronique"}>
@@ -60,7 +61,7 @@ function ImageSignature({ type, titre, present, moi, setMoi, action, dessin, aid
         </label>
         {present && <Bouton icone="x" onClick={retirer}>Retirer</Bouton>}
       </div>
-      {dessiner && <Dessin onFermer={() => setDessiner(false)} onValider={deposer} />}
+      {dessiner && <DessinSignature onFermer={() => setDessiner(false)} onValider={deposer} />}
     </div>
   );
 }
@@ -69,7 +70,7 @@ const L = 720;
 const H = 300;
 
 /** Signature tracée à la souris ou au doigt, enregistrée en PNG transparent recadré autour du trait. */
-function Dessin({ onFermer, onValider }) {
+export function DessinSignature({ onFermer, onValider }) {
   const toile = useRef(null);
   const dernier = useRef(null);
   const zone = useRef(null); // rectangle qui contient le trait

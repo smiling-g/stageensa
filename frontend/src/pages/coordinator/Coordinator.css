@@ -604,6 +604,10 @@
   font-weight: 700;
   color: rgba(255, 255, 255, 0.8);
 }
+.co-card:not(.co-card--dark) > .co-card__head .co-pill {
+  border-color: var(--line);
+  color: var(--muted);
+}
 .co-kpis {
   list-style: none;
   display: grid;
