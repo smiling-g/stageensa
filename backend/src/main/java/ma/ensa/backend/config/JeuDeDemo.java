@@ -190,6 +190,7 @@ public class JeuDeDemo implements CommandLineRunner {
         for (String[] l : liste) {
             Entreprise e = new Entreprise(adresses.de(l[1]), l[2], l[3], l[4], l[5]);
             e.setStatutCompte(StatutCompteEntreprise.VALIDE);
+            CachetsDemo.ajouter(e);
             utilisateurRepository.save(e);
             TuteurEntreprise t = new TuteurEntreprise();
             t.setPrenom(l[6]);
@@ -486,7 +487,7 @@ public class JeuDeDemo implements CommandLineRunner {
             c.setNumero(String.format("CONV-%d-%04d", AUJOURDHUI.getYear(), ++numeroConvention2026)); // RG30
             var verification = authenticiteService.nouvelleVerification();
             byte[] pdf = pdfService.generer(c, encadrant < 0 ? null : enseignants.get(encadrant),
-                    coordinateurs.get(cand.getEtudiant().getFiliere().getCode()).getNomComplet(), verification, LocalDate.now());
+                    coordinateurs.get(cand.getEtudiant().getFiliere().getCode()).getNomComplet(), verification, LocalDate.now(), null, null);
             c.setPdf(new Fichier(c.getNumero() + ".pdf", "application/pdf", pdf));
             authenticiteService.enregistrer(verification, TypeDocument.CONVENTION, c, pdf, false);
         }

@@ -16,11 +16,19 @@ import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 
 import ma.ensa.backend.commun.PdfMiseEnPage;
+import ma.ensa.backend.commun.PdfMiseEnPage.Signataire;
 import ma.ensa.backend.suivi.EvaluationTuteur;
+import ma.ensa.backend.utilisateur.SignatureService;
 
 /** F6.5, RG43 : génère le procès-verbal de soutenance (OpenPDF), avec la mise en page commune. */
 @Service
 public class ProcesVerbalPdfService {
+
+    private final SignatureService signatureService;
+
+    public ProcesVerbalPdfService(SignatureService signatureService) {
+        this.signatureService = signatureService;
+    }
 
     private static final DateTimeFormatter DATE_HEURE = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm");
     private static final Font GRANDE_NOTE = new Font(Font.HELVETICA, 26, Font.BOLD, PdfMiseEnPage.ROUGE_FONCE);
@@ -29,9 +37,10 @@ public class ProcesVerbalPdfService {
     /**
      * @param verification code et lien imprimés dans le QR code (null : pas de cadre d'authenticité)
      * @param dateValidation date de validation du PV (gardée telle quelle si le PDF est régénéré)
+     * @param pourEcole coordinateur qui valide et cachet de l'école (null : tout le monde signe à la main)
      */
     public byte[] generer(Soutenance s, Double moyenneJury, EvaluationTuteur evaluation,
-            PdfMiseEnPage.Verification verification, LocalDate dateValidation) {
+            PdfMiseEnPage.Verification verification, LocalDate dateValidation, Signataire pourEcole) {
         var c = s.getConvention();
         var etudiant = c.getCandidature().getEtudiant();
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
@@ -101,13 +110,15 @@ public class ProcesVerbalPdfService {
                 + ". Les notes sont verrouillées : toute modification exige un déverrouillage motivé par le coordinateur."));
 
         var membres = s.getJury().getMembres();
-        String[] titres = new String[membres.size()];
-        String[] noms = new String[membres.size()];
+        // Trois membres du jury, puis l'école avec son cachet
+        Signataire[] cadres = new Signataire[membres.size() + 1];
         for (int i = 0; i < membres.size(); i++) {
-            titres[i] = libelle(membres.get(i).getRole());
-            noms[i] = membres.get(i).getEnseignant().getNomComplet();
+            var m = membres.get(i);
+            cadres[i] = pourEcole == null ? Signataire.aLaMain(libelle(m.getRole()), m.getEnseignant().getNomComplet(), false)
+                    : signatureService.enseignant(libelle(m.getRole()), m.getEnseignant(), dateValidation);
         }
-        PdfMiseEnPage.signatures(doc, titres, noms);
+        cadres[membres.size()] = pourEcole != null ? pourEcole : Signataire.aLaMain("Pour l'école", "ENSA Khouribga", true);
+        PdfMiseEnPage.signatures(doc, 108, cadres);
         doc.close();
         return sortie.toByteArray();
     }

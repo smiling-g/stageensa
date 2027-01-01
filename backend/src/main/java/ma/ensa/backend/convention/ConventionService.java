@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import ma.ensa.backend.attestation.AttestationRepository;
 import ma.ensa.backend.candidature.Candidature;
 import ma.ensa.backend.candidature.StatutCandidature;
 import ma.ensa.backend.commun.AccesRefuseException;
@@ -39,6 +40,7 @@ import ma.ensa.backend.utilisateur.Coordinateur;
 import ma.ensa.backend.utilisateur.Enseignant;
 import ma.ensa.backend.utilisateur.Entreprise;
 import ma.ensa.backend.utilisateur.Etudiant;
+import ma.ensa.backend.utilisateur.SignatureService;
 import ma.ensa.backend.utilisateur.TuteurEntreprise;
 import ma.ensa.backend.utilisateur.TuteurEntrepriseRepository;
 import ma.ensa.backend.utilisateur.Utilisateur;
@@ -68,6 +70,8 @@ public class ConventionService {
     private final AffectationService affectationService;
     private final EvaluationTuteurRepository evaluationRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final AttestationRepository attestationRepository;
+    private final SignatureService signatureService;
 
     public ConventionService(ConventionRepository conventionRepository, TuteurEntrepriseRepository tuteurRepository,
             ConventionPdfService pdfService, UtilisateurCourant utilisateurCourant,
@@ -75,7 +79,10 @@ public class ConventionService {
             ParametreService parametreService, AffectationRepository affectationRepository,
             SoutenanceRepository soutenanceRepository, AuthenticiteService authenticiteService,
             AffectationService affectationService, EvaluationTuteurRepository evaluationRepository,
-            UtilisateurRepository utilisateurRepository) {
+            UtilisateurRepository utilisateurRepository, AttestationRepository attestationRepository,
+            SignatureService signatureService) {
+        this.signatureService = signatureService;
+        this.attestationRepository = attestationRepository;
         this.affectationService = affectationService;
         this.evaluationRepository = evaluationRepository;
         this.utilisateurRepository = utilisateurRepository;
@@ -197,7 +204,7 @@ public class ConventionService {
         c.setStatut(StatutConvention.VALIDEE);
         c.setMotifRefus(null);
         // RG30 : PDF généré à partir de la version validée, avec son QR code de vérification (ajout)
-        emettrePdf(c, LocalDate.now(), true);
+        emettrePdf(c, LocalDate.now(), true, coord);
         historiqueService.enregistrer(coord, "CONVENTION", c.getId(), Decision.VALIDE, null);
         String msg = "La convention " + c.getNumero() + " est validée. Encadrant pédagogique : "
                 + affectation.getEnseignant().getNomComplet() + ". ";
@@ -322,7 +329,7 @@ public class ConventionService {
                     + (ancien == null ? "." : " : un avenant a été ajouté à votre convention."));
         } else {
             LocalDate dateValidation = c.getPdf() == null ? LocalDate.now() : c.getPdf().getDateDepot().toLocalDate();
-            emettrePdf(c, dateValidation, true);
+            emettrePdf(c, dateValidation, true, coord);
             boolean dejaDeposee = c.getVersionSignee() != null;
             if (dejaDeposee) {
                 c.setVersionSignee(null);
@@ -405,7 +412,7 @@ public class ConventionService {
         return reponses(liste);
     }
 
-    /** Une seule requête pour tous les encadrants et une seule pour les évaluations, même pour une longue liste. */
+    /** Une seule requête pour les encadrants, une pour les évaluations, une pour les attestations, même pour une longue liste. */
     @Transactional(readOnly = true)
     public List<ConventionResponse> reponses(List<Convention> liste) {
         if (liste.isEmpty()) return List.of();
@@ -413,7 +420,10 @@ public class ConventionService {
         Map<Long, Enseignant> encadrants = new HashMap<>();
         affectationRepository.findByConventionIdIn(ids).forEach(a -> encadrants.put(a.getConvention().getId(), a.getEnseignant()));
         Set<Long> evaluees = new HashSet<>(evaluationRepository.conventionsEvaluees(ids));
-        return liste.stream().map(c -> ConventionResponse.de(c, encadrants.get(c.getId()), evaluees.contains(c.getId()))).toList();
+        Map<Long, String> attestations = new HashMap<>();
+        attestationRepository.numerosParConvention(ids).forEach(l -> attestations.put((Long) l[0], (String) l[1]));
+        return liste.stream().map(c -> ConventionResponse.de(c, encadrants.get(c.getId()), evaluees.contains(c.getId()),
+                attestations.get(c.getId()))).toList();
     }
 
     private ConventionResponse reponse(Convention c) {
@@ -439,18 +449,24 @@ public class ConventionService {
             // PDF émis avant l'ajout du QR code : on garde son empreinte (les copies déjà téléchargées restent
             // reconnues) et on le régénère une fois, avec le QR code et la date de validation d'origine.
             authenticiteService.enregistrerAncien(TypeDocument.CONVENTION, c, actuel.getContenu());
-            return emettrePdf(c, actuel.getDateDepot().toLocalDate(), false);
+            return emettrePdf(c, actuel.getDateDepot().toLocalDate(), false, null);
         }
         return actuel;
     }
 
-    /** PDF de la convention avec son code et son QR code de vérification, enregistré dans le registre des documents. */
-    private Fichier emettrePdf(Convention c, LocalDate dateValidation, boolean remplacerAnciens) {
+    /**
+     * PDF de la convention avec son code et son QR code de vérification, enregistré dans le registre des documents.
+     * @param signataire coordinateur qui valide : sa signature, le cachet de l'école, et ceux de l'entreprise (qui a soumis
+     *                   la convention) sont placés sur le PDF s'ils sont dans leurs profils. null : tout le monde signe à la main.
+     */
+    private Fichier emettrePdf(Convention c, LocalDate dateValidation, boolean remplacerAnciens, Coordinateur signataire) {
         var verification = authenticiteService.nouvelleVerification();
         var filiere = c.getCandidature().getEtudiant().getFiliere();
         String coordinateur = utilisateurRepository.coordinateursDeLaFiliere(filiere.getId()).stream().findFirst()
                 .map(Coordinateur::getNomComplet).orElse(null);
-        byte[] octets = pdfService.generer(c, encadrantDe(c), coordinateur, verification, dateValidation);
+        byte[] octets = pdfService.generer(c, encadrantDe(c), coordinateur, verification, dateValidation,
+                signataire == null ? null : signatureService.entreprise("L'entreprise", c.getCandidature().getOffre().getEntreprise(), LocalDate.now()),
+                signataire == null ? null : signatureService.ecole("L'établissement", signataire, LocalDate.now()));
         Fichier f = new Fichier(c.getNumero() + ".pdf", "application/pdf", octets);
         c.setPdf(f);
         authenticiteService.enregistrer(verification, TypeDocument.CONVENTION, c, octets, remplacerAnciens);

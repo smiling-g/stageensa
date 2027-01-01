@@ -21,12 +21,14 @@ export function DetailConvention({ c, montrer }) {
           ["Période", c.dateDebut ? `${fmtDate(c.dateDebut)} → ${fmtDate(c.dateFin)}` : "—"], ["Sujet", c.sujet], ["Missions", c.missions],
           ["Gratification", c.gratificationMensuelle ? `${Number(c.gratificationMensuelle).toLocaleString("fr-FR")} MAD / mois` : "Aucune"],
           ["Année", c.anneeUniversitaire], c.motifRefus && [c.statut === "ANNULEE" ? "Motif de l'annulation" : "Motif du refus", c.motifRefus], c.motifRejetSignature && ["Version signée rejetée", c.motifRejetSignature],
+          c.attestation && ["Attestation de fin de stage", `${c.attestation} · délivrée par l'entreprise`],
           c.noteFinale != null && ["Note finale", `${c.noteFinale} / 20 · ${c.admis ? "admis" : "non admis"}${c.mention ? " · " + libelle(c.mention) : ""}`],
         ].filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd style={{ whiteSpace: "pre-line" }}>{v || "—"}</dd></div>)}
       </dl>
       <div className="es-actions">
         {c.pdfDisponible && <BoutonPdf chemin={`/api/conventions/${c.id}/pdf`} onErreur={(m) => montrer(m, true)}>PDF {c.numero}</BoutonPdf>}
         {c.versionSigneeDisponible && <BoutonPdf chemin={`/api/conventions/${c.id}/version-signee`} onErreur={(m) => montrer(m, true)}>Version signée</BoutonPdf>}
+        {c.attestation && <BoutonPdf chemin={`/api/conventions/${c.id}/attestation`} onErreur={(m) => montrer(m, true)}>Attestation de fin de stage</BoutonPdf>}
       </div>
       {c.avenants.length > 0 && (
         <div className="co-history">
@@ -65,7 +67,7 @@ export default function Convention() {
                 {c.signatureAVerifier && <p className="es-alert es-alert--ok">Version signée déposée : le coordinateur la vérifie.</p>}
                 {c.statut === "VALIDEE" && !c.signatureAVerifier && (
                   <div className={`es-alert ${c.motifRejetSignature ? "es-alert--ko" : "es-alert--ok"}`}>
-                    {c.motifRejetSignature ? `${c.motifRejetSignature} Déposez un nouveau fichier signé.` : `Téléchargez le PDF, faites-le signer, puis déposez la version signée avant le ${fmtDate(c.dateDebut)}.`}
+                    {c.motifRejetSignature ? `${c.motifRejetSignature} Déposez un nouveau fichier signé.` : `Téléchargez le PDF, signez-le et complétez les signatures ou cachets qui manquent, puis déposez la version signée avant le ${fmtDate(c.dateDebut)}.`}
                     <div className="es-actions">
                       <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
                         Déposer la version signée (PDF)
@@ -75,6 +77,7 @@ export default function Convention() {
                     </div>
                   </div>
                 )}
+                {c.attestation && <p className="es-alert es-alert--ok">Votre attestation de fin de stage est prête. Votre coordinateur la voit aussi : vous n'avez pas à la lui envoyer.</p>}
                 <DetailConvention c={c} montrer={montrer} />
               </Carte>
             ))

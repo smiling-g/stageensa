@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { CarteSoutenance } from "../etudiant/Suivi";
+import { RappelSignature } from "../espace/Signatures";
 import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
 import { Bouton, Carte, Chargement, EnTete, Filtres, Statut, useApi, useToast } from "../espace/ui";
 import { libelle } from "../espace/libelles";
@@ -32,6 +33,7 @@ export default function Jurys() {
   return (
     <>
       <EnTete titre="Soutenances et notes" sous="Vous voyez votre note et la moyenne du jury, pas les notes des autres membres." />
+      <RappelSignature document="les procès-verbaux" />
       <BarreFiltres {...f.barre} placeholder="Étudiant ou sujet…">
         <Filtres options={ONGLETS} valeur={onglet} onChange={setOnglet} compte={(k) => toutes.filter((s) => k === "ALL" || etatSoutenance(s, maNote(s)) === k).length} />
       </BarreFiltres>

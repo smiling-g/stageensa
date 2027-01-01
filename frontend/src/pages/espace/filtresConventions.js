@@ -10,6 +10,12 @@ export const FILTRES_CONVENTION = [
   { id: "VALIDEE", label: "À signer" }, { id: "SIGNATURE", label: "Signature à vérifier" }, { id: "SIGNEE", label: "Signées" }, { id: "ANNULEE", label: "Annulées" },
 ];
 
+/** Attestation de fin de stage : seulement pour un stage signé. */
+export const CHAMP_ATTESTATION = {
+  id: "attestation", label: "Attestation de fin de stage", tous: "Toutes",
+  valeur: (x) => (x.attestation ? "Délivrée" : x.statut === "SIGNEE" ? "Pas encore délivrée" : null),
+};
+
 export function useFiltresConventions(liste, { entreprise = true, annee = true } = {}) {
   return useFiltrage(liste, {
     texte: (x) => [x.numero, x.etudiant, x.entreprise, x.sujet, x.offre, x.encadrant].join(" "),
@@ -18,6 +24,7 @@ export function useFiltresConventions(liste, { entreprise = true, annee = true }
       { id: "filiere", label: "Filière", tous: "Toutes", valeur: (x) => x.filiere },
       entreprise && { id: "entreprise", label: "Entreprise", tous: "Toutes", valeur: (x) => x.entreprise },
       { id: "encadrant", label: "Encadrant", valeur: (x) => x.encadrant },
+      CHAMP_ATTESTATION,
       annee && { id: "annee", label: "Année universitaire", tous: "Toutes", valeur: (x) => x.anneeUniversitaire },
       { id: "debut", label: "Début du stage", type: "periode", valeur: (x) => x.dateDebut },
     ].filter(Boolean),

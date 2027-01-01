@@ -19,6 +19,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityManager;
+import ma.ensa.backend.attestation.AttestationService;
 import ma.ensa.backend.authenticite.AuthenticiteService;
 import ma.ensa.backend.candidature.Candidature;
 import ma.ensa.backend.candidature.CandidatureService;
@@ -41,7 +42,9 @@ import ma.ensa.backend.suivi.SuiviService;
 import ma.ensa.backend.suivi.dto.SuiviDtos;
 import ma.ensa.backend.transversal.JournalController;
 import ma.ensa.backend.utilisateur.Enseignant;
+import ma.ensa.backend.utilisateur.Entreprise;
 import ma.ensa.backend.utilisateur.Role;
+import ma.ensa.backend.utilisateur.SignatureService;
 import ma.ensa.backend.utilisateur.TuteurService;
 import ma.ensa.backend.utilisateur.Utilisateur;
 import ma.ensa.backend.utilisateur.UtilisateurRepository;
@@ -65,6 +68,8 @@ class NouvellesReglesTest {
     @Autowired private TuteurService tuteurService;
     @Autowired private CompteService compteService;
     @Autowired private JournalController journal;
+    @Autowired private AttestationService attestationService;
+    @Autowired private SignatureService signatureService;
     @Autowired private AuthenticiteService authenticiteService;
     @Autowired private UtilisateurRepository utilisateurRepository;
     @Autowired private JwtService jwtService;
@@ -327,6 +332,114 @@ class NouvellesReglesTest {
         assertNotNull(etudiant.noteFinale());
         assertNotNull(etudiant.mention());
         assertThrows(AccesRefuseException.class, () -> soutenanceService.pdfPv(s.getId()));
+    }
+
+    // ---------- Attestation de fin de stage ----------
+
+    @Test
+    void lAttestationEstDelivreeUneFoisApresLEvaluationEtVueParLeCoordinateur() {
+        Long id = convention("imane.chraibi@usms.ac.ma").getId(); // IID, stage terminé chez OCP
+        Entreprise ocp = (Entreprise) utilisateurRepository.findByEmailIgnoreCase("rh@ocp-demo.ma").orElseThrow();
+        var signature = ocp.getSignature();
+        connecter("rh@ocp-demo.ma");
+        refus("Évaluez d'abord", () -> attestationService.delivrer(id));
+        suiviService.evaluer(id, new SuiviDtos.EvaluationRequest("Très bien",
+                suiviService.criteres().stream().map(c -> new SuiviDtos.NoteCritereRequest(c.id(), 17)).toList()));
+        assertTrue(conventionService.detail(id).attestationADelivrer());
+        ocp.setSignature(null);
+        refus("votre signature et votre cachet", () -> attestationService.delivrer(id));
+        ocp.setSignature(signature);
+        var vue = attestationService.delivrer(id);
+        assertTrue(vue.attestation().matches("ATT-\\d{4}-\\d{4}"), vue.attestation());
+        assertFalse(vue.attestationADelivrer());
+        refus("déjà délivrée", () -> attestationService.delivrer(id));
+
+        byte[] pdf = attestationService.pdf(id).getContenu();
+        String texte = texte(pdf);
+        assertTrue(texte.contains("ATTESTATION DE FIN DE STAGE") && texte.contains("Imane Chraibi") && texte.contains(vue.attestation()), texte);
+        assertFalse(texte.contains("17") && texte.contains("/ 20"), "pas de note sur l'attestation");
+
+        // L'étudiante est prévenue ; aucun coordinateur ne l'est, mais celui de sa filière la voit
+        List<String> prevenus = em.createQuery("select n.destinataire.email from Notification n where n.type = 'ATTESTATION_DELIVREE'", String.class).getResultList();
+        assertEquals(List.of("imane.chraibi@usms.ac.ma"), prevenus);
+        connecter("coord.iid@ensa.ma");
+        assertEquals(vue.attestation(), conventionService.mesConventions().stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow().attestation());
+        assertNotNull(attestationService.pdf(id));
+        connecter("coord.gi@ensa.ma");
+        assertThrows(AccesRefuseException.class, () -> attestationService.pdf(id));
+        connecter(SARA);
+        assertThrows(AccesRefuseException.class, () -> attestationService.pdf(id));
+        assertThrows(AccesRefuseException.class, () -> attestationService.delivrer(id));
+        connecter("imane.chraibi@usms.ac.ma");
+        assertArrayEquals(pdf, attestationService.pdf(id).getContenu());
+
+        // QR code et fichier reconnus par la page publique, fichier modifié refusé
+        String code = em.createQuery("select a.code from Attestation a where a.convention.id = :id", String.class).setParameter("id", id).getSingleResult();
+        var verif = authenticiteService.verifierCode(code);
+        assertEquals("AUTHENTIQUE", verif.etat());
+        assertEquals("ATTESTATION", verif.type());
+        assertEquals("Imane C.", verif.etudiant());
+        assertEquals("AUTHENTIQUE", authenticiteService.verifierFichier(new MockMultipartFile("fichier", "a.pdf", "application/pdf", pdf)).etat());
+        pdf[pdf.length / 2] ^= 1;
+        assertEquals("INCONNU", authenticiteService.verifierFichier(new MockMultipartFile("fichier", "a.pdf", "application/pdf", pdf)).etat());
+    }
+
+    @Test
+    void signaturesEtCachetsElectroniquesSontPlacesSurLesDocuments() throws Exception {
+        var image = new java.awt.image.BufferedImage(200, 90, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var octets = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "png", octets);
+        var png = new MockMultipartFile("fichier", "s.png", "image/png", octets.toByteArray());
+
+        // Chacun gère ses propres images ; l'étudiant n'en a pas, l'enseignant n'a pas de cachet
+        connecter(SARA);
+        assertThrows(AccesRefuseException.class, () -> signatureService.deposer(SignatureService.Image.SIGNATURE, png));
+        connecter("enseignant@ensa.ma");
+        assertThrows(AccesRefuseException.class, () -> signatureService.deposer(SignatureService.Image.CACHET, png));
+        refus("PNG et JPG", () -> signatureService.deposer(SignatureService.Image.SIGNATURE, PDF));
+        refus("illisible", () -> signatureService.deposer(SignatureService.Image.SIGNATURE, new MockMultipartFile("fichier", "x.png", "image/png",
+                new byte[] {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 1, 2, 3})));
+        connecter(GENERAL);
+        signatureService.deposer(SignatureService.Image.CACHET, png); // cachet de l'école, commun à toutes les filières
+        connecter("coord.iid@ensa.ma");
+        signatureService.deposer(SignatureService.Image.SIGNATURE, png);
+
+        // Convention : l'entreprise qui l'a soumise et l'école qui la valide
+        Convention c = conventionDeSaraConfirmee();
+        Entreprise e = c.getCandidature().getOffre().getEntreprise();
+        connecter(e.getEmail());
+        Long tuteur = tuteurService.mesTuteurs().get(0).id();
+        conventionService.completer(c.getId(), new ma.ensa.backend.convention.dto.ConventionRequest(tuteur, null, null, null, null, null));
+        conventionService.soumettre(c.getId());
+        connecter("coord.iid@ensa.ma");
+        conventionService.valider(c.getId(), enseignant("nadia.bennani@ensa.ma"));
+        byte[] pdf = Fichiers.charger(conventionService.pdf(c.getId())).getContenu();
+        assertEquals(2, texte(pdf).split("Signé en ligne le", -1).length - 1, "entreprise et école ; l'étudiante signe elle-même");
+        try (var doc = Loader.loadPDF(pdf)) {
+            assertTrue(doc.getNumberOfPages() <= 2);
+        }
+    }
+
+    /** Sans transaction autour, comme en vrai : la réponse doit être complète pour un coordinateur de filière aussi. */
+    @Test
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    void unCoordinateurDeFiliereAjouteEtRetireSaSignature() throws Exception {
+        var octets = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(60, 30, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", octets);
+        connecter("coord.iid@ensa.ma");
+        var vue = signatureService.deposer(SignatureService.Image.SIGNATURE, new MockMultipartFile("fichier", "s.png", "image/png", octets.toByteArray()));
+        assertTrue(vue.signatureDisponible());
+        assertEquals("IID", vue.filiere());
+        assertArrayEquals(octets.toByteArray(), signatureService.image(SignatureService.Image.SIGNATURE).getContenu());
+        assertFalse(signatureService.retirer(SignatureService.Image.SIGNATURE).signatureDisponible());
+    }
+
+    @Test
+    void pasDAttestationAvantLaFinDuStage() {
+        var enCours = em.createQuery("select c from Convention c where c.statut = :s and c.dateFin > :d", Convention.class)
+                .setParameter("s", StatutConvention.SIGNEE).setParameter("d", java.time.LocalDate.now()).setMaxResults(1).getSingleResult();
+        connecter(enCours.getCandidature().getOffre().getEntreprise().getEmail());
+        refus("après la fin du stage", () -> attestationService.delivrer(enCours.getId()));
     }
 
     // ---------- Année choisie et comptes ----------

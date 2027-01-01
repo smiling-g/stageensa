@@ -3,6 +3,7 @@ package ma.ensa.backend.utilisateur;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.*;
+import ma.ensa.backend.commun.Fichier;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -35,6 +36,14 @@ public abstract class Utilisateur {
     private boolean actif = true;
 
     private LocalDateTime dateCreation = LocalDateTime.now();
+
+    // Images placées sur les PDF que cette personne signe (entreprise, enseignant, coordinateur) ; facultatives
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    private Fichier signature;
+
+    // Cachet de l'entreprise, ou de l'école pour un coordinateur
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    private Fichier cachet;
 
     protected Utilisateur(String email, Role role) {
         this.email = email;

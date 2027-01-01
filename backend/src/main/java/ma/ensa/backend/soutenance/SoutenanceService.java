@@ -42,6 +42,7 @@ import ma.ensa.backend.transversal.ParametreService;
 import ma.ensa.backend.utilisateur.Coordinateur;
 import ma.ensa.backend.utilisateur.Enseignant;
 import ma.ensa.backend.utilisateur.Etudiant;
+import ma.ensa.backend.utilisateur.SignatureService;
 import ma.ensa.backend.utilisateur.Utilisateur;
 import ma.ensa.backend.utilisateur.UtilisateurRepository;
 
@@ -68,6 +69,7 @@ public class SoutenanceService {
     private final NotificationService notificationService;
     private final AuthenticiteService authenticiteService;
     private final ApplicationEventPublisher evenements;
+    private final SignatureService signatureService;
 
     public SoutenanceService(SoutenanceRepository soutenanceRepository, RapportFinalRepository rapportFinalRepository,
             ProcesVerbalRepository pvRepository, ConventionRepository conventionRepository,
@@ -75,7 +77,8 @@ public class SoutenanceService {
             SalleRepository salleRepository, UtilisateurRepository utilisateurRepository,
             UtilisateurCourant utilisateurCourant, ParametreService parametreService, NoteFinaleService noteFinaleService,
             ProcesVerbalPdfService pvPdfService, HistoriqueService historiqueService, NotificationService notificationService,
-            AuthenticiteService authenticiteService, ApplicationEventPublisher evenements) {
+            AuthenticiteService authenticiteService, ApplicationEventPublisher evenements, SignatureService signatureService) {
+        this.signatureService = signatureService;
         this.soutenanceRepository = soutenanceRepository;
         this.rapportFinalRepository = rapportFinalRepository;
         this.pvRepository = pvRepository;
@@ -288,7 +291,7 @@ public class SoutenanceService {
         pv.setDateValidation(LocalDateTime.now());
         pvRepository.save(pv);
         // Le nouveau PV remplace le précédent (s'il y a eu un déverrouillage des notes)
-        emettrePv(pv, moyenneJury, evaluation, true);
+        emettrePv(pv, moyenneJury, evaluation, true, coord);
         historiqueService.enregistrer(coord, "PROCES_VERBAL", pv.getId(), Decision.VALIDE, null);
         notificationService.notifier(c.getCandidature().getEtudiant(), "RESULTAT_PFE", "Votre note finale est " + c.getNoteFinale()
                 + "/20 : " + (Boolean.TRUE.equals(c.getAdmis()) ? "admis(e)" : "ajourné(e)") + ".");
@@ -328,17 +331,19 @@ public class SoutenanceService {
         if (pv.isValide() && evaluation.isPresent() && moyenneJury != null && !authenticiteService.estEnregistre(actuel.getContenu())) {
             // PV émis avant l'ajout du QR code : empreinte gardée, puis régénéré une fois avec le QR code
             authenticiteService.enregistrerAncien(TypeDocument.PROCES_VERBAL, s.getConvention(), actuel.getContenu());
-            return emettrePv(pv, moyenneJury, evaluation.get(), false);
+            return emettrePv(pv, moyenneJury, evaluation.get(), false, null);
         }
         return actuel;
     }
 
     /** PDF du PV avec son code et son QR code de vérification, enregistré dans le registre des documents. */
-    private Fichier emettrePv(ProcesVerbal pv, Double moyenneJury, EvaluationTuteur evaluation, boolean remplacerAnciens) {
+    private Fichier emettrePv(ProcesVerbal pv, Double moyenneJury, EvaluationTuteur evaluation, boolean remplacerAnciens,
+            Coordinateur signataire) {
         Convention c = pv.getSoutenance().getConvention();
         var verification = authenticiteService.nouvelleVerification();
         LocalDate dateValidation = pv.getDateValidation() == null ? LocalDate.now() : pv.getDateValidation().toLocalDate();
-        byte[] octets = pvPdfService.generer(pv.getSoutenance(), moyenneJury, evaluation, verification, dateValidation);
+        byte[] octets = pvPdfService.generer(pv.getSoutenance(), moyenneJury, evaluation, verification, dateValidation,
+                signataire == null ? null : signatureService.ecole("Pour l'école", signataire, dateValidation));
         Fichier f = new Fichier("PV-" + c.getNumero() + ".pdf", "application/pdf", octets);
         pv.setPdf(f);
         authenticiteService.enregistrer(verification, TypeDocument.PROCES_VERBAL, c, octets, remplacerAnciens);

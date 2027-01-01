@@ -41,13 +41,16 @@ public record ConventionResponse(
         String encadrant,
         boolean signatureAVerifier,
         String motifRejetSignature,
-        boolean evaluee) {
+        boolean evaluee,
+        String attestation,
+        boolean attestationADelivrer) {
 
     public record AvenantResume(Long id, LocalDate dateAvenant, String motif, String modification) {
     }
 
-    /** encadrant : enseignant affecté au stage (null si aucun) ; evaluee : le tuteur a déjà évalué le stagiaire. */
-    public static ConventionResponse de(Convention c, Enseignant encadrant, boolean evaluee) {
+    /** encadrant : enseignant affecté au stage (null si aucun) ; evaluee : le tuteur a déjà évalué le stagiaire ;
+     *  attestation : numéro de l'attestation de fin de stage (null si pas encore délivrée). */
+    public static ConventionResponse de(Convention c, Enseignant encadrant, boolean evaluee, String attestation) {
         var cand = c.getCandidature();
         var et = cand.getEtudiant();
         var ent = cand.getOffre().getEntreprise();
@@ -60,6 +63,7 @@ public record ConventionResponse(
                 c.getAvenants().stream().map(a -> new AvenantResume(a.getId(), a.getDateAvenant(), a.getMotif(), a.getModification())).toList(),
                 c.getNoteFinale(), c.getAdmis(), c.getMention(),
                 encadrant == null ? null : encadrant.getId(), encadrant == null ? null : encadrant.getNomComplet(),
-                c.signatureAVerifier(), c.getMotifRejetSignature(), evaluee);
+                c.signatureAVerifier(), c.getMotifRejetSignature(), evaluee, attestation,
+                evaluee && attestation == null && c.getStatut() == StatutConvention.SIGNEE && !c.getAnneeUniversitaire().isCloturee());
     }
 }

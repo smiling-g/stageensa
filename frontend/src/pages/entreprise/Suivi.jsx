@@ -2,14 +2,16 @@
 import { useState } from "react";
 import { api } from "../../services/api";
 import { Rapports } from "../etudiant/Suivi";
+import { confirmer } from "../espace/confirmer";
+import { RappelSignature } from "../espace/Signatures";
 import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
-import { Bouton, Champ, Chargement, EnTete, Fiche, Filtres, Maitre, TYPES_OFFRE, Tableau, Vide, fmtDate, useApi, useToast } from "../espace/ui";
+import { Bouton, BoutonPdf, Champ, Chargement, EnTete, Fiche, Filtres, Maitre, TYPES_OFFRE, Tableau, Vide, fmtDate, useApi, useToast } from "../espace/ui";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 /** État d'un stage signé, du point de vue du tuteur. */
-const etatStage = (c) => (c.dateDebut > aujourdhui() ? "AVENIR" : c.dateFin >= aujourdhui() ? "ENCOURS" : c.evaluee ? "EVALUE" : "AEVALUER");
-const ETATS = { AVENIR: ["À venir", "draft"], ENCOURS: ["En cours", "info"], AEVALUER: ["À évaluer", "wait"], EVALUE: ["Évalué", "ok"] };
-const ONGLETS = [{ id: "ALL", label: "Tous" }, { id: "ENCOURS", label: "En cours" }, { id: "AEVALUER", label: "À évaluer" }, { id: "EVALUE", label: "Évalués" }];
+const etatStage = (c) => (c.dateDebut > aujourdhui() ? "AVENIR" : c.dateFin >= aujourdhui() ? "ENCOURS" : !c.evaluee ? "AEVALUER" : c.attestationADelivrer ? "AATTESTER" : "EVALUE");
+const ETATS = { AVENIR: ["À venir", "draft"], ENCOURS: ["En cours", "info"], AEVALUER: ["À évaluer", "wait"], AATTESTER: ["Attestation à délivrer", "wait"], EVALUE: ["Terminé", "ok"] };
+const ONGLETS = [{ id: "ALL", label: "Tous" }, { id: "ENCOURS", label: "En cours" }, { id: "AEVALUER", label: "À évaluer" }, { id: "AATTESTER", label: "Attestation à délivrer" }, { id: "EVALUE", label: "Terminés" }];
 const Etat = ({ c }) => { const [t, k] = ETATS[etatStage(c)]; return <span className={`co-status co-status--${k}`}>{t}</span>; };
 
 export default function Suivi() {
@@ -32,7 +34,7 @@ export default function Suivi() {
   });
   return (
     <>
-      <EnTete titre="Suivi des stagiaires" sous="Commentez les rapports pendant le stage, puis évaluez le stagiaire à la fin." />
+      <EnTete titre="Suivi des stagiaires" sous="Commentez les rapports pendant le stage, puis évaluez le stagiaire et délivrez son attestation à la fin." />
       <BarreFiltres {...f.barre} placeholder="Étudiant ou sujet…">
         <Filtres options={ONGLETS} valeur={onglet} onChange={setOnglet} compte={(k) => stages.filter((x) => k === "ALL" || etatStage(x) === k).length} />
       </BarreFiltres>
@@ -66,6 +68,10 @@ export default function Suivi() {
                     <Evaluation key={c.id} c={c} action={action} onEvaluee={etat.recharger} />
                   </div>
                   <div className="es-section">
+                    <h4>Attestation de fin de stage</h4>
+                    <Attestation c={c} action={action} montrer={montrer} onDelivree={etat.recharger} />
+                  </div>
+                  <div className="es-section">
                     <h4>Rapports d'avancement</h4>
                     <Rapports key={c.id} conventionId={c.id} montrer={montrer} action={action} peutCommenter />
                   </div>
@@ -76,6 +82,32 @@ export default function Suivi() {
         )}
       </Chargement>
       {element}
+    </>
+  );
+}
+
+/** Une seule attestation par stage, après l'évaluation : l'étudiant est prévenu, son coordinateur la voit directement. */
+function Attestation({ c, action, montrer, onDelivree }) {
+  if (c.attestation) {
+    return (
+      <>
+        <p className="es-muted">N° {c.attestation} · visible par l'étudiant et par le coordinateur de sa filière.</p>
+        <BoutonPdf chemin={`/api/conventions/${c.id}/attestation`} onErreur={(m) => montrer(m, true)}>Ouvrir l'attestation</BoutonPdf>
+      </>
+    );
+  }
+  if (!c.evaluee) return <Vide>À délivrer après la fin du stage et l'évaluation du stagiaire.</Vide>;
+  if (!c.attestationADelivrer) return <Vide>Aucune attestation : l'année universitaire de ce stage est clôturée.</Vide>;
+  const delivrer = async () => {
+    const ok = await confirmer(`L'attestation de ${c.etudiant}, du ${fmtDate(c.dateDebut)} au ${fmtDate(c.dateFin)}, sera créée en PDF avec votre signature, votre cachet et un QR code. Elle ne pourra plus être modifiée.`,
+      { titre: "Délivrer l'attestation ?", libelle: "Délivrer" });
+    if (ok && (await action(() => api.post(`/api/conventions/${c.id}/attestation`), "Attestation délivrée : l'étudiant est prévenu.", true))) onDelivree();
+  };
+  return (
+    <>
+      <p className="es-muted">Créée automatiquement à partir de la convention, sans la note. L'étudiant et le coordinateur de sa filière la voient aussitôt.</p>
+      <RappelSignature document="l'attestation" />
+      <Bouton variante="primary" icone="check" onClick={delivrer}>Délivrer l'attestation</Bouton>
     </>
   );
 }

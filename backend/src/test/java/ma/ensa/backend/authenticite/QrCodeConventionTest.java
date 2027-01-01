@@ -44,7 +44,7 @@ class QrCodeConventionTest {
 
     @Test
     void leQrCodeDuPdfOuvreLaPageDeVerification() throws Exception {
-        byte[] pdf = new ConventionPdfService().generer(convention(), new ma.ensa.backend.utilisateur.Enseignant("x@ensa.ma", "Tazi", "Youssef"), "Hind Alami", VERIF, LocalDate.of(2026, 12, 1));
+        byte[] pdf = new ConventionPdfService().generer(convention(), new ma.ensa.backend.utilisateur.Enseignant("x@ensa.ma", "Tazi", "Youssef"), "Hind Alami", VERIF, LocalDate.of(2026, 12, 1), null, null);
         try (PDDocument doc = Loader.loadPDF(pdf)) {
             String texte = new PDFTextStripper().getText(doc);
             assertTrue(texte.contains("7KQ2-M9XA-3PLD"), "le code est écrit en clair");
@@ -66,7 +66,7 @@ class QrCodeConventionTest {
 
     @Test
     void unSeulOctetChangeDonneUneAutreEmpreinte() {
-        byte[] pdf = new ConventionPdfService().generer(convention(), new ma.ensa.backend.utilisateur.Enseignant("x@ensa.ma", "Tazi", "Youssef"), "Hind Alami", VERIF, LocalDate.of(2026, 12, 1));
+        byte[] pdf = new ConventionPdfService().generer(convention(), new ma.ensa.backend.utilisateur.Enseignant("x@ensa.ma", "Tazi", "Youssef"), "Hind Alami", VERIF, LocalDate.of(2026, 12, 1), null, null);
         String avant = AuthenticiteService.empreinte(pdf);
         pdf[pdf.length / 2] ^= 1;
         assertEquals(64, avant.length());

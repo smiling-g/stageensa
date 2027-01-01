@@ -126,7 +126,7 @@ class AssistantTest {
                 "le mot « qu' » ne compte pas");
     }
 
-    /** Évaluation sur 63 questions courantes. Sans IA, Nis n'affiche que la première fiche ; avec IA, il en reçoit quatre. */
+    /** Évaluation sur environ 80 questions courantes. Sans IA, Nis n'affiche que la première fiche ; avec IA, il en reçoit quatre. */
     @Test
     void laBonneFicheArriveEnPremierSurLesQuestionsCourantes() throws IOException {
         List<String> questions;

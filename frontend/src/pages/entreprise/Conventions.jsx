@@ -4,6 +4,7 @@ import { api } from "../../services/api";
 import { DetailConvention, Etapes } from "../etudiant/Convention";
 import { etatConvention } from "../espace/filtresConventions";
 import { FILTRES_CONVENTION, useFiltresConventions } from "../espace/filtresConventions";
+import { RappelSignature } from "../espace/Signatures";
 import { BarreFiltres } from "../espace/Filtrage";
 import { Bouton, Champ, Chargement, EnTete, Fenetre, Fiche, Filtres, Maitre, Statut, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 
@@ -20,6 +21,7 @@ export default function Conventions() {
   return (
     <>
       <EnTete titre="Conventions de stage" sous="Complétez la convention, puis envoyez-la au coordinateur." />
+      <RappelSignature document="les conventions" />
       <BarreFiltres {...f.barre} placeholder="Étudiant, numéro, sujet…">
         <Filtres options={FILTRES_CONVENTION} valeur={onglet} onChange={setOnglet} compte={(k) => (k === "ALL" ? toutes.length : toutes.filter((x) => etatConvention(x) === k).length)} />
       </BarreFiltres>

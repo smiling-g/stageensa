@@ -361,7 +361,7 @@ export default function Register() {
         <section className="auth__form-side">
           <div className="auth__wrap auth__wrap--wide">
             {done ? (
-              <div className="auth__card" data-incliner="doux">
+              <div className="auth__card">
                 <Success role={done.role} email={done.email} />
               </div>
             ) : (
@@ -388,7 +388,7 @@ export default function Register() {
                   {role.hint}
                 </p>
 
-                <form className="auth__card" data-incliner="doux" onSubmit={onSubmit} noValidate>
+                <form className="auth__card" onSubmit={onSubmit} noValidate>
                   {serverError && (
                     <div className="auth__alert" role="alert">
                       {serverError}

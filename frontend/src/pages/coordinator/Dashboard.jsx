@@ -37,6 +37,12 @@ export default function Dashboard() {
         ].filter(Boolean);
         const mois = d.candidaturesParMois;
         const maxMois = Math.max(4, ...mois.map((m) => m.value));
+        const secteurs = (
+          <article className="co-card">
+            <header className="co-card__head"><h3>Offres par secteur</h3></header>
+            {d.repartitionSecteur.length ? <Donut items={d.repartitionSecteur.slice(0, 6)} cap="offres" /> : <p className="co-empty">Aucune offre publiée.</p>}
+          </article>
+        );
         return (
           <>
             <section className="co-hello">
@@ -60,13 +66,13 @@ export default function Dashboard() {
               ))}
             </section>
 
-            <section className={`co-grid ${moi?.filiere ? "" : "co-grid--hero"}`}>
+            <section className="co-grid co-grid--hero">
               <article className="co-card co-card--dark">
                 <header className="co-card__head">
                   <div>
                     <p className="co-eyebrow">Taux de placement</p>
                     <div className="co-bigstat">
-                      <strong><Compteur valeur={d.tauxPlacement} decimales={1} suffixe="%" /></strong>
+                      <strong><Compteur valeur={d.tauxPlacement} decimales={1} suffixe=" %" /></strong>
                       <span className="co-trend"><i>{CI.trend}</i> {d.kpis.signees} / {d.kpis.etudiants} étudiants avec convention signée</span>
                     </div>
                   </div>
@@ -90,22 +96,19 @@ export default function Dashboard() {
               </article>
 
               {/* Un coordinateur de filière n'a qu'une filière : son taux est déjà affiché à gauche */}
-              {!moi?.filiere && <article className="co-card">
+              {moi?.filiere ? secteurs : <article className="co-card">
                 <header className="co-card__head"><h3>Placement par filière</h3><small>conventions signées / étudiants</small></header>
                 <BarList
                   items={d.placementParFiliere.map((f) => ({ label: f.nom, value: f.taux, signees: f.signees, total: f.total }))}
                   max={100}
-                  format={(v) => `${v}%`}
+                  format={(v) => `${v.toLocaleString("fr-FR")} %`}
                   sub={(it) => `${it.signees} / ${it.total} étudiants avec convention signée`}
                 />
               </article>}
             </section>
 
-            <section className="co-grid co-grid--three">
-              <article className="co-card">
-                <header className="co-card__head"><h3>Offres par secteur</h3></header>
-                {d.repartitionSecteur.length ? <Donut items={d.repartitionSecteur.slice(0, 6)} cap="offres" /> : <p className="co-empty">Aucune offre publiée.</p>}
-              </article>
+            <section className={`co-grid ${moi?.filiere ? "co-grid--two" : "co-grid--three"}`}>
+              {!moi?.filiere && secteurs}
               <article className="co-card">
                 <header className="co-card__head"><h3>Offres par ville</h3></header>
                 {d.repartitionVille.length ? <BarList items={d.repartitionVille.slice(0, 6)} /> : <p className="co-empty">Aucune offre publiée.</p>}

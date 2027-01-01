@@ -5,6 +5,7 @@ import { api } from "../../services/api";
 import { LIMITE_MO } from "../../services/fichiers";
 import { SECTEURS, VILLES } from "../../services/register";
 import { confirmer } from "./confirmer";
+import { CarteSignatures } from "./Signatures";
 import { Bouton, BoutonPdf, Carte, Champ, Chargement, EnTete, Fenetre, Recherche, Tableau, useApi, useToast } from "./ui";
 
 function MotDePasse({ action }) {
@@ -230,6 +231,7 @@ export default function Profil() {
           </dl>
         </Carte>
       )}
+      {role !== "etudiant" && <div className="es-section"><CarteSignatures moi={moi} setMoi={setMoi} role={role} action={action} /></div>}
       <div className="es-section"><MotDePasse action={action} /></div>
       {element}
     </>

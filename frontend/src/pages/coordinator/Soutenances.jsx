@@ -5,6 +5,7 @@ import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { CarteSoutenance } from "../etudiant/Suivi";
 import { ChoixEnseignant } from "../espace/ChoixEnseignant";
+import { RappelSignature } from "../espace/Signatures";
 import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
 import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Motif, Statut, Tableau, fmtDate, useApi, useToast } from "../espace/ui";
 import { PastillePlagiat } from "../espace/Plagiat";
@@ -45,6 +46,7 @@ export default function Soutenances() {
       <EnTete titre="Soutenances" sous="Seuls les PFE sont soutenus, après la fin du stage.">
         {!lectureSeule && <Bouton onClick={() => setSalle(true)}>Ajouter une salle</Bouton>}
       </EnTete>
+      {!lectureSeule && <RappelSignature document="les procès-verbaux" />}
       {!lectureSeule && <Carte titre="PFE à planifier" extra={<span className="co-count">{aPlanifier.length}</span>}>
         <Tableau
           colonnes={[

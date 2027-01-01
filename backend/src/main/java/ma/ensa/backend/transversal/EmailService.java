@@ -52,6 +52,7 @@ public class EmailService {
             Map.entry("COMMENTAIRE", "Nouveau commentaire sur un rapport"),
             Map.entry("RAPPORT_EN_RETARD", "Rapport d'avancement en retard"),
             Map.entry("EVALUATION_TUTEUR", "Évaluation du tuteur"),
+            Map.entry("ATTESTATION_DELIVREE", "Votre attestation de fin de stage"),
             Map.entry("SOUTENANCE_PLANIFIEE", "Soutenance planifiée"),
             Map.entry("RESULTAT_PFE", "Résultat de votre PFE"),
             Map.entry("PV_DEVERROUILLE", "Notes de soutenance déverrouillées"));
@@ -89,7 +90,8 @@ public class EmailService {
             "OFFRE_VALIDEE", "OFFRE_REFUSEE", "COMPTE_VALIDE", "COMPTE_REFUSE",
             "CONVENTION_VALIDEE", "CONVENTION_REFUSEE", "CONVENTION_ANNULEE", "CONVENTION_NON_SIGNEE",
             "CANDIDATURE_ANNULEE", "CONVENTION_SIGNEE", "SIGNATURE_REJETEE",
-            "AFFECTATION", "RAPPORT_EN_RETARD", "SOUTENANCE_PLANIFIEE", "RESULTAT_PFE");
+            "AFFECTATION", "RAPPORT_EN_RETARD", "SOUTENANCE_PLANIFIEE", "RESULTAT_PFE",
+            "ATTESTATION_DELIVREE");
 
     public void notification(Utilisateur destinataire, String type, String message) {
         if (!IMPORTANTS.contains(type)) return;

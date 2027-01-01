@@ -147,7 +147,7 @@ export default function Login() {
               {role.hint}
             </p>
 
-            <form className="auth__card" data-incliner="doux" onSubmit={onSubmit} noValidate>
+            <form className="auth__card" onSubmit={onSubmit} noValidate>
               {serverError && (
                 <div className="auth__alert" role="alert">
                   {serverError}

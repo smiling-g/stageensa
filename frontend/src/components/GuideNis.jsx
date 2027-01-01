@@ -13,6 +13,15 @@ const Avatar3D = lazy(() => import("./Avatar3D"));
 
 const CLE_RANGE = "nistage.nis.range";
 const DUREE_BULLE = 11000;
+const CLE_VUES = "nistage.nis.pages";
+
+/** L'aide d'une page s'affiche toute seule à la première visite seulement ; ensuite, un clic sur Nis la rappelle. */
+function premiereVisite(pathname) {
+  const vues = JSON.parse(localStorage.getItem(CLE_VUES) || "[]");
+  if (vues.includes(pathname)) return false;
+  localStorage.setItem(CLE_VUES, JSON.stringify([...vues, pathname]));
+  return true;
+}
 
 export default function GuideNis() {
   const { pathname, hash } = useLocation();
@@ -50,7 +59,7 @@ export default function GuideNis() {
       } else if (bonjour !== null && pathname.startsWith("/espace/")) {
         sessionStorage.removeItem("nis.bonjour");
         parler({ geste: "joie", titre: `Bonjour ${bonjour}`.trim(), texte: page ? page.texte : "Content de te revoir !" });
-      } else if (page) {
+      } else if (page && premiereVisite(pathname)) {
         parler(page);
       } else {
         parler(null);

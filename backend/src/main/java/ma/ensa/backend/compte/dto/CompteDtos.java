@@ -77,7 +77,8 @@ public final class CompteDtos {
             String numeroEtudiant, String nom, String prenom, String filiere, Integer anneeEtude, Boolean derniereAnnee,
             List<String> competences, List<Long> competenceIds, String liensProfessionnels, Boolean cvDisponible,
             String raisonSociale, String secteur, String ville, String responsable, StatutCompteEntreprise statutCompte,
-            Boolean logoDisponible, ma.ensa.backend.offre.TypeOffre typeDeStage) {
+            Boolean logoDisponible, ma.ensa.backend.offre.TypeOffre typeDeStage,
+            boolean signatureDisponible, boolean cachetDisponible) {
 
         public static UtilisateurResponse de(Utilisateur u) {
             String numero = null, nom = null, prenom = null, filiere = null, liens = null;
@@ -112,7 +113,7 @@ public final class CompteDtos {
             }
             return new UtilisateurResponse(u.getId(), u.getEmail(), u.getRole(), u.isActif(), u.getNomComplet(),
                     u.getDateCreation(), numero, nom, prenom, filiere, annee, derniere, comp, compIds, liens, cv,
-                    rs, secteur, ville, resp, statut, logo, typeDeStage);
+                    rs, secteur, ville, resp, statut, logo, typeDeStage, u.getSignature() != null, u.getCachet() != null);
         }
     }
 

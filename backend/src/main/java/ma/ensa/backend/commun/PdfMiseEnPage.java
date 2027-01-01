@@ -252,26 +252,65 @@ public final class PdfMiseEnPage {
         return p;
     }
 
-    /** Cadres de signature : un par signataire (titre en gras, nom éventuel, « Signature et cachet »). */
-    public static void signatures(Document doc, String[] titres, String[] noms) {
-        PdfPTable t = new PdfPTable(titres.length);
+    /**
+     * Celui qui signe un document. Sans image (pas encore déposée dans son profil), la place reste libre
+     * pour signer à la main.
+     * @param cachetAttendu faux pour une personne qui n'a pas de cachet (étudiant, membre du jury)
+     * @param date jour de la signature en ligne
+     */
+    public record Signataire(String titre, String nom, boolean cachetAttendu, byte[] signature, byte[] cachet, LocalDate date) {
+
+        /** Signature à la main, sur le document imprimé. */
+        public static Signataire aLaMain(String titre, String nom, boolean cachetAttendu) {
+            return new Signataire(titre, nom, cachetAttendu, null, null, null);
+        }
+    }
+
+    /** Cadres de signature, côte à côte : titre, nom, puis la signature et le cachet électroniques (ou leur place). */
+    public static void signatures(Document doc, float hauteur, Signataire... signataires) {
+        PdfPTable t = new PdfPTable(signataires.length);
         t.setWidthPercentage(100);
-        t.setSpacingBefore(12);
-        for (int i = 0; i < titres.length; i++) {
+        t.setSpacingBefore(10);
+        t.setKeepTogether(true);
+        for (Signataire s : signataires) {
             Paragraph p = new Paragraph();
-            p.add(new Chunk(titres[i] + "\n", GRAS));
-            if (noms != null && noms[i] != null) p.add(new Chunk(noms[i] + "\n", NORMAL));
+            p.add(new Chunk(s.titre() + "\n", GRAS));
+            p.add(new Chunk(s.nom() == null ? "" : s.nom(), NORMAL));
             p.setLeading(13);
             PdfPCell c = new PdfPCell();
             c.addElement(p);
-            Paragraph mention = new Paragraph("\n\nSignature et cachet", PETIT_GRIS);
-            c.addElement(mention);
-            c.setFixedHeight(86);
+            float place = hauteur - 54;
+            PdfPTable images = new PdfPTable(s.cachetAttendu() ? 2 : 1);
+            images.setWidthPercentage(100);
+            images.setSpacingBefore(4);
+            images.addCell(celluleSignature(s.signature(), "Signature", place));
+            if (s.cachetAttendu()) images.addCell(celluleSignature(s.cachet(), "Cachet", place));
+            c.addElement(images);
+            boolean enLigne = s.date() != null && s.signature() != null;
+            if (enLigne) c.addElement(new Paragraph(9, "Signé en ligne le " + date(s.date()), PETIT_GRIS));
+            c.setFixedHeight(hauteur);
             c.setBorderColor(BORDURE);
-            c.setPadding(8);
+            c.setPadding(7);
+            c.setPaddingTop(3);
             t.addCell(c);
         }
         doc.add(t);
+    }
+
+    private static PdfPCell celluleSignature(byte[] octets, String libelle, float hauteur) {
+        Image img = octets == null ? null : image(octets);
+        PdfPCell c;
+        if (img == null) {
+            c = new PdfPCell(new Phrase(libelle, PETIT_GRIS));
+        } else {
+            c = new PdfPCell(img, true); // réduite pour tenir dans la cellule, sans déformation
+            c.setHorizontalAlignment(Element.ALIGN_CENTER);
+            c.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        }
+        c.setBorder(Rectangle.NO_BORDER);
+        c.setPadding(1);
+        c.setFixedHeight(hauteur);
+        return c;
     }
 
     public static String date(LocalDate d) {

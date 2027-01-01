@@ -131,14 +131,12 @@
 /* lignes de tableau en cascade + survol */
 .co-table tbody tr { animation: es-fade 0.35s ease both; transition: background 0.15s, transform 0.15s; }
 .co-table tbody tr:nth-child(-n + 12) { animation-delay: calc(var(--r, 0) * 25ms); }
-.co-table tbody tr:hover { transform: translateX(3px); }
 
 /* cartes et tuiles : relief au survol */
 .co-card { transition: box-shadow 0.25s, transform 0.25s; }
 .es-page .co-card:hover { box-shadow: 0 16px 40px rgba(43, 11, 18, 0.09); }
 .co-tile { transition: transform 0.2s, box-shadow 0.2s; }
 .co-tile:hover { transform: translateY(-4px); }
-.co-tile.has-items .co-tile__icon { animation: es-pulse 2.2s ease-out infinite; }
 
 /* boutons : enfoncement au clic + onde */
 .co-btn { position: relative; overflow: hidden; transition: transform 0.12s, box-shadow 0.2s, background 0.2s; }
@@ -152,7 +150,6 @@
 
 /* liens de la barre latérale */
 .co-link { transition: background 0.2s, transform 0.15s, padding 0.2s; }
-.co-link:hover { transform: translateX(3px); }
 .co-badge { animation: es-pop 0.4s ease both; }
 
 /* cloche : sonne quand il y a des notifications */
@@ -217,7 +214,7 @@ small .es-rebours { margin-left: 0.3rem; }
 
 /* bouton du thème */
 .es-theme svg { transition: transform 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
-.es-theme:hover svg { transform: rotate(40deg); }
+.es-theme:hover svg { transform: translateY(-2px); }
 
 /* =====================================================================
    Valeur ajoutée : mode sombre
@@ -318,3 +315,12 @@ small .es-rebours { margin-left: 0.3rem; }
 .ce-liste button:disabled { opacity: 0.5; cursor: not-allowed; }
 .ce-liste i { width: 16px; height: 16px; }
 .es-defile { max-height: 560px; overflow: auto; }
+.co-pagehead + .es-alert, .es-pagehead + .es-alert { margin-top: 0.9rem; }
+
+/* Signature et cachet électroniques (profil) */
+.es-signatures { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.2rem; margin-top: 0.8rem; }
+.es-signature h4 { margin: 0 0 0.5rem; }
+.es-signature .es-inline { margin-top: 0.6rem; flex-wrap: wrap; }
+.es-signature__vue { display: grid; place-items: center; height: 130px; padding: 8px; border: 1px dashed #d9c3c3; border-radius: 12px; background: #fff; color: #7a6a6a; font-size: 0.85rem; }
+.es-signature__vue img { max-width: 100%; max-height: 112px; object-fit: contain; }
+.es-signature__toile { display: block; width: 100%; aspect-ratio: 720 / 300; border: 1px solid #d9c3c3; border-radius: 12px; background: #fff; cursor: crosshair; touch-action: none; }

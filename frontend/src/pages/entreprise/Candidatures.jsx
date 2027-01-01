@@ -29,7 +29,7 @@ export default function Candidatures() {
       { id: "annee", label: "Année universitaire", tous: "Toutes", valeur: (x) => x.offre.anneeUniversitaire },
     ],
     tris: [
-      { id: "compat", label: "Plus compatibles d'abord", compare: (a, b) => (b.compatibilite ?? -1) - (a.compatibilite ?? -1) || a.dateCandidature.localeCompare(b.dateCandidature) },
+      { id: "compat", label: "Plus compatibles", compare: (a, b) => (b.compatibilite ?? -1) - (a.compatibilite ?? -1) || a.dateCandidature.localeCompare(b.dateCandidature) },
       { id: "recent", label: "Plus récentes", compare: (a, b) => b.dateCandidature.localeCompare(a.dateCandidature) },
       { id: "ancien", label: "Plus anciennes", compare: (a, b) => a.dateCandidature.localeCompare(b.dateCandidature) },
       { id: "nom", label: "Nom de A à Z", compare: parTexte((x) => x.etudiant.nomComplet) },

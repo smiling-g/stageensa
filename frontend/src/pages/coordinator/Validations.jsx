@@ -5,7 +5,8 @@ import { api } from "../../services/api";
 import { DetailConvention, Etapes } from "../etudiant/Convention";
 import { ChoixEnseignant } from "../espace/ChoixEnseignant";
 import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
-import { FILTRES_CONVENTION, etatConvention } from "../espace/filtresConventions";
+import { RappelSignature } from "../espace/Signatures";
+import { CHAMP_ATTESTATION, FILTRES_CONVENTION, etatConvention } from "../espace/filtresConventions";
 import { Bouton, BoutonPdf, Chargement, EnTete, Fenetre, Fiche, Filtres, Maitre, Motif, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 
 const TYPES = {
@@ -75,7 +76,7 @@ const TYPES = {
   },
   conventions: {
     titre: "Conventions de stage",
-    sous: "Validez en choisissant l'encadrant, puis vérifiez la version signée.",
+    sous: "Validez en choisissant l'encadrant, vérifiez la version signée, puis retrouvez l'attestation de fin de stage.",
     chemin: "/api/conventions/mes-conventions",
     statut: etatConvention,
     deLAnnee: (r, annee) => r.anneeUniversitaire === annee.libelle,
@@ -85,6 +86,7 @@ const TYPES = {
       { id: "filiere", label: "Filière", tous: "Toutes", valeur: (r) => r.filiere },
       { id: "entreprise", label: "Entreprise", tous: "Toutes", valeur: (r) => r.entreprise },
       { id: "encadrant", label: "Encadrant", valeur: (r) => r.encadrant },
+      CHAMP_ATTESTATION,
       { id: "debut", label: "Début du stage", type: "periode", valeur: (r) => r.dateDebut },
     ],
     tris: [{ id: "debut", label: "Début le plus proche", compare: parDate((r) => r.dateDebut) }, { id: "recent", label: "Plus récentes", compare: (a, b) => b.id - a.id }, { id: "nom", label: "Étudiant de A à Z", compare: parTexte((r) => r.etudiant) }],
@@ -140,6 +142,7 @@ export default function Validations({ type }) {
   return (
     <>
       <EnTete titre={cfg.titre} sous={cfg.sous} />
+      {type === "conventions" && !lectureSeule && <RappelSignature document="les conventions" />}
       <BarreFiltres key={type} {...f.barre}>
         <Filtres options={cfg.filtres} valeur={filtre} onChange={setFiltre} compte={(f) => (f === "ALL" ? toutes.length : toutes.filter((x) => cfg.statut(x) === f).length)} />
       </BarreFiltres>
@@ -149,12 +152,12 @@ export default function Validations({ type }) {
             ouvert={!!r}
             onFermer={() => setSel(null)}
             icone={type === "comptes" ? "building" : type === "offres" ? "offer" : "file"}
-            tableau={<Tableau colonnes={[...cfg.colonnes, { label: "Statut", cell: (x) => <Statut s={cfg.statut(x)} /> }]} lignes={f.lignes} selection={sel} onSelect={(x) => (setSel(x.id), setMode(null))} vide="Aucun élément dans cette vue." />}
+            tableau={<Tableau colonnes={[...cfg.colonnes, { label: "Statut", cell: (x) => <><Statut s={cfg.statut(x)} />{x.attestation && <small>Attestation reçue</small>}</> }]} lignes={f.lignes} selection={sel} onSelect={(x) => (setSel(x.id), setMode(null))} vide="Aucun élément dans cette vue." />}
             detail={
               r && (
                 <Fiche statut={<Statut s={cfg.statut(r)} />} titre={cfg.titreFiche(r)} onFermer={() => setSel(null)} lignes={cfg.lignes?.(r)}>
                   {type === "conventions" && (<><Etapes statut={r.statut} /><DetailConvention c={r} montrer={montrer} /></>)}
-                  {r.signatureAVerifier && !lectureSeule && <p className="es-alert">L'étudiant a déposé sa version signée. Ouvrez-la et vérifiez les signatures avant de confirmer.</p>}
+                  {r.signatureAVerifier && !lectureSeule && <p className="es-alert">L'étudiant a déposé sa version signée. Ouvrez-la et vérifiez les signatures et les cachets avant de confirmer.</p>}
                   {!lectureSeule && (
                     <footer className="co-actions">
                       {mode ? (

@@ -11,6 +11,7 @@ import com.lowagie.text.Document;
 
 import ma.ensa.backend.commun.Fichiers;
 import ma.ensa.backend.commun.PdfMiseEnPage;
+import ma.ensa.backend.commun.PdfMiseEnPage.Signataire;
 import ma.ensa.backend.offre.TypeOffre;
 import ma.ensa.backend.utilisateur.Enseignant;
 
@@ -27,9 +28,11 @@ public class ConventionPdfService {
      * @param coordinateur nom du coordinateur de la filière (null : nom non écrit)
      * @param verification code et lien imprimés dans le QR code (null : pas de cadre d'authenticité)
      * @param dateValidation date de validation par le coordinateur (gardée telle quelle si le PDF est régénéré)
+     * @param pourEntreprise signature et cachet électroniques de l'entreprise (null : à signer à la main)
+     * @param pourEcole signature du coordinateur qui valide et cachet de l'école (null : à signer à la main)
      */
     public byte[] generer(Convention c, Enseignant encadrant, String coordinateur, PdfMiseEnPage.Verification verification,
-            LocalDate dateValidation) {
+            LocalDate dateValidation, Signataire pourEntreprise, Signataire pourEcole) {
         var cand = c.getCandidature();
         var etudiant = cand.getEtudiant();
         var entreprise = cand.getOffre().getEntreprise();
@@ -74,9 +77,10 @@ public class ConventionPdfService {
                 + "Toute modification de la présente convention après signature fait l'objet d'un avenant."));
         doc.add(PdfMiseEnPage.texte("Convention validée par le coordinateur le " + PdfMiseEnPage.date(dateValidation) + "."));
 
-        PdfMiseEnPage.signatures(doc,
-                new String[] {"L'étudiant(e)", "L'entreprise", "L'établissement"},
-                new String[] {etudiant.getNomComplet(), entreprise.getRaisonSociale(), coordinateur == null ? "ENSA Khouribga" : coordinateur});
+        PdfMiseEnPage.signatures(doc, 94,
+                Signataire.aLaMain("L'étudiant(e)", etudiant.getNomComplet(), false),
+                pourEntreprise != null ? pourEntreprise : Signataire.aLaMain("L'entreprise", entreprise.getRaisonSociale(), true),
+                pourEcole != null ? pourEcole : Signataire.aLaMain("L'établissement", coordinateur == null ? "ENSA Khouribga" : coordinateur, true));
         doc.close();
         return sortie.toByteArray();
     }
