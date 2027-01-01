@@ -55,11 +55,25 @@ public class Convention {
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private Fichier pdf;
 
+    // Même document sans signature ni cachet, à imprimer pour signer et cacheter à la main
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    private Fichier pdfVierge;
+
     // F4.5 : version signée déposée
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private Fichier versionSignee;
 
+    // Motif du dernier rejet de la version signée (fichier illisible, signature manquante...), null sinon
+    @Column(columnDefinition = "TEXT")
+    private String motifRejetSignature;
+
     private Double noteFinale;
+
+    // Coordinateur qui a validé et jour de la validation : ils figurent sur le PDF, aussi quand l'étudiant signe en ligne
+    @ManyToOne(fetch = FetchType.LAZY)
+    private ma.ensa.backend.utilisateur.Coordinateur validateur;
+
+    private LocalDate dateValidation;
 
     private Boolean admis;
 
@@ -85,4 +99,9 @@ public class Convention {
     @OneToMany(mappedBy = "convention", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("dateAvenant")
     private List<Avenant> avenants = new ArrayList<>();
+
+    /** L'étudiant a déposé la version signée : le coordinateur doit l'ouvrir avant que la convention soit SIGNEE. */
+    public boolean signatureAVerifier() {
+        return statut == StatutConvention.VALIDEE && versionSignee != null;
+    }
 }

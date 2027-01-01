@@ -87,18 +87,19 @@ class ReglesMetierTest {
 
     @Test
     void rg16_pfeReserveALaDerniereAnnee_etALaFiliere() {
-        connecter("yassine.elidrissi@usms.ac.ma"); // IID, 4e année
+        connecter("yassine.elidrissi@usms.ac.ma"); // IID, deuxième année
         refusAvecRegle("RG16", () -> postuler("PFE Application web de gestion RH"));
         refusAvecRegle("RG16", () -> postuler("Stage d'été Administration réseaux")); // offre IRIC
     }
 
     @Test
     void rg17_auPlusCinqCandidaturesActives() {
-        connecter("sara.alaoui@usms.ac.ma"); // 2 candidatures actives au départ
-        postuler("Stage d'été Data Engineering");
-        postuler("Stage d'été Développement mobile");
-        postuler("Stage d'été Analyse financière automatisée");
-        refusAvecRegle("RG17", () -> postuler("Stage d'initiation découverte du site minier"));
+        assertEquals(5, parametres.entier(ParametreService.CANDIDATURES_MAX_ACTIVES), "valeur du sujet");
+        connecter("yassine.elidrissi@usms.ac.ma"); // 2 candidatures actives au départ
+        parametres.modifier(ParametreService.CANDIDATURES_MAX_ACTIVES, "2");
+        refusAvecRegle("RG17", () -> postuler("Stage d'été Développement d'un intranet"));
+        parametres.modifier(ParametreService.CANDIDATURES_MAX_ACTIVES, "3");
+        postuler("Stage d'été Développement d'un intranet");
     }
 
     @Test
@@ -138,17 +139,17 @@ class ReglesMetierTest {
     @Test
     void rg6_etudiantSansAccesAuJournalNiAuTableauCoordinateur() {
         connecter("sara.alaoui@usms.ac.ma");
-        assertThrows(AccesRefuseException.class, () -> journal.journal(null));
+        assertThrows(AccesRefuseException.class, () -> journal.journal(null, null));
         assertThrows(AccesRefuseException.class, () -> tableauDeBord.coordinateur(null));
     }
 
     @Test
     void f75_lesActionsImportantesSontJournalisees() {
-        connecter("sara.alaoui@usms.ac.ma");
-        postuler("Stage d'été Data Engineering");
+        connecter("yassine.elidrissi@usms.ac.ma");
+        postuler("Stage d'été Développement d'un intranet");
         connecter("coordinateur@ensa.ma");
-        var lignes = journal.journal("Data Engineering");
-        assertTrue(lignes.stream().anyMatch(l -> l.action().equals("Candidature") && l.auteur().equals("Sara Alaoui")));
+        var lignes = journal.journal("intranet", null);
+        assertTrue(lignes.stream().anyMatch(l -> l.action().equals("Candidature") && l.auteur().equals("Yassine El Idrissi")));
     }
 
     @Test

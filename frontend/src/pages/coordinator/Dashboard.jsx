@@ -25,17 +25,24 @@ export default function Dashboard() {
     <Chargement etat={etat}>
       {(d) => {
         const t = d.aTraiter;
-        const total = t.comptes + t.offres + t.conventions;
+        const total = t.comptes + t.offres + t.conventions + t.signatures;
         const tiles = [
-          { label: "Comptes entreprises", sub: "à valider", value: t.comptes, to: "comptes", icon: "building" },
+          !moi?.filiere && { label: "Comptes entreprises", sub: "à valider", value: t.comptes, to: "comptes", icon: "building" },
           { label: "Offres", sub: "à valider", value: t.offres, to: "offres", icon: "offer" },
           { label: "Conventions", sub: "à valider", value: t.conventions, to: "conventions", icon: "file" },
-          { label: "Stages", sub: "sans encadrant", value: t.sansEncadrant, to: "encadrement", icon: "supervise" },
+          { label: "Signatures", sub: "à vérifier", value: t.signatures, to: "conventions", icon: "supervise" },
+          t.sansEncadrant > 0 && { label: "Stages", sub: "sans encadrant", value: t.sansEncadrant, to: "encadrement", icon: "supervise" },
           { label: "Soutenances", sub: "à planifier", value: t.soutenances, to: "soutenances", icon: "calendar" },
           { label: "Procès-verbaux", sub: "à valider", value: t.pv, to: "soutenances", icon: "check" },
-        ];
+        ].filter(Boolean);
         const mois = d.candidaturesParMois;
         const maxMois = Math.max(4, ...mois.map((m) => m.value));
+        const secteurs = (
+          <article className="co-card">
+            <header className="co-card__head"><h3>Offres par secteur</h3></header>
+            {d.repartitionSecteur.length ? <Donut items={d.repartitionSecteur.slice(0, 6)} cap="offres" /> : <p className="co-empty">Aucune offre publiée.</p>}
+          </article>
+        );
         return (
           <>
             <section className="co-hello">
@@ -65,7 +72,7 @@ export default function Dashboard() {
                   <div>
                     <p className="co-eyebrow">Taux de placement</p>
                     <div className="co-bigstat">
-                      <strong><Compteur valeur={d.tauxPlacement} decimales={1} suffixe="%" /></strong>
+                      <strong><Compteur valeur={d.tauxPlacement} decimales={1} suffixe=" %" /></strong>
                       <span className="co-trend"><i>{CI.trend}</i> {d.kpis.signees} / {d.kpis.etudiants} étudiants avec convention signée</span>
                     </div>
                   </div>
@@ -88,22 +95,20 @@ export default function Dashboard() {
                 </ul>
               </article>
 
-              <article className="co-card">
+              {/* Un coordinateur de filière n'a qu'une filière : son taux est déjà affiché à gauche */}
+              {moi?.filiere ? secteurs : <article className="co-card">
                 <header className="co-card__head"><h3>Placement par filière</h3><small>conventions signées / étudiants</small></header>
                 <BarList
                   items={d.placementParFiliere.map((f) => ({ label: f.nom, value: f.taux, signees: f.signees, total: f.total }))}
                   max={100}
-                  format={(v) => `${v}%`}
+                  format={(v) => `${v.toLocaleString("fr-FR")} %`}
                   sub={(it) => `${it.signees} / ${it.total} étudiants avec convention signée`}
                 />
-              </article>
+              </article>}
             </section>
 
-            <section className="co-grid co-grid--three">
-              <article className="co-card">
-                <header className="co-card__head"><h3>Offres par secteur</h3></header>
-                {d.repartitionSecteur.length ? <Donut items={d.repartitionSecteur.slice(0, 6)} cap="offres" /> : <p className="co-empty">Aucune offre publiée.</p>}
-              </article>
+            <section className={`co-grid ${moi?.filiere ? "co-grid--two" : "co-grid--three"}`}>
+              {!moi?.filiere && secteurs}
               <article className="co-card">
                 <header className="co-card__head"><h3>Offres par ville</h3></header>
                 {d.repartitionVille.length ? <BarList items={d.repartitionVille.slice(0, 6)} /> : <p className="co-empty">Aucune offre publiée.</p>}

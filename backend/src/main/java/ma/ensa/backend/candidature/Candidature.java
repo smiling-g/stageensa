@@ -56,7 +56,8 @@ public class Candidature {
     @OrderBy("dateHeure")
     private List<Entretien> entretiens = new ArrayList<>();
 
+    /** Une candidature dont le stage a été annulé ensuite devient ANNULEE : elle n'est plus confirmée. */
     public boolean estConfirmee() {
-        return dateConfirmation != null;
+        return dateConfirmation != null && statut == StatutCandidature.ACCEPTEE;
     }
 }

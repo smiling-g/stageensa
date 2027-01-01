@@ -9,6 +9,7 @@ import "./Register.css";
 
 import imgEtudiant from "../login/images/etudiant.jpg";
 import imgEntreprise from "../login/images/entreprise.jpg";
+import { anneeCycle } from "../espace/libelles";
 
 const ROLES = [
   {
@@ -361,7 +362,7 @@ export default function Register() {
         <section className="auth__form-side">
           <div className="auth__wrap auth__wrap--wide">
             {done ? (
-              <div className="auth__card" data-incliner="doux">
+              <div className="auth__card">
                 <Success role={done.role} email={done.email} />
               </div>
             ) : (
@@ -388,7 +389,7 @@ export default function Register() {
                   {role.hint}
                 </p>
 
-                <form className="auth__card" data-incliner="doux" onSubmit={onSubmit} noValidate>
+                <form className="auth__card" onSubmit={onSubmit} noValidate>
                   {serverError && (
                     <div className="auth__alert" role="alert">
                       {serverError}
@@ -441,7 +442,7 @@ export default function Register() {
                             </strong>
                             <div className="verify__chips">
                               <span>Filière {check.info.filiere}</span>
-                              <span>{check.info.annee}e année</span>
+                              <span>{anneeCycle(check.info.annee)}</span>
                               {check.info.derniereAnnee && <span className="chip-red">Dernière année · accès PFE</span>}
                             </div>
                             <small>Informations fournies par l'école, non modifiables.</small>

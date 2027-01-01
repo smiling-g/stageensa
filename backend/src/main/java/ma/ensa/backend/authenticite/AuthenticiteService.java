@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import ma.ensa.backend.attestation.Attestation;
+import ma.ensa.backend.attestation.AttestationRepository;
 import ma.ensa.backend.authenticite.dto.VerificationResponse;
 import ma.ensa.backend.commun.BusinessException;
 import ma.ensa.backend.commun.PdfMiseEnPage;
@@ -22,6 +24,7 @@ import ma.ensa.backend.soutenance.ProcesVerbal;
 import ma.ensa.backend.soutenance.ProcesVerbalRepository;
 import ma.ensa.backend.soutenance.Soutenance;
 import ma.ensa.backend.soutenance.SoutenanceRepository;
+import ma.ensa.backend.utilisateur.Etudiant;
 
 /**
  * Ajout hors cahier des charges : documents officiels vérifiables.
@@ -38,14 +41,17 @@ public class AuthenticiteService {
     private final DocumentOfficielRepository documentRepository;
     private final SoutenanceRepository soutenanceRepository;
     private final ProcesVerbalRepository pvRepository;
+    private final AttestationRepository attestationRepository;
     private final String siteUrl;
     private final SecureRandom hasard = new SecureRandom();
 
     public AuthenticiteService(DocumentOfficielRepository documentRepository, SoutenanceRepository soutenanceRepository,
-            ProcesVerbalRepository pvRepository, @Value("${stageensa.site.url}") String siteUrl) {
+            ProcesVerbalRepository pvRepository, AttestationRepository attestationRepository,
+            @Value("${stageensa.site.url}") String siteUrl) {
         this.documentRepository = documentRepository;
         this.soutenanceRepository = soutenanceRepository;
         this.pvRepository = pvRepository;
+        this.attestationRepository = attestationRepository;
         this.siteUrl = siteUrl.replaceAll("/+$", "");
     }
 
@@ -58,16 +64,17 @@ public class AuthenticiteService {
             StringBuilder sb = new StringBuilder(LONGUEUR_CODE);
             for (int i = 0; i < LONGUEUR_CODE; i++) sb.append(ALPHABET.charAt(hasard.nextInt(ALPHABET.length())));
             code = sb.toString();
-        } while (documentRepository.existsByCode(code));
+        } while (documentRepository.existsByCode(code) || attestationRepository.existsByCode(code));
         return new PdfMiseEnPage.Verification(code, siteUrl + "/verifier/" + code, siteUrl.replaceFirst("^https?://", ""));
     }
 
     /**
-     * Enregistre le PDF émis (son code et son empreinte).
+     * Enregistre le PDF émis (son code et son empreinte), avec sa version à imprimer si elle existe (même code).
      * @param remplacerAnciens true : les versions précédentes du même document deviennent « remplacées »
      */
     @Transactional
-    public void enregistrer(PdfMiseEnPage.Verification v, TypeDocument type, Convention c, byte[] pdf, boolean remplacerAnciens) {
+    public void enregistrer(PdfMiseEnPage.Verification v, TypeDocument type, Convention c, byte[] pdf, byte[] pdfVierge,
+            boolean remplacerAnciens) {
         if (remplacerAnciens) {
             for (DocumentOfficiel ancien : documentRepository.findByConventionIdAndTypeAndRemplaceFalse(c.getId(), type)) {
                 ancien.setRemplace(true);
@@ -79,6 +86,7 @@ public class AuthenticiteService {
         d.setType(type);
         d.setConvention(c);
         d.setEmpreinte(empreinte(pdf));
+        if (pdfVierge != null) d.setEmpreinteVierge(empreinte(pdfVierge));
         documentRepository.save(d);
     }
 
@@ -91,7 +99,7 @@ public class AuthenticiteService {
     /** PDF émis avant l'ajout du QR code : on garde son empreinte, pour que les copies déjà téléchargées restent reconnues. */
     @Transactional
     public void enregistrerAncien(TypeDocument type, Convention c, byte[] pdf) {
-        enregistrer(nouvelleVerification(), type, c, pdf, false);
+        enregistrer(nouvelleVerification(), type, c, pdf, null, false);
     }
 
     /** Empreinte SHA-256 en hexadécimal (64 caractères). */
@@ -113,6 +121,7 @@ public class AuthenticiteService {
             throw new BusinessException("Le code de vérification compte 12 caractères (ex. 7KQ2-M9XA-3PLD)");
         }
         return documentRepository.findByCode(code).map(d -> reponse(d, false))
+                .or(() -> attestationRepository.findByCode(code).map(a -> reponse(a, false)))
                 .orElseGet(() -> VerificationResponse.inconnu(
                         "Aucun document émis par NIStage ENSAKH ne porte ce code. Vérifiez la saisie : le document est peut-être un faux.",
                         false));
@@ -128,8 +137,10 @@ public class AuthenticiteService {
         } catch (IOException e) {
             throw new BusinessException("Lecture du fichier impossible");
         }
-        return documentRepository.findByEmpreinteOrderByDateEmissionDesc(empreinte(octets)).stream().findFirst()
+        String empreinte = empreinte(octets);
+        return documentRepository.findByEmpreinteOrEmpreinteViergeOrderByDateEmissionDesc(empreinte, empreinte).stream().findFirst()
                 .map(d -> reponse(d, true))
+                .or(() -> attestationRepository.findFirstByEmpreinteOrEmpreinteVierge(empreinte, empreinte).map(a -> reponse(a, true)))
                 .orElseGet(() -> VerificationResponse.inconnu(
                         "Ce fichier ne correspond à aucun document émis par NIStage ENSAKH : il a été modifié après son émission, "
                                 + "ou ce n'est pas un original. Une version imprimée puis scannée n'est pas reconnue non plus : "
@@ -148,8 +159,6 @@ public class AuthenticiteService {
         Convention c = d.getConvention();
         var etudiant = c.getCandidature().getEtudiant();
         var offre = c.getCandidature().getOffre();
-        String nom = etudiant.getPrenom() + " " + (etudiant.getNom() == null || etudiant.getNom().isBlank() ? ""
-                : etudiant.getNom().substring(0, 1).toUpperCase() + ".");
         String etat;
         String titre;
         String message;
@@ -207,10 +216,28 @@ public class AuthenticiteService {
             }
         }
         return new VerificationResponse(true, etat, titre, message, d.getType().name(), c.getNumero(),
-                c.getAnneeUniversitaire().getLibelle(), nom.trim(), etudiant.getFiliere().getNom(),
+                c.getAnneeUniversitaire().getLibelle(), nomAbrege(etudiant), etudiant.getFiliere().getNom(),
                 offre.getEntreprise().getRaisonSociale(), libelle(offre.getType()), c.getDateDebut(), c.getDateFin(),
                 d.getDateEmission(), c.getVersionSignee() == null ? null : c.getVersionSignee().getDateDepot(),
                 dateSoutenance, note, mention, admis, parFichier);
+    }
+
+    /** Attestation de fin de stage : délivrée une seule fois, elle n'est jamais remplacée ni annulée. */
+    private VerificationResponse reponse(Attestation a, boolean parFichier) {
+        Convention c = a.getConvention();
+        var etudiant = c.getCandidature().getEtudiant();
+        var offre = c.getCandidature().getOffre();
+        return new VerificationResponse(true, "AUTHENTIQUE", "Attestation authentique",
+                "Attestation de fin de stage délivrée par l'entreprise depuis son compte validé par l'école.", "ATTESTATION",
+                a.getNumero(), c.getAnneeUniversitaire().getLibelle(), nomAbrege(etudiant), etudiant.getFiliere().getNom(),
+                offre.getEntreprise().getRaisonSociale(), libelle(offre.getType()), c.getDateDebut(), c.getDateFin(),
+                a.getDateEmission(), null, null, null, null, null, parFichier);
+    }
+
+    /** « Sara A. » : la page est publique. */
+    private static String nomAbrege(Etudiant e) {
+        String nom = e.getNom() == null || e.getNom().isBlank() ? "" : " " + e.getNom().substring(0, 1).toUpperCase() + ".";
+        return (e.getPrenom() + nom).trim();
     }
 
     private static String jour(LocalDateTime d) {

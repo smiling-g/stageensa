@@ -89,10 +89,10 @@ public class CompteService {
 
     /** Comptes d'un rôle ; pour les étudiants, seulement ceux de la filière du coordinateur (RG6). */
     @Transactional(readOnly = true)
-    public List<UtilisateurResponse> lister(Role role) {
+    public List<UtilisateurResponse> lister(Role role, Long anneeId) {
         Coordinateur coord = utilisateurCourant.coordinateur();
         List<Utilisateur> liste = role == null ? utilisateurRepository.findAll() : utilisateurRepository.findByRole(role);
-        return liste.stream().filter(u -> visible(coord, u))
+        return liste.stream().filter(u -> visible(coord, u)).filter(u -> deLAnnee(u, anneeId))
                 .sorted(Comparator.comparing(Utilisateur::getRole).thenComparing(Utilisateur::getNomComplet))
                 .map(UtilisateurResponse::de).toList();
     }
@@ -213,10 +213,11 @@ public class CompteService {
     // ===================== F1.1 : liste des étudiants de l'école =====================
 
     @Transactional(readOnly = true)
-    public List<ReferenceResponse> listeEcole() {
+    public List<ReferenceResponse> listeEcole(Long anneeId) {
         Coordinateur coord = utilisateurCourant.coordinateur();
         return referenceRepository.findAllByOrderByNomAscPrenomAsc().stream()
                 .filter(r -> coord.getFiliere() == null || coord.getFiliere().getId().equals(r.getFiliere().getId()))
+                .filter(r -> anneeId == null || r.getAnneeUniversitaire() == null || r.getAnneeUniversitaire().getId().equals(anneeId))
                 .map(r -> ReferenceResponse.de(r, utilisateurRepository.numeroEtudiantExiste(r.getNumeroEtudiant())))
                 .toList();
     }
@@ -232,7 +233,7 @@ public class CompteService {
         EtudiantReference r = new EtudiantReference();
         r.setNumeroEtudiant(numero);
         remplirReference(r, req, coord);
-        r.setAnneeUniversitaire(anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElse(null));
+        r.setAnneeUniversitaire(anneeRepository.enCours().orElse(null));
         referenceRepository.save(r);
         historiqueService.tracer(coord, "Liste de l'école : ajout", r.getPrenom() + " " + r.getNom() + " (" + numero + ")");
         return ReferenceResponse.de(r, utilisateurRepository.numeroEtudiantExiste(numero));
@@ -301,25 +302,26 @@ public class CompteService {
         if (coord.getFiliere() != null && !coord.getFiliere().getId().equals(filiere.getId())) {
             throw new BusinessException("La filière " + filiere.getCode() + " est hors de votre périmètre (RG6)");
         }
-        if (req.anneeEtude() < 1 || req.anneeEtude() > filiere.getNombreAnnees()) {
-            throw new BusinessException("L'année d'étude doit être entre 1 et " + filiere.getNombreAnnees());
+        if (req.anneeEtude() < 1 || req.anneeEtude() > Filiere.ANNEES_CYCLE) {
+            throw new BusinessException("L'année du cycle ingénieur doit être 1, 2 ou 3");
         }
         r.setNom(req.nom().trim());
         r.setPrenom(req.prenom().trim());
         r.setEmail(req.email().trim().toLowerCase());
         r.setFiliere(filiere);
-        r.setAnneeEtude(req.anneeEtude());
+        r.setAnneeEtude(filiere.anneeEtude(req.anneeEtude()));
     }
 
     /**
-     * Import CSV (séparateur ; ou ,), une ligne par étudiant : numero;nom;prenom;email;filiere;annee.
+     * Import CSV (séparateur ; ou ,), une ligne par étudiant : numero;nom;prenom;email;filiere;annee
+     * (annee : 1, 2 ou 3, l'année du cycle ingénieur).
      * Une première ligne d'en-tête est ignorée. Un numéro déjà présent est mis à jour.
      */
     @Transactional
     public ImportResponse importerListe(MultipartFile fichier) {
         Coordinateur coord = utilisateurCourant.coordinateur();
         if (fichier == null || fichier.isEmpty()) throw new BusinessException("Fichier CSV vide");
-        var annee = anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElse(null);
+        var annee = anneeRepository.enCours().orElse(null);
         int ajoutes = 0, maj = 0, numero = 0;
         List<String> erreurs = new ArrayList<>();
         try (BufferedReader lecteur = new BufferedReader(new InputStreamReader(fichier.getInputStream(), StandardCharsets.UTF_8))) {
@@ -347,11 +349,15 @@ public class CompteService {
                 try {
                     anneeEtude = Integer.parseInt(c[5].trim());
                 } catch (NumberFormatException e) {
-                    erreurs.add("Ligne " + numero + " : année d'étude invalide");
+                    erreurs.add("Ligne " + numero + " : année invalide (1, 2 ou 3, cycle ingénieur)");
                     continue;
                 }
-                if (anneeEtude < 1 || anneeEtude > filiere.getNombreAnnees() || !c[3].trim().contains("@")) {
-                    erreurs.add("Ligne " + numero + " : année ou e-mail invalide");
+                if (anneeEtude < 1 || anneeEtude > Filiere.ANNEES_CYCLE) {
+                    erreurs.add("Ligne " + numero + " : année invalide (1, 2 ou 3, cycle ingénieur)");
+                    continue;
+                }
+                if (!c[3].trim().contains("@")) {
+                    erreurs.add("Ligne " + numero + " : e-mail invalide");
                     continue;
                 }
                 EtudiantReference r = referenceRepository.findByNumeroEtudiant(c[0].trim()).orElse(null);
@@ -366,7 +372,7 @@ public class CompteService {
                 r.setPrenom(c[2].trim());
                 r.setEmail(c[3].trim().toLowerCase());
                 r.setFiliere(filiere);
-                r.setAnneeEtude(anneeEtude);
+                r.setAnneeEtude(filiere.anneeEtude(anneeEtude));
                 r.setAnneeUniversitaire(annee);
                 referenceRepository.save(r);
             }
@@ -423,7 +429,15 @@ public class CompteService {
     }
 
     // RG6 : le coordinateur d'une filière ne gère que les étudiants de sa filière
+    /** Les étudiants sont rattachés à une année universitaire ; les autres comptes servent toutes les années. */
+    private static boolean deLAnnee(Utilisateur u, Long anneeId) {
+        return anneeId == null || !(u instanceof Etudiant e) || e.getAnneeUniversitaire() == null
+                || e.getAnneeUniversitaire().getId().equals(anneeId);
+    }
+
     private static boolean visible(Coordinateur coord, Utilisateur u) {
+        // Seul le coordinateur général gère les comptes des coordinateurs (chacun voit le sien)
+        if (u instanceof Coordinateur && coord.getFiliere() != null && !u.getId().equals(coord.getId())) return false;
         return !(u instanceof Etudiant e) || coord.getFiliere() == null || coord.getFiliere().getId().equals(e.getFiliere().getId());
     }
 }

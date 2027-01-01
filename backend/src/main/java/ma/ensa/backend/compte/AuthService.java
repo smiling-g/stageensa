@@ -85,7 +85,7 @@ public class AuthService {
         Etudiant e = new Etudiant(r.getEmail().toLowerCase(), r.getNumeroEtudiant(), r.getNom(), r.getPrenom(),
                 r.getAnneeEtude(), r.getFiliere());
         e.setAnneeUniversitaire(r.getAnneeUniversitaire() != null ? r.getAnneeUniversitaire()
-                : anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElse(null));
+                : anneeRepository.enCours().orElse(null));
         e.setMotDePasse(passwordEncoder.encode(req.motDePasse()));
         historiqueService.tracer(e, "Inscription étudiant", e.getNomComplet() + " (" + e.getNumeroEtudiant() + ")");
         return UtilisateurResponse.de(utilisateurRepository.save(e));

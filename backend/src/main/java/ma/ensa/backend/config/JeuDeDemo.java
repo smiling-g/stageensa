@@ -22,6 +22,7 @@ import ma.ensa.backend.candidature.StatutCandidature;
 import ma.ensa.backend.candidature.TypePiece;
 import ma.ensa.backend.commun.Dates;
 import ma.ensa.backend.commun.Fichier;
+import ma.ensa.backend.commun.Fichiers;
 import ma.ensa.backend.compte.EtudiantReference;
 import ma.ensa.backend.convention.Convention;
 import ma.ensa.backend.authenticite.AuthenticiteService;
@@ -36,6 +37,9 @@ import ma.ensa.backend.offre.TypeOffre;
 import ma.ensa.backend.referentiel.*;
 import ma.ensa.backend.soutenance.Mention;
 import ma.ensa.backend.suivi.Affectation;
+import ma.ensa.backend.suivi.CritereEvaluation;
+import ma.ensa.backend.suivi.EvaluationTuteur;
+import ma.ensa.backend.suivi.NoteCritere;
 import ma.ensa.backend.suivi.Commentaire;
 import ma.ensa.backend.suivi.RapportAvancement;
 import ma.ensa.backend.transversal.JournalAction;
@@ -66,6 +70,7 @@ public class JeuDeDemo implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final ConventionPdfService pdfService;
     private final AuthenticiteService authenticiteService;
+    private final SignatureService signatureService;
     private final String motDePasseDemo;
     private final AdressesDemo adresses;
 
@@ -80,6 +85,7 @@ public class JeuDeDemo implements CommandLineRunner {
     public JeuDeDemo(UtilisateurRepository utilisateurRepository, FiliereRepository filiereRepository,
             CompetenceRepository competenceRepository, AnneeUniversitaireRepository anneeRepository,
             PasswordEncoder passwordEncoder, ConventionPdfService pdfService, AuthenticiteService authenticiteService, AdressesDemo adresses,
+            SignatureService signatureService,
             @Value("${stageensa.demo.mot-de-passe:}") String motDePasseDemo) {
         this.utilisateurRepository = utilisateurRepository;
         this.filiereRepository = filiereRepository;
@@ -88,6 +94,7 @@ public class JeuDeDemo implements CommandLineRunner {
         this.passwordEncoder = passwordEncoder;
         this.pdfService = pdfService;
         this.authenticiteService = authenticiteService;
+        this.signatureService = signatureService;
         this.motDePasseDemo = motDePasseDemo;
         this.adresses = adresses;
     }
@@ -100,7 +107,7 @@ public class JeuDeDemo implements CommandLineRunner {
                 || utilisateurRepository.findByEmailIgnoreCase(adresses.de("coordinateur@ensa.ma")).isEmpty()) {
             return;
         }
-        AnneeUniversitaire annee = anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElseThrow();
+        AnneeUniversitaire annee = anneeRepository.enCours().orElseThrow();
         numeroConvention2026 = (int) (long) em.createQuery("select count(c) from Convention c", Long.class).getSingleResult();
         referentiels();
         comptes();
@@ -190,6 +197,7 @@ public class JeuDeDemo implements CommandLineRunner {
         for (String[] l : liste) {
             Entreprise e = new Entreprise(adresses.de(l[1]), l[2], l[3], l[4], l[5]);
             e.setStatutCompte(StatutCompteEntreprise.VALIDE);
+            CachetsDemo.ajouter(e);
             utilisateurRepository.save(e);
             TuteurEntreprise t = new TuteurEntreprise();
             t.setPrenom(l[6]);
@@ -301,7 +309,11 @@ public class JeuDeDemo implements CommandLineRunner {
                 new DefOffre("jorf", "PFE Jumeau numérique d'une ligne de production", pfe, d(2027, 3, 1), 6, "Jorf Lasfar", 1, d(2027, 2, 1), StatutOffre.EN_ATTENTE, "GIND,GI", "Python"),
                 new DefOffre("agro", "Stage d'été Supply chain", ete, d(2027, 7, 1), 2, "Agadir", 2, d(2027, 5, 15), StatutOffre.BROUILLON, "GIND", "Lean"),
                 new DefOffre("amal", "PFE Application bancaire mobile", pfe, d(2027, 3, 1), 4, "Casablanca", 2, d(2027, 2, 1), StatutOffre.REFUSEE, "GI", "React"),
-                new DefOffre("sahara", "Stage d'été Analyse de données énergétiques", ete, d(2027, 6, 15), 2, "Ouarzazate", 2, d(2027, 4, 30), StatutOffre.BROUILLON, "IID", "Python")};
+                new DefOffre("sahara", "Stage d'été Analyse de données énergétiques", ete, d(2027, 6, 15), 2, "Ouarzazate", 2, d(2027, 4, 30), StatutOffre.BROUILLON, "IID", "Python"),
+                new DefOffre("ocp", "PFE Automatisation d'un atelier de production", pfe, d(2027, 2, 15), 5, "Khouribga", 3, d(2027, 1, 25), pub, "GIND,GPEE,IRIC,GE", "Automatisme,Gestion de projet"),
+                new DefOffre("khouribga", "Stage d'été Développement d'un intranet", ete, d(2027, 7, 1), 2, "Khouribga", 3, d(2027, 5, 31), pub, "IID,GI,MGSI,IRIC", "Java,React"),
+                new DefOffre("jorf", "Stage d'initiation bureau d'études", ini, d(2027, 7, 1), 1, "Jorf Lasfar", 4, d(2027, 6, 1), pub, "GIND,GPEE,GE", ""),
+                new DefOffre("khouribga", "PFE Prévision de la demande par apprentissage automatique", pfe, d(2027, 2, 15), 5, "Khouribga", 2, d(2027, 1, 31), pub, "IID,GI", "Python,Machine Learning,SQL")};
         List<Offre> res = new ArrayList<>();
         for (DefOffre x : defs) {
             Offre o = new Offre();
@@ -335,9 +347,9 @@ public class JeuDeDemo implements CommandLineRunner {
     // ------------------------------------------------------------------ candidatures et conventions
 
     private boolean eligible(Etudiant e, Offre o) {
-        // RG16 : filière de l'offre ; PFE réservé à la dernière année
+        // RG16 : filière de l'offre, et type de stage de l'année (3e : initiation, 4e : été, 5e : PFE)
         return o.getFilieres().stream().anyMatch(f -> f.getId().equals(e.getFiliere().getId()))
-                && (o.getType() != TypeOffre.PFE || e.estEnDerniereAnnee());
+                && o.getType() == e.typeDeStage();
     }
 
     private void candidatures(AnneeUniversitaire annee, List<Etudiant> etudiants, List<Offre> offres) {
@@ -345,17 +357,17 @@ public class JeuDeDemo implements CommandLineRunner {
         etudiants.forEach(e -> parNom.put(e.getPrenom() + " " + e.getNom(), e));
         Set<String> dejaCandidat = new HashSet<>();
         Map<Long, Integer> actives = new HashMap<>();
-        Map<Long, TypeOffre> stageConfirme = new HashMap<>();
+        Set<Long> stageConfirme = new HashSet<>();
 
         // 1) 16 stages confirmés (RG22) et leur convention, à différents stades de son cycle (RG26)
         Object[][] confirmes = {
                 // étudiant, offre, statut de la convention, encadrant (index) ou -1
                 {"Rania Bouzidi", 0, StatutConvention.SIGNEE, 3}, {"Mehdi Kabbaj", 0, StatutConvention.SIGNEE, 3},
                 {"Ayoub Lamrani", 0, StatutConvention.SIGNEE, 4}, {"Salma Berrada", 0, StatutConvention.SIGNEE, 4},
-                {"Hiba Sbai", 1, StatutConvention.VALIDEE, -1}, {"Adam Guessous", 1, StatutConvention.A_VALIDER, -1},
+                {"Hiba Sbai", 1, StatutConvention.VALIDEE, 2}, {"Adam Guessous", 1, StatutConvention.A_VALIDER, -1},
                 {"Ilyas Ziani", 2, StatutConvention.SIGNEE, 1}, {"Zakaria Ouali", 2, StatutConvention.SIGNEE, 5},
                 {"Kenza Filali", 3, StatutConvention.SIGNEE, 1}, {"Nour Essaidi", 4, StatutConvention.VALIDEE, 5},
-                {"Youssef Amine", 5, StatutConvention.VALIDEE, -1}, {"Imad Naji", 6, StatutConvention.A_VALIDER, -1},
+                {"Youssef Amine", 5, StatutConvention.VALIDEE, 6}, {"Imad Naji", 6, StatutConvention.A_VALIDER, -1},
                 {"Oumaima Saadi", 7, StatutConvention.A_VALIDER, -1}, {"Meryem Hakimi", 8, StatutConvention.BROUILLON, -1},
                 {"Hamza Tahiri", 9, StatutConvention.BROUILLON, -1}, {"Fatima Zahra", 11, StatutConvention.A_VALIDER, -1}};
         for (Object[] c : confirmes) {
@@ -368,7 +380,7 @@ public class JeuDeDemo implements CommandLineRunner {
             cand.setDateAcceptation(base.minusDays(10).atTime(9, 0));
             cand.setDateConfirmation(base.minusDays(7).atTime(18, 0));
             dejaCandidat.add(e.getId() + "-" + o.getId());
-            stageConfirme.put(e.getId(), o.getType());
+            stageConfirme.add(e.getId());
             convention(cand, annee, (StatutConvention) c[2], (Integer) c[3]);
         }
 
@@ -382,11 +394,11 @@ public class JeuDeDemo implements CommandLineRunner {
         s3.setDateAcceptation(AUJOURDHUI.minusDays(2).atTime(11, 0));
         candidature(yassine, offres.get(9), StatutCandidature.EN_EXAMEN, AUJOURDHUI.minusDays(6));
         candidature(yassine, offres.get(14), StatutCandidature.SOUMISE, AUJOURDHUI.minusDays(1));
-        Candidature y3 = candidature(yassine, offres.get(15), StatutCandidature.REFUSEE, AUJOURDHUI.minusDays(15));
-        y3.setMotifRefus("Le stage d'initiation est réservé en priorité aux élèves de 3e année.");
+        Candidature y3 = candidature(yassine, offres.get(10), StatutCandidature.REFUSEE, AUJOURDHUI.minusDays(15));
+        y3.setMotifRefus("Nous cherchons un profil qui connaît déjà le développement mobile.");
         for (Candidature c : List.of(s1, s3)) dejaCandidat.add(c.getEtudiant().getId() + "-" + c.getOffre().getId());
         dejaCandidat.addAll(List.of(sara.getId() + "-" + offres.get(3).getId(), yassine.getId() + "-" + offres.get(9).getId(),
-                yassine.getId() + "-" + offres.get(14).getId(), yassine.getId() + "-" + offres.get(15).getId()));
+                yassine.getId() + "-" + offres.get(14).getId(), yassine.getId() + "-" + offres.get(10).getId()));
         actives.put(sara.getId(), 2);
         actives.put(yassine.getId(), 2);
 
@@ -403,13 +415,13 @@ public class JeuDeDemo implements CommandLineRunner {
             boolean place = false;
             for (int essai = 0; essai < etudiants.size() * ouvertes.size() && !place; essai++, curseur++) {
                 Etudiant e = etudiants.get(curseur % etudiants.size());
-                Offre o = ouvertes.get((curseur / 3) % ouvertes.size());
+                Offre o = ouvertes.get((curseur + curseur / etudiants.size()) % ouvertes.size());
                 String cle = e.getId() + "-" + o.getId();
                 if (dejaCandidat.contains(cle) || !eligible(e, o)) continue;
-                TypeOffre confirme = stageConfirme.get(e.getId());
-                // RG22 : seules les candidatures d'un étudiant qui a confirmé un stage du même type sont ANNULEE
-                if (st == StatutCandidature.ANNULEE ? confirme != o.getType() : confirme == o.getType()) continue;
+                boolean confirme = stageConfirme.contains(e.getId());
                 boolean active = st == StatutCandidature.SOUMISE || st == StatutCandidature.EN_EXAMEN || st == StatutCandidature.ENTRETIEN;
+                // RG22 : un stage confirmé annule les autres candidatures ; refusées ou retirées avant, elles le restent
+                if (st == StatutCandidature.ANNULEE && !confirme || active && confirme) continue;
                 if (active && actives.getOrDefault(e.getId(), 0) >= 5) continue; // RG17
                 Candidature c = candidature(e, o, st, AUJOURDHUI.minusDays(2 + (curseur * 7L) % 95));
                 if (st == StatutCandidature.ENTRETIEN) entretien(c, AUJOURDHUI.plusDays(2 + curseur % 9).atTime(9 + curseur % 7, 0));
@@ -472,7 +484,8 @@ public class JeuDeDemo implements CommandLineRunner {
         c.setDateDebut(o.getDateDebut());
         c.setDateFin(o.getDateFin());
         if (statut != StatutConvention.BROUILLON) {
-            c.setSujet(o.getTitre().replaceFirst("^(PFE|Stage d'été|Stage d'initiation) ", ""));
+            String sujet = o.getTitre().replaceFirst("^(PFE|Stage d'été|Stage d'initiation) ", "");
+            c.setSujet(sujet.substring(0, 1).toUpperCase() + sujet.substring(1));
             c.setMissions(o.getDescription());
             c.setTuteur(tuteurs.get(cleEntreprise(o.getEntreprise())));
             if (o.getType() == TypeOffre.PFE) c.setGratificationMensuelle(new BigDecimal("3500")); // RG25
@@ -481,11 +494,19 @@ public class JeuDeDemo implements CommandLineRunner {
         if (statut == StatutConvention.VALIDEE || statut == StatutConvention.SIGNEE) {
             c.setNumero(String.format("CONV-%d-%04d", AUJOURDHUI.getYear(), ++numeroConvention2026)); // RG30
             var verification = authenticiteService.nouvelleVerification();
-            byte[] pdf = pdfService.generer(c, verification, LocalDate.now());
+            Enseignant choisi = encadrant < 0 ? null : enseignants.get(encadrant);
+            Coordinateur coord = coordinateurs.get(cand.getEtudiant().getFiliere().getCode());
+            c.setValidateur(coord);
+            c.setDateValidation(AUJOURDHUI);
+            byte[] pdf = pdfService.generer(c, choisi, ConventionPdfService.representant(coord), verification, AUJOURDHUI, null,
+                    signatureService.entreprise("Pour l'entreprise", o.getEntreprise(), AUJOURDHUI), null);
+            byte[] vierge = pdfService.generer(c, choisi, ConventionPdfService.representant(coord), verification, AUJOURDHUI, null, null, null);
+            c.setPdfVierge(Fichiers.vierge(c.getNumero(), vierge));
             c.setPdf(new Fichier(c.getNumero() + ".pdf", "application/pdf", pdf));
-            authenticiteService.enregistrer(verification, TypeDocument.CONVENTION, c, pdf, false);
+            authenticiteService.enregistrer(verification, TypeDocument.CONVENTION, c, pdf, vierge, false);
         }
-        if (statut == StatutConvention.SIGNEE) {
+        // Youssef Amine a déposé sa version signée : le coordinateur doit la vérifier
+        if (statut == StatutConvention.SIGNEE || cand.getEtudiant().getNom().equals("Amine")) {
             c.setVersionSignee(new Fichier(c.getNumero() + "-signee.pdf", "application/pdf", c.getPdf().getContenu()));
         }
         if (encadrant >= 0) {
@@ -589,6 +610,18 @@ public class JeuDeDemo implements CommandLineRunner {
             a.setEnseignant(enseignants.get(i % enseignants.size()));
             a.setDateAffectation(d(2026, 1, 20));
             em.persist(a);
+            EvaluationTuteur ev = new EvaluationTuteur(); // la note finale en dépend (RG41)
+            ev.setConvention(c);
+            ev.setDateEvaluation(c.getDateFin().plusDays(3));
+            ev.setAppreciation("Stage sérieux, objectifs atteints.");
+            for (CritereEvaluation critere : em.createQuery("select k from CritereEvaluation k", CritereEvaluation.class).getResultList()) {
+                NoteCritere note = new NoteCritere();
+                note.setEvaluation(ev);
+                note.setCritere(critere);
+                note.setNote((int) Math.round(notes[i]));
+                ev.getNotes().add(note);
+            }
+            em.persist(ev);
         }
     }
 

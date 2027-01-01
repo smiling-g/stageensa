@@ -119,7 +119,7 @@ public class TableauDeBordService {
 
     private void echeancesConvention(Convention c, LocalDate aujourdhui, List<Echeance> echeances) {
         StatutConvention st = c.getStatut();
-        if (st == StatutConvention.VALIDEE) {
+        if (st == StatutConvention.VALIDEE && c.getVersionSignee() == null) {
             echeances.add(new Echeance(c.getDateDebut().minusDays(1), "Déposer la convention signée avant le début du stage (RG27)", "CONVENTION"));
         }
         if (st != StatutConvention.SIGNEE) return;
@@ -151,7 +151,7 @@ public class TableauDeBordService {
         Coordinateur coord = utilisateurCourant.coordinateur();
         AnneeUniversitaire annee = anneeId != null
                 ? anneeRepository.findById(anneeId).orElseThrow(() -> new ResourceNotFoundException("Année " + anneeId + " introuvable"))
-                : anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElse(null);
+                : anneeRepository.enCours().orElse(null);
         long a = annee == null ? -1L : annee.getId();
         // RG6 : un coordinateur de filière ne voit que sa filière ; -1 = coordinateur général (toutes)
         long f = coord.getFiliere() == null ? -1L : coord.getFiliere().getId();
@@ -200,6 +200,7 @@ public class TableauDeBordService {
         Map<Long, Long> charges = new HashMap<>();
         em.createQuery("""
                 select a.enseignant.id, count(a) from Affectation a where a.convention.anneeUniversitaire.id = :a
+                and a.convention.statut <> ma.ensa.backend.convention.StatutConvention.ANNULEE
                 group by a.enseignant.id""", Object[].class).setParameter("a", a).getResultList()
                 .forEach(r -> charges.put((Long) r[0], (Long) r[1]));
         List<ChargeEncadrant> chargeEncadrants = utilisateurRepository.findByRole(Role.ENSEIGNANT).stream()
@@ -208,11 +209,14 @@ public class TableauDeBordService {
 
         Map<String, Long> aTraiter = new LinkedHashMap<>();
         // Comptes entreprises : à traiter seulement par le coordinateur général (F1.6)
-        aTraiter.put("comptes", coord.getFiliere() != null ? 0L : compter("""
+        aTraiter.put("comptes", coord.getFiliere() != null || annee == null || annee.isCloturee() ? 0L : compter("""
                 select count(en) from Entreprise en where en.statutCompte = ma.ensa.backend.utilisateur.StatutCompteEntreprise.EN_ATTENTE""",
                 Map.of()));
         aTraiter.put("offres", offres.getOrDefault("EN_ATTENTE", 0L));
         aTraiter.put("conventions", conventions.getOrDefault("A_VALIDER", 0L));
+        aTraiter.put("signatures", compter("""
+                select count(c) from Convention c where c.anneeUniversitaire.id = :a
+                and c.statut = ma.ensa.backend.convention.StatutConvention.VALIDEE and c.versionSignee is not null""" + filtreConv, p));
         aTraiter.put("sansEncadrant", compter("""
                 select count(c) from Convention c where c.anneeUniversitaire.id = :a
                 and c.statut in (ma.ensa.backend.convention.StatutConvention.VALIDEE, ma.ensa.backend.convention.StatutConvention.SIGNEE)
@@ -230,6 +234,8 @@ public class TableauDeBordService {
                 and not exists (select 1 from ProcesVerbal pv where pv.soutenance = s and pv.valide = true)
                 and (:f = -1 or s.convention.candidature.etudiant.filiere.id = :f)""",
                 Map.of("a", a, "f", f, "maintenant", LocalDateTime.now())));
+
+        if (annee != null && annee.isCloturee()) aTraiter.replaceAll((k, v) -> 0L); // RG48 : plus rien à faire dans une année archivée
 
         Map<String, Long> kpis = new LinkedHashMap<>();
         kpis.put("etudiants", totalEtudiants);
@@ -254,7 +260,7 @@ public class TableauDeBordService {
         return new TableauCoordinateur(annee == null ? null : annee.getId(), annee == null ? null : annee.getLibelle(),
                 annee != null && annee.isCloturee(), coord.getFiliere() == null ? "Toutes les filières" : coord.getFiliere().getNom(),
                 aTraiter, kpis, taux(totalSignees, totalEtudiants), placement, offres, secteurs, villes, conventions,
-                enAttente, chargeEncadrants, parMois, alertes(a, f), activite());
+                enAttente, chargeEncadrants, parMois, alertes(a, f), activite(annee));
     }
 
     /** RG28 et RG33 : conventions non signées proches du début, rapports d'avancement en retard. */
@@ -288,8 +294,10 @@ public class TableauDeBordService {
         return alertes;
     }
 
-    private List<Activite> activite() {
-        return journalRepository.findTop6ByOrderByDateHeureDesc().stream()
+    private List<Activite> activite(AnneeUniversitaire annee) {
+        if (annee == null) return List.of();
+        var p = anneeRepository.periode(annee.getId());
+        return journalRepository.findTop6ByDateHeureGreaterThanEqualAndDateHeureLessThanOrderByDateHeureDesc(p.debut(), p.fin()).stream()
                 .map(j -> new Activite(j.getAction() + " : " + j.getDetails(), j.getAuteur(), j.getDateHeure())).toList();
     }
 
@@ -330,9 +338,10 @@ public class TableauDeBordService {
     @Transactional(readOnly = true)
     public TableauEnseignant enseignant() {
         Enseignant e = utilisateurCourant.enseignant();
-        Long anneeId = anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().map(AnneeUniversitaire::getId).orElse(-1L);
+        Long anneeId = anneeRepository.enCours().map(AnneeUniversitaire::getId).orElse(-1L);
         long encadres = compter("""
-                select count(a) from Affectation a where a.enseignant.id = :id and a.convention.anneeUniversitaire.id = :a""",
+                select count(a) from Affectation a where a.enseignant.id = :id and a.convention.anneeUniversitaire.id = :a
+                and a.convention.statut <> ma.ensa.backend.convention.StatutConvention.ANNULEE""",
                 Map.of("id", e.getId(), "a", anneeId));
         long sansCommentaire = compter("""
                 select count(r) from RapportAvancement r where exists (select 1 from Affectation a

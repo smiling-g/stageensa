@@ -11,14 +11,14 @@ export default function VerifierEspace() {
   return (
     <>
       <EnTete titre="Vérifier un document"
-        sous="Convention de stage ou procès-verbal de soutenance : vérifiez qu'il a bien été émis par l'école et qu'il est toujours valable." />
+        sous="Convention, attestation de fin de stage ou procès-verbal : vérifiez que le document est authentique et toujours valable." />
       <section className="verif-espace">
         <div className="verif-espace__outil">
           <VerificationDocument />
         </div>
         <Carte titre="Comment ça marche ?">
           <ol className="verif-espace__etapes">
-            <li><strong>À l'émission</strong> : chaque convention validée et chaque procès-verbal validé reçoit un code unique
+            <li><strong>À l'émission</strong> : chaque convention validée, chaque attestation et chaque procès-verbal validé reçoit un code unique
               de 12 caractères et un QR code, imprimés en bas de chaque page.</li>
             <li><strong>Par le code</strong> : n'importe qui scanne le QR code ou saisit le code pour voir l'état du document
               (authentique, annulé ou remplacé).</li>

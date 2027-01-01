@@ -8,5 +8,9 @@ public interface JournalActionRepository extends JpaRepository<JournalAction, Lo
 
     List<JournalAction> findTop300ByOrderByDateHeureDesc();
 
-    List<JournalAction> findTop6ByOrderByDateHeureDesc();
+    List<JournalAction> findTop300ByDateHeureGreaterThanEqualAndDateHeureLessThanOrderByDateHeureDesc(java.time.LocalDateTime debut,
+            java.time.LocalDateTime fin);
+
+    List<JournalAction> findTop6ByDateHeureGreaterThanEqualAndDateHeureLessThanOrderByDateHeureDesc(java.time.LocalDateTime debut,
+            java.time.LocalDateTime fin);
 }

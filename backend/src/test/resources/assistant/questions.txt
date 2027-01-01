@@ -4,12 +4,12 @@
 ETUDIANT | Comment postuler à une offre ? | Postuler à une offre
 ETUDIANT | Quelle est la durée d'un PFE ? | Les types de stage et leur durée
 ETUDIANT | Combien de temps j'ai pour confirmer ? | Confirmer un stage après une acceptation
-ETUDIANT | Puis-je postuler à un PFE en 4e année ? | Filière et année demandées pour postuler
+ETUDIANT | Puis-je postuler à un PFE en deuxième année ? | Filière et année demandées pour postuler
 ETUDIANT | Quelle taille maximale pour mon CV ? | La taille des fichiers
 ETUDIANT | Comment déposer mon rapport d'avancement ? | Les rapports d'avancement
 ETUDIANT | Quand a lieu la soutenance ? | La soutenance (date, salle, jury et notes)
 ETUDIANT | Comment changer mon mot de passe ? | Mot de passe oublié
-ETUDIANT | C'est quoi un avenant ? | L'avenant d'une convention signée
+ETUDIANT | C'est quoi un avenant ? | L'avenant : modifier une convention déjà signée
 ETUDIANT | Qui est mon encadrant ? | L'encadrant pédagogique
 ETUDIANT | Comment ajouter mes compétences ? | Le profil de l'étudiant (CV et compétences)
 ETUDIANT | Puis-je retirer ma candidature ? | Les étapes d'une candidature
@@ -26,14 +26,14 @@ ETUDIANT | Comment déposer mon rapport final ? | Le rapport final
 ETUDIANT | Quelle note pour la mention bien ? | Le calcul de la note finale et la mention
 ETUDIANT | Mon fichier est trop lourd, que faire ? | La taille des fichiers
 ETUDIANT | Comment modifier mon CV ? | Le profil de l'étudiant (CV et compétences)
-ETUDIANT | Est-ce que je peux annuler ma convention ? | Les étapes d'une convention de stage
+ETUDIANT | Est-ce que je peux annuler ma convention ? | Annuler un stage
 ETUDIANT | Qui me note à la soutenance ? | La soutenance (date, salle, jury et notes)
 ETUDIANT | Quelle est la différence entre l'encadrant et le tuteur ? | Le tuteur en entreprise
 ENTREPRISE | Comment publier une offre ? | Publier une offre
 ENTREPRISE | Pourquoi mon offre est refusée ? | Publier une offre
 ENTREPRISE | Comment ajouter un tuteur ? | Le tuteur en entreprise
 ENTREPRISE | Comment évaluer un stagiaire ? | L'évaluation par le tuteur
-ENTREPRISE | Comment modifier une convention signée ? | L'avenant d'une convention signée
+ENTREPRISE | Comment modifier une convention signée ? | L'avenant : modifier une convention déjà signée
 ENTREPRISE | Comment proposer un entretien ? | Traiter les candidatures (entretien, accepter, refuser)
 ENTREPRISE | Comment changer mon logo ? | L'espace entreprise
 ENTREPRISE | Combien de candidats puis-je accepter ? | Traiter les candidatures (entretien, accepter, refuser)
@@ -44,7 +44,7 @@ ENTREPRISE | Où en sont mes offres ? | Publier une offre
 ENSEIGNANT | Comment voir le plagiat ? | L'anti-plagiat des rapports finals
 ENSEIGNANT | Quand saisir ma note de jury ? | La soutenance (date, salle, jury et notes)
 ENSEIGNANT | Combien d'étudiants puis-je encadrer ? | L'encadrant pédagogique
-ENSEIGNANT | Comment vérifier un document ? | Vérifier un document (convention ou procès-verbal)
+ENSEIGNANT | Comment vérifier un document ? | Vérifier un document (convention, attestation ou procès-verbal)
 ENSEIGNANT | Comment commenter un rapport ? | Les rapports d'avancement
 ENSEIGNANT | Comment est calculée la note finale ? | Le calcul de la note finale et la mention
 ENSEIGNANT | Comment modifier une note après le procès-verbal ? | Le procès-verbal et le verrouillage des notes
@@ -64,3 +64,25 @@ COORDINATEUR | Comment refuser une offre ? | Publier une offre
 COORDINATEUR | Comment valider une entreprise ? | Valider une entreprise et gérer les comptes
 COORDINATEUR | Quelles compétences manquent aux étudiants ? | L'observatoire des compétences
 COORDINATEUR | Les étudiants sans encadrant | L'encadrant pédagogique
+
+# Nouvelles règles et filières
+ETUDIANT | C'est quoi la filière IID ? | La filière IID : Informatique et Ingénierie des Données
+ETUDIANT | qu'est-ce qu'on étudie en IRIC ? | La filière IRIC : Réseaux Intelligents et Cybersécurité
+ENTREPRISE | que veut dire MGSI ? | La filière MGSI : Management et Gouvernance des Systèmes d'Information
+ENTREPRISE | quelles sont les filières de l'école ? | Les filières de l'ENSA Khouribga
+ETUDIANT | quelles sont les options en génie électrique ? | La filière GE : Génie Électrique
+COORDINATEUR | c'est quoi GPEE | La filière GPEE : Procédés, Énergie et Environnement
+ETUDIANT | que fait-on en génie industriel ? | La filière GIND : Génie Industriel
+ETUDIANT | la filière génie informatique c'est quoi ? | La filière GI : Génie Informatique
+ETUDIANT | ma convention est refusée, est-ce que je perds mon stage ? | Les étapes d'une convention de stage
+ETUDIANT | est-ce que je peux annuler mon stage ? | Annuler un stage
+ETUDIANT | je suis en deuxième année, je peux postuler à un PFE ? | Filière et année demandées pour postuler
+ENSEIGNANT | est-ce que je vois les notes des autres membres du jury ? | Qui voit les notes des autres membres du jury
+ENTREPRISE | comment supprimer un tuteur ? | Le tuteur en entreprise
+COORDINATEUR | comment choisir l'encadrant d'un étudiant ? | L'encadrant pédagogique
+ENTREPRISE | comment filtrer une liste ? | Rechercher, filtrer et trier une liste
+ETUDIANT | où est mon attestation de fin de stage ? | L'attestation de fin de stage
+ENTREPRISE | comment délivrer une attestation ? | L'attestation de fin de stage
+COORDINATEUR | où je trouve les attestations des étudiants ? | L'attestation de fin de stage
+ENTREPRISE | où ajouter notre cachet ? | La signature électronique et le cachet
+ENSEIGNANT | comment ajouter ma signature électronique ? | La signature électronique et le cachet

@@ -37,7 +37,7 @@ final class DocumentsDemo {
         String competences = e.getCompetences().stream().map(Competence::getNom).sorted().collect(Collectors.joining(", "));
         return pdf(e.getPrenom() + " " + e.getNom(), new String[][] {
                 {"Coordonnées", e.getEmail()},
-                {"Formation", "ENSA Khouribga, filière " + e.getFiliere().getNom() + ", " + e.getAnneeEtude() + "e année.",
+                {"Formation", "ENSA Khouribga, filière " + e.getFiliere().getNom() + ", " + e.getLibelleAnnee() + ".",
                         "Baccalauréat scientifique."},
                 {"Compétences", competences.isEmpty() ? "Travail en équipe, rédaction, outils bureautiques" : competences},
                 {"Projets", "Projet de module réalisé en binôme : analyse du besoin, conception, réalisation et présentation orale."},
@@ -48,7 +48,7 @@ final class DocumentsDemo {
         return pdf("Lettre de motivation", new String[][] {
                 {o.getEntreprise().getRaisonSociale() + ", " + o.getLieu(), "Le " + Dates.jour(date)},
                 {"Objet : candidature à l'offre « " + o.getTitre() + " »", "Madame, Monsieur,",
-                        "Étudiant·e en " + e.getAnneeEtude() + "e année à l'ENSA Khouribga, filière " + e.getFiliere().getNom()
+                        "Étudiant·e en " + e.getLibelleAnnee() + " à l'ENSA Khouribga, filière " + e.getFiliere().getNom()
                                 + ", je souhaite rejoindre votre équipe pour ce stage de " + o.getDureeMois() + " mois.",
                         "Le sujet correspond à ma formation et à mon projet professionnel. J'aimerais mettre en pratique mes "
                                 + "connaissances et progresser aux côtés de vos équipes.",

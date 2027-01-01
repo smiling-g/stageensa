@@ -1,62 +1,70 @@
-// F5.1 : affectation d'un encadrant selon la charge de chaque enseignant (RG31, RG32).
+// F5.1 : encadrants des stages (RG31, RG32). Le premier est choisi à la validation de la convention ; ici, on le remplace.
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
-import { Bouton, Carte, Chargement, EnTete, Filtres, Statut, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { ChoixEnseignant } from "../espace/ChoixEnseignant";
+import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
+import { Bouton, Carte, Chargement, EnTete, Fenetre, Filtres, Recherche, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+
+const ONGLETS = [{ id: "ALL", label: "Tous" }, { id: "AVEC", label: "Avec encadrant" }, { id: "SANS", label: "Sans encadrant" }];
+const garde = (k, s) => k === "ALL" || (k === "SANS" ? !s.enseignantId : !!s.enseignantId);
 
 export default function Encadrement() {
-  const { lectureSeule, rafraichir } = useOutletContext();
-  const stages = useApi("/api/suivi/encadrement");
-  const charges = useApi("/api/suivi/charge-enseignants");
-  const [filtre, setFiltre] = useState("SANS");
-  const [choix, setChoix] = useState({});
+  const { lectureSeule, rafraichir, anneeId, annee } = useOutletContext();
+  const suffixe = anneeId ? `?anneeId=${anneeId}` : "";
+  const stages = useApi(`/api/suivi/encadrement${suffixe}`);
+  const charges = useApi(`/api/suivi/charge-enseignants${suffixe}`);
+  const [onglet, setOnglet] = useState("ALL");
+  const [stage, setStage] = useState(null);
+  const [q, setQ] = useState("");
   const { action, element } = useToast();
-  const liste = (stages.data || []).filter((s) => filtre === "ALL" || (filtre === "SANS" ? !s.enseignantId : !!s.enseignantId));
+  const tous = stages.data || [];
   const ens = charges.data || [];
+  const f = useFiltrage(tous.filter((s) => garde(onglet, s)), {
+    texte: (s) => [s.etudiant, s.entreprise, s.enseignant, s.numero, s.sujet].join(" "),
+    champs: [
+      { id: "filiere", label: "Filière", tous: "Toutes", valeur: (s) => s.filiere },
+      { id: "type", label: "Type de stage", valeur: (s) => s.type, libelle: (v) => TYPES_OFFRE[v] },
+      { id: "statut", label: "Convention", tous: "Toutes", valeur: (s) => s.statut, libelle: (v) => ({ VALIDEE: "Validée", SIGNEE: "Signée" })[v] || v },
+      { id: "enseignant", label: "Encadrant", valeur: (s) => s.enseignant },
+      { id: "debut", label: "Début du stage", type: "periode", valeur: (s) => s.dateDebut },
+    ],
+    tris: [{ id: "nom", label: "Étudiant de A à Z", compare: parTexte((s) => s.etudiant) }, { id: "debut", label: "Début le plus proche", compare: parDate((s) => s.dateDebut) }, { id: "ens", label: "Par encadrant", compare: parTexte((s) => s.enseignant) }],
+  });
+  const charge = ens.filter((e) => e.nomComplet.toLowerCase().includes(q.trim().toLowerCase()))
+    .sort((a, b) => b.etudiantsEncadres - a.etudiantsEncadres || a.nomComplet.localeCompare(b.nomComplet, "fr"));
   return (
     <>
-      <EnTete titre="Encadrement pédagogique" sous="Chaque stage signé a exactement un encadrant ; un enseignant encadre au plus 8 étudiants par année universitaire, tous niveaux et filières confondus." />
+      <EnTete titre="Encadrement pédagogique" sous="L'encadrant est choisi à la validation de la convention. Vous pouvez le remplacer ici." />
+      <BarreFiltres {...f.barre} placeholder="Étudiant, encadrant, entreprise…">
+        <Filtres options={ONGLETS} valeur={onglet} onChange={setOnglet} compte={(k) => tous.filter((s) => garde(k, s)).length} />
+      </BarreFiltres>
       <div className="es-grid3 es-grid--2-1">
-        <div>
-          <div className="co-toolbar">
-            <Filtres options={[{ id: "SANS", label: "Sans encadrant" }, { id: "AVEC", label: "Avec encadrant" }, { id: "ALL", label: "Tous" }]} valeur={filtre} onChange={setFiltre}
-              compte={(f) => (stages.data || []).filter((s) => f === "ALL" || (f === "SANS" ? !s.enseignantId : !!s.enseignantId)).length} />
-          </div>
-          <Carte className="co-tablecard">
-            <Chargement etat={stages}>
-              {() => (
-                <Tableau
-                  colonnes={[
-                    { label: "Étudiant", cell: (s) => <><strong>{s.etudiant}</strong><small>{s.filiere} · {s.entreprise}</small></> },
-                    { label: "Stage", cell: (s) => <><TypeOffre t={s.type} /><small>début {fmtDate(s.dateDebut)}</small></> },
-                    { label: "Convention", cell: (s) => <Statut s={s.statut} /> },
-                    {
-                      label: "Encadrant",
-                      cell: (s) =>
-                        s.enseignantId ? <strong>{s.enseignant}</strong> : lectureSeule ? "—" : (
-                          <div className="es-inline">
-                            <select className="es-input" style={{ width: 190 }} value={choix[s.conventionId] || ""} onChange={(e) => setChoix({ ...choix, [s.conventionId]: e.target.value })}>
-                              <option value="">Choisir…</option>
-                              {ens.map((e) => <option key={e.id} value={e.id} disabled={e.etudiantsEncadres >= e.maximum}>{e.nomComplet} ({e.etudiantsEncadres}/{e.maximum})</option>)}
-                            </select>
-                            <Bouton variante="primary" disabled={!choix[s.conventionId]}
-                              onClick={async () => (await action(() => api.post("/api/suivi/affectations", { conventionId: s.conventionId, enseignantId: Number(choix[s.conventionId]) }), "Encadrant affecté : l'enseignant et l'étudiant sont notifiés.")) && (stages.recharger(), charges.recharger(), rafraichir())}>
-                              Affecter
-                            </Bouton>
-                          </div>
-                        ),
-                    },
-                  ]}
-                  lignes={liste.map((s) => ({ ...s, id: s.conventionId }))}
-                  vide={filtre === "SANS" ? "Tous les stages validés ont un encadrant." : "Aucun stage."}
-                />
-              )}
-            </Chargement>
-          </Carte>
-        </div>
-        <Carte titre="Charge des enseignants" extra={<small>année en cours</small>}>
-          <ul className="co-list">
-            {ens.map((e) => (
+        <Carte className="co-tablecard">
+          <Chargement etat={stages}>
+            {() => (
+              <Tableau
+                colonnes={[
+                  { label: "Étudiant", cell: (s) => <><strong>{s.etudiant}</strong><small>{s.filiere} · {s.entreprise}</small></> },
+                  { label: "Stage", cell: (s) => <><TypeOffre t={s.type} /><small>début {fmtDate(s.dateDebut)}</small></> },
+                  { label: "Convention", cell: (s) => <Statut s={s.statut} /> },
+                  { label: "Encadrant", cell: (s) => (
+                    <div className="es-inline">
+                      {s.enseignant ? <strong>{s.enseignant}</strong> : <em>aucun</em>}
+                      {!lectureSeule && <Bouton variante={s.enseignantId ? "ghost" : "primary"} onClick={() => setStage(s)}>{s.enseignantId ? "Changer" : "Choisir"}</Bouton>}
+                    </div>
+                  ) },
+                ]}
+                lignes={f.lignes.map((s) => ({ ...s, id: s.conventionId }))}
+                vide="Aucun stage dans cette vue."
+              />
+            )}
+          </Chargement>
+        </Carte>
+        <Carte titre="Charge des enseignants" extra={<small>{annee?.libelle}</small>}>
+          <Recherche valeur={q} onChange={setQ} placeholder="Nom…" />
+          <ul className="co-list es-defile">
+            {charge.map((e) => (
               <li key={e.id}>
                 <span className={`co-list__icon ${e.etudiantsEncadres >= e.maximum ? "rapport" : "convention"}`}>{e.etudiantsEncadres}</span>
                 <div><p>{e.nomComplet}</p><small>{e.etudiantsEncadres} / {e.maximum} étudiants<br />{e.email}</small></div>
@@ -65,7 +73,25 @@ export default function Encadrement() {
           </ul>
         </Carte>
       </div>
+      {stage && (
+        <FormEncadrant stage={stage} enseignants={ens} onFermer={() => setStage(null)}
+          onValider={async (enseignantId) => (await action(() => api.post("/api/suivi/affectations", { conventionId: stage.conventionId, enseignantId }), "Encadrant enregistré : l'étudiant et les enseignants sont prévenus."))
+            && (setStage(null), stages.recharger(), charges.recharger(), rafraichir())} />
+      )}
       {element}
     </>
+  );
+}
+
+function FormEncadrant({ stage, enseignants, onFermer, onValider }) {
+  const [id, setId] = useState(stage.enseignantId || null);
+  return (
+    <Fenetre titre={`Encadrant de ${stage.etudiant}`} onFermer={onFermer}
+      pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" icone="check" disabled={!id || id === stage.enseignantId} onClick={() => onValider(id)}>Enregistrer</Bouton></>}>
+      {stage.enseignantId && (
+        <p className="es-alert">{stage.statut === "SIGNEE" ? "Convention déjà signée : le changement sera écrit dans un avenant." : "La convention sera mise à jour : l'étudiant devra faire signer la nouvelle version."}</p>
+      )}
+      <ChoixEnseignant enseignants={enseignants} valeur={id} onChange={setId} />
+    </Fenetre>
   );
 }

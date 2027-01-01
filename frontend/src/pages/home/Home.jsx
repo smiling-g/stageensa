@@ -248,60 +248,6 @@ function ActorCard({ actor, pos }) {
   );
 }
 
-/* ---------- En-tête 3D : les étapes d'un stage tournent autour du logo ---------- */
-const ETAPES_3D = [
-  { titre: "Offre publiée", detail: "PFE · Data Engineering", couleur: "#f3d9a4" },
-  { titre: "Candidature acceptée", detail: "Compatibilité 92 %", couleur: "#ffd0c8" },
-  { titre: "Convention signée", detail: "CONV-2027-0042", couleur: "#d9f2e3" },
-  { titre: "Encadrant affecté", detail: "Suivi tous les 15 jours", couleur: "#dfe7ff" },
-  { titre: "Rapport final déposé", detail: "PDF · 2,4 Mo", couleur: "#f6e0ff" },
-  { titre: "Soutenance", detail: "16,5 / 20 · Très bien", couleur: "#fff1c9" },
-];
-
-function Scene3D() {
-  const ref = useRef(null);
-  // La scène suit doucement la souris (parallaxe) ; rien ne bouge si l'utilisateur préfère moins d'animations
-  useEffect(() => {
-    const scene = ref.current;
-    if (!scene || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    let image = 0;
-    const suivre = (e) => {
-      cancelAnimationFrame(image);
-      image = requestAnimationFrame(() => {
-        scene.style.setProperty("--mx", ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
-        scene.style.setProperty("--my", ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
-      });
-    };
-    window.addEventListener("pointermove", suivre, { passive: true });
-    return () => (window.removeEventListener("pointermove", suivre), cancelAnimationFrame(image));
-  }, []);
-  return (
-    <div className="scene3d" ref={ref} aria-hidden="true">
-      <div className="scene3d__monde">
-        <div className="scene3d__sol" />
-        <div className="scene3d__anneau">
-          {ETAPES_3D.map((e, i) => (
-            <div key={e.titre} className="scene3d__carte" style={{ "--i": i, "--n": ETAPES_3D.length, "--c": e.couleur }}>
-              {/* la face tourne en sens inverse de l'anneau : la carte reste toujours face à nous */}
-              <div className="scene3d__face">
-                <span className="scene3d__puce">{i + 1}</span>
-                <strong>{e.titre}</strong>
-                <small>{e.detail}</small>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="scene3d__noyau">
-          <span className="scene3d__halo" />
-          <div className="scene3d__medaillon">
-            <Logo height={92} />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* ---------- Les exclusivités NIStage (fonctionnalités propres à la plateforme, hors cahier des charges) ---------- */
 
 const EXCLUSIVITES = [
@@ -309,9 +255,7 @@ const EXCLUSIVITES = [
     cle: "qr",
     nom: "Documents vérifiables",
     accroche: "QR code et code unique",
-    probleme: "Une convention ou un procès-verbal peut être retouché avant d'être présenté à une entreprise ou à une administration.",
-    solution: "Chaque document émis porte un QR code et un code unique : n'importe qui vérifie en quelques secondes qu'il est authentique et toujours valable, sans compte.",
-    points: ["QR code en bas de chaque page", "Un seul caractère modifié dans le PDF est détecté", "État en direct : signée, annulée, remplacée"],
+    texte: "Un QR code prouve qu'une convention, une attestation ou un procès-verbal est authentique et toujours valable.",
     icone: (
       <>
         <rect x="3.5" y="3.5" width="6" height="6" rx="1" />
@@ -325,9 +269,7 @@ const EXCLUSIVITES = [
     cle: "plagiat",
     nom: "Anti-plagiat des rapports",
     accroche: "Comparaison automatique",
-    probleme: "Reprendre le rapport d'une promotion précédente est presque impossible à repérer à la main.",
-    solution: "Chaque rapport final est comparé à tous ceux déposés avant lui sur la plateforme : taux de ressemblance, sources et passages repris surlignés.",
-    points: ["Formules courantes et bibliographie ignorées", "Alerte à l'encadrant au-delà du seuil", "Centre anti-plagiat pour l'école"],
+    texte: "Chaque rapport final est comparé à tous ceux déposés avant lui, passages repris à l'appui.",
     icone: (
       <>
         <path d="M7 3.5h7l4 4v6" />
@@ -342,9 +284,7 @@ const EXCLUSIVITES = [
     cle: "observatoire",
     nom: "Observatoire des compétences",
     accroche: "Le marché vu par l'école",
-    probleme: "L'école ne sait pas toujours quelles compétences les entreprises attendent de ses lauréats.",
-    solution: "Les offres des entreprises sont comparées aux compétences des étudiants, par filière et par année, pour adapter les enseignements.",
-    points: ["Compétences les plus demandées", "Écarts à combler dans les cours", "Entreprises qui recrutent le plus"],
+    texte: "Les besoins des entreprises comparés aux compétences des étudiants, filière par filière.",
     icone: (
       <>
         <path d="M4 20.5h16" />
@@ -358,9 +298,7 @@ const EXCLUSIVITES = [
     cle: "nis",
     nom: "Nis, l'assistant intelligent",
     accroche: "Chatbot des 4 espaces",
-    probleme: "Les règles d'un stage sont nombreuses : délais, conventions, rapports, notes. On ne sait pas toujours où chercher la réponse.",
-    solution: "Posez votre question à Nis avec vos mots : il répond à partir des règles de la plateforme et de votre propre dossier, puis indique où cliquer.",
-    points: ["Réponses adaptées à votre profil et à votre dossier", "Fiches utilisées affichées sous la réponse", "Il guide, mais n'agit jamais à votre place"],
+    texte: "Posez votre question : il répond à partir des règles et de votre propre dossier.",
     icone: (
       <>
         <path d="M5.5 4.5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H12l-4.5 4v-4h-2a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z" />
@@ -377,10 +315,10 @@ function lienExclusivite(cle, session) {
   if (cle === "qr") {
     return role === "coordinateur" || role === "enseignant"
       ? { href: `/espace/${role}/verifier`, texte: "Vérifier un document" }
-      : { href: "/verifier", texte: "Vérifier un document", note: "Accessible à tous, sans compte" };
+      : { href: "/verifier", texte: "Vérifier un document", note: "Pour tous, sans compte" };
   }
   if (cle === "plagiat" && (role === "coordinateur" || role === "enseignant")) {
-    return { href: `/espace/${role}/anti-plagiat`, texte: "Ouvrir le centre anti-plagiat" };
+    return { href: `/espace/${role}/anti-plagiat`, texte: "Ouvrir le centre" };
   }
   if (cle === "observatoire" && role === "coordinateur") {
     return { href: "/espace/coordinateur/observatoire", texte: "Ouvrir l'observatoire" };
@@ -388,13 +326,13 @@ function lienExclusivite(cle, session) {
   if (cle === "nis") {
     // « #nis » : la discussion s'ouvre toute seule en arrivant dans l'espace (voir GuideNis)
     return session
-      ? { href: `/espace/${role}#nis`, texte: "Poser une question à Nis" }
-      : { href: "/login", texte: "Se connecter", note: "Pour tous les profils, une fois connecté" };
+      ? { href: `/espace/${role}#nis`, texte: "Poser une question" }
+      : { href: "/login", texte: "Se connecter", note: "Pour tous, une fois connecté" };
   }
   return {
     href: session ? `/espace/${role}` : "/login",
     texte: session ? "Mon espace" : "Se connecter",
-    note: cle === "plagiat" ? "Réservé aux enseignants et aux coordinateurs" : "Réservé aux coordinateurs",
+    note: cle === "plagiat" ? "Enseignants et coordinateurs" : "Coordinateurs",
   };
 }
 
@@ -405,27 +343,19 @@ function Exclusivites() {
       <p className="innov__eyebrow">Uniquement sur NIStage</p>
       <h2 id="innov-titre">Les exclusivités NIStage</h2>
       <p className="innov__intro">
-        Quatre outils pensés pour l'école : protéger ses documents officiels, garantir l'originalité des rapports,
-        adapter ses cours aux besoins des entreprises et répondre aux questions de chacun.
+        Quatre outils propres à la plateforme, en plus de la gestion des stages.
       </p>
       <ol className="innov__grid">
-        {EXCLUSIVITES.map((x, i) => {
+        {EXCLUSIVITES.map((x) => {
           const lien = lienExclusivite(x.cle, session);
           return (
-            <li key={x.cle} className="innov__card" style={{ "--i": i }}>
-              <div className="innov__head">
-                <span className="innov__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">{x.icone}</svg>
-                </span>
-                <span className="innov__num">0{i + 1}</span>
-              </div>
+            <li key={x.cle} className="innov__card">
+              <span className="innov__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">{x.icone}</svg>
+              </span>
               <p className="innov__accroche">{x.accroche}</p>
               <h3>{x.nom}</h3>
-              <p className="innov__probleme"><strong>Le problème</strong>{x.probleme}</p>
-              <p className="innov__solution"><strong>Notre solution</strong>{x.solution}</p>
-              <ul className="innov__points">
-                {x.points.map((p) => <li key={p}>{p}</li>)}
-              </ul>
+              <p className="innov__texte">{x.texte}</p>
               <a className="btn btn--red innov__cta" href={lien.href}>{lien.texte} →</a>
               {lien.note && <small className="innov__note">{lien.note}</small>}
             </li>
@@ -448,9 +378,7 @@ export default function Home() {
       <main>
         {/* ===== Hero ===== */}
         <Diaporama>
-        <div className="hero-3d">
         <section className="hero">
-          <span className="pill">Plateforme officielle • ENSA Khouribga</span>
           <h1>Tout l'écosystème stages &amp; PFE connecté</h1>
           <p>
             Une plateforme unique où étudiants, entreprises, enseignants et
@@ -466,8 +394,6 @@ export default function Home() {
             </a>
           </div>
         </section>
-        <Scene3D />
-        </div>
         </Diaporama>
 
         {/* ===== Écosystème ===== */}

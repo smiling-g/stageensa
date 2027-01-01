@@ -54,6 +54,8 @@ public final class CompteDtos {
             @NotBlank @Size(min = 8, message = "doit contenir au moins 8 caractères") String nouveau) {
     }
 
+    // Dans les échanges avec le site, anneeEtude est l'année du cycle ingénieur : 1, 2 ou 3.
+
     /** F1.1 : ajout ou correction d'un étudiant de la liste de l'école, sans passer par un CSV. */
     public record ReferenceRequest(@NotBlank String numeroEtudiant, @NotBlank String nom, @NotBlank String prenom,
             @NotBlank @Email String email, @NotBlank String filiere, @jakarta.validation.constraints.Min(1) int anneeEtude) {
@@ -66,7 +68,7 @@ public final class CompteDtos {
             String filiereNom, int anneeEtude, boolean derniereAnnee, boolean compteCree) {
         public static ReferenceResponse de(EtudiantReference r, boolean compteCree) {
             return new ReferenceResponse(r.getId(), r.getNumeroEtudiant(), r.getNom(), r.getPrenom(), r.getEmail(),
-                    r.getFiliere().getCode(), r.getFiliere().getNom(), r.getAnneeEtude(),
+                    r.getFiliere().getCode(), r.getFiliere().getNom(), r.getFiliere().anneeDuCycle(r.getAnneeEtude()),
                     r.getAnneeEtude() >= r.getFiliere().getNombreAnnees(), compteCree);
         }
     }
@@ -77,7 +79,8 @@ public final class CompteDtos {
             String numeroEtudiant, String nom, String prenom, String filiere, Integer anneeEtude, Boolean derniereAnnee,
             List<String> competences, List<Long> competenceIds, String liensProfessionnels, Boolean cvDisponible,
             String raisonSociale, String secteur, String ville, String responsable, StatutCompteEntreprise statutCompte,
-            Boolean logoDisponible) {
+            Boolean logoDisponible, ma.ensa.backend.offre.TypeOffre typeDeStage,
+            boolean signatureDisponible, boolean cachetDisponible) {
 
         public static UtilisateurResponse de(Utilisateur u) {
             String numero = null, nom = null, prenom = null, filiere = null, liens = null;
@@ -87,17 +90,19 @@ public final class CompteDtos {
             List<String> comp = null;
             List<Long> compIds = null;
             StatutCompteEntreprise statut = null;
+            ma.ensa.backend.offre.TypeOffre typeDeStage = null;
             if (u instanceof Etudiant e) {
                 numero = e.getNumeroEtudiant();
                 nom = e.getNom();
                 prenom = e.getPrenom();
                 filiere = e.getFiliere().getCode();
-                annee = e.getAnneeEtude();
+                annee = e.getFiliere().anneeDuCycle(e.getAnneeEtude());
                 derniere = e.estEnDerniereAnnee();
                 comp = e.getCompetences().stream().map(c -> c.getNom()).sorted().toList();
                 compIds = e.getCompetences().stream().map(c -> c.getId()).sorted().toList();
                 liens = e.getLiensProfessionnels();
                 cv = e.getCv() != null;
+                typeDeStage = e.typeDeStage();
             } else if (u instanceof Entreprise en) {
                 rs = en.getRaisonSociale();
                 secteur = en.getSecteur();
@@ -110,7 +115,7 @@ public final class CompteDtos {
             }
             return new UtilisateurResponse(u.getId(), u.getEmail(), u.getRole(), u.isActif(), u.getNomComplet(),
                     u.getDateCreation(), numero, nom, prenom, filiere, annee, derniere, comp, compIds, liens, cv,
-                    rs, secteur, ville, resp, statut, logo);
+                    rs, secteur, ville, resp, statut, logo, typeDeStage, u.getSignature() != null, u.getCachet() != null);
         }
     }
 

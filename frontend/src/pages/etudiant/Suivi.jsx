@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { api } from "../../services/api";
 import { LIMITE_MO } from "../../services/fichiers";
-import { Bouton, BoutonPdf, Carte, Champ, Chargement, EnTete, Statut, Vide, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
+import { Bouton, BoutonPdf, Carte, Champ, Chargement, EnTete, Statut, VersionsPdf, Vide, fmtDate, fmtDateHeure, fmtNote, useApi, useToast } from "../espace/ui";
 import { libelle } from "../espace/libelles";
 
 export function Rapports({ conventionId, montrer, peutCommenter, action }) {
@@ -59,13 +59,13 @@ export function Rapports({ conventionId, montrer, peutCommenter, action }) {
 export function CarteSoutenance({ s, montrer }) {
   return (
     <dl className="co-dl">
-      {[["Date", `${fmtDateHeure(s.dateHeure)} → ${new Date(s.dateFin).toLocaleTimeString("fr-FR", { timeStyle: "short" })}`], ["Salle", s.salle],
+      {[["Filière", s.filiere], ["Date", `${fmtDateHeure(s.dateHeure)} → ${new Date(s.dateFin).toLocaleTimeString("fr-FR", { timeStyle: "short" })}`], ["Salle", s.salle],
         ["Jury", s.jury.map((m) => `${m.enseignant} (${libelle(m.role)})`).join(", ")],
-        ["Moyenne du jury", s.moyenneJury != null ? `${s.moyenneJury} / 20` : "notes en cours de saisie"],
+        ["Moyenne du jury", s.moyenneJury != null ? `${fmtNote(s.moyenneJury)} / 20` : "pas encore disponible"],
         ["Procès-verbal", s.pvValide ? "validé : notes verrouillées" : "pas encore validé"],
-        s.noteFinale != null && ["Note finale", `${s.noteFinale} / 20 · ${s.admis ? "admis" : "non admis"}${s.mention ? " · mention " + libelle(s.mention) : ""}`],
+        s.noteFinale != null && ["Note finale", `${fmtNote(s.noteFinale)} / 20 · ${s.admis ? "admis" : "non admis"}${s.mention ? " · mention " + libelle(s.mention) : ""}`],
       ].filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-      {s.pvDisponible && <div><dt>PV</dt><dd><BoutonPdf chemin={`/api/soutenances/${s.id}/pv`} onErreur={(m) => montrer(m, true)}>Télécharger le PV</BoutonPdf></dd></div>}
+      {s.pvDisponible && <div><dt>PV</dt><dd><VersionsPdf chemin={`/api/soutenances/${s.id}/pv`} onErreur={(m) => montrer(m, true)} /></dd></div>}
     </dl>
   );
 }
@@ -118,10 +118,10 @@ export default function Suivi() {
                   <Carte titre={c.type === "PFE" ? "Rapport final et soutenance" : "Validation du stage"}>
                     {c.type !== "PFE" ? (
                       <p className="es-muted">Seuls les PFE donnent lieu à une soutenance : ce stage est validé sur l'évaluation du tuteur.
-                        {c.noteFinale != null && <><br /><strong>Note finale : {c.noteFinale} / 20</strong></>}</p>
+                        {c.noteFinale != null && <><br /><strong>Note finale : {fmtNote(c.noteFinale)} / 20</strong></>}</p>
                     ) : (
                       <>
-                        <Champ label={`Rapport final (PDF, ${LIMITE_MO} Mo maximum)`} aide="À déposer avant la planification de la soutenance. Il est comparé automatiquement aux autres rapports finals (anti-plagiat).">
+                        <Champ label={`Rapport final (PDF, ${LIMITE_MO} Mo maximum)`} aide="À déposer avant la soutenance ; il passe à l'anti-plagiat.">
                           <div className="es-inline">
                             <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
                               Déposer le rapport final

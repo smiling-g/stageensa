@@ -25,10 +25,17 @@ public class TuteurEntreprise {
 
     private String fonction;
 
+    // Retiré de la liste par l'entreprise, mais gardé pour ses anciennes conventions (null = actif)
+    private Boolean archive;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Entreprise entreprise;
 
+    public boolean estArchive() {
+        return Boolean.TRUE.equals(archive);
+    }
+
     public String getNomComplet() {
-        return prenom + " " + nom;
+        return prenom == null || prenom.isBlank() ? nom : prenom + " " + nom;
     }
 }

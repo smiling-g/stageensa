@@ -69,7 +69,7 @@ public class ObservatoireService {
         AnneeUniversitaire annee = anneeId != null
                 ? annees.stream().filter(x -> x.getId().equals(anneeId)).findFirst()
                         .orElseThrow(() -> new ResourceNotFoundException("Année " + anneeId + " introuvable"))
-                : anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().orElse(annees.isEmpty() ? null : annees.getLast());
+                : anneeRepository.enCours().orElse(annees.isEmpty() ? null : annees.getLast());
         if (annee == null) throw new ResourceNotFoundException("Aucune année universitaire");
         AnneeUniversitaire precedente = null;
         for (AnneeUniversitaire x : annees) if (x.getDateDebut().isBefore(annee.getDateDebut())) precedente = x;

@@ -20,14 +20,17 @@ import ma.ensa.backend.compte.dto.CompteDtos.MotDePasseRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.ProfilEntrepriseRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.ProfilEtudiantRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.UtilisateurResponse;
+import ma.ensa.backend.utilisateur.SignatureService;
 
 @RestController
 @RequestMapping("/api/profil")
 public class ProfilController {
 
     private final ProfilService profilService;
+    private final SignatureService signatureService;
 
-    public ProfilController(ProfilService profilService) {
+    public ProfilController(ProfilService profilService, SignatureService signatureService) {
+        this.signatureService = signatureService;
         this.profilService = profilService;
     }
 
@@ -64,6 +67,38 @@ public class ProfilController {
     @DeleteMapping("/logo")
     public UtilisateurResponse supprimerLogo() {
         return profilService.supprimerLogo();
+    }
+
+    // ENTREPRISE, ENSEIGNANT, COORDINATEUR : images placées sur les PDF qu'ils signent
+    @PostMapping(path = "/signature", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UtilisateurResponse deposerSignature(@RequestPart MultipartFile fichier) {
+        return signatureService.deposer(SignatureService.Image.SIGNATURE, fichier);
+    }
+
+    @GetMapping("/signature")
+    public ResponseEntity<byte[]> signature() {
+        return Fichiers.afficher(signatureService.image(SignatureService.Image.SIGNATURE));
+    }
+
+    @DeleteMapping("/signature")
+    public UtilisateurResponse retirerSignature() {
+        return signatureService.retirer(SignatureService.Image.SIGNATURE);
+    }
+
+    // ENTREPRISE, COORDINATEUR (cachet de l'école)
+    @PostMapping(path = "/cachet", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UtilisateurResponse deposerCachet(@RequestPart MultipartFile fichier) {
+        return signatureService.deposer(SignatureService.Image.CACHET, fichier);
+    }
+
+    @GetMapping("/cachet")
+    public ResponseEntity<byte[]> cachet() {
+        return Fichiers.afficher(signatureService.image(SignatureService.Image.CACHET));
+    }
+
+    @DeleteMapping("/cachet")
+    public UtilisateurResponse retirerCachet() {
+        return signatureService.retirer(SignatureService.Image.CACHET);
     }
 
     @PutMapping("/entreprise")

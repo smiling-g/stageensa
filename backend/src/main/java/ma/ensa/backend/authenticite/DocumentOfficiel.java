@@ -37,6 +37,10 @@ public class DocumentOfficiel {
     @Column(nullable = false, length = 64)
     private String empreinte;
 
+    // SHA-256 de la version à imprimer (même document, même code, sans signature ni cachet)
+    @Column(length = 64)
+    private String empreinteVierge;
+
     @Column(nullable = false)
     private LocalDateTime dateEmission = LocalDateTime.now();
 

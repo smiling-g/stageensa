@@ -98,6 +98,11 @@ public class Offre {
         return validations.stream().filter(v -> v.getFiliere().getId().equals(filiere.getId())).findFirst().orElse(null);
     }
 
+    /** Visible de cet étudiant : sa filière l'a validée, et elle concerne son année ou une année suivante (RG11, RG16). */
+    public boolean estVisiblePour(ma.ensa.backend.utilisateur.Etudiant etudiant) {
+        return etudiant.typesVisibles().contains(type) && estVisiblePour(etudiant.getFiliere());
+    }
+
     /** RG11 + F2.3 : visible des étudiants de cette filière seulement si le coordinateur de la filière l'a validée. */
     public boolean estVisiblePour(Filiere filiere) {
         ValidationFiliere v = validationPour(filiere);

@@ -10,6 +10,8 @@ import { ecouterConfirmations } from "./confirmer";
 export const fmtDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00" : d).toLocaleDateString("fr-FR") : "—");
 export const fmtDateHeure = (d) =>
   d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
+/** Note à la française : 15,2 (et non 15.2). */
+export const fmtNote = (n) => (n == null ? "—" : Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 }));
 export const fmtTaille = (o) => (o > 1048576 ? `${(o / 1048576).toFixed(1)} Mo` : `${Math.ceil(o / 1024)} Ko`);
 export const TYPES_OFFRE = { STAGE_INITIATION: "Stage d'initiation", STAGE_ETE: "Stage d'été", PFE: "PFE" };
 export const DUREES = { STAGE_INITIATION: [1, 2], STAGE_ETE: [2, 3], PFE: [4, 6] }; // RG8
@@ -22,7 +24,7 @@ const STATUTS = {
   RETIREE: ["Retirée", "draft"], ANNULEE: ["Annulée", "draft"], EXPIREE: ["Expirée", "draft"],
   A_VALIDER: ["À valider", "wait"], VALIDEE: ["Validée", "ok"], SIGNEE: ["Signée", "ok"],
   VALIDE: ["Validé", "ok"], REFUSE: ["Refusé", "ko"], ACTIF: ["Actif", "ok"], INACTIF: ["Désactivé", "ko"],
-  CONFIRMEE: ["Confirmée", "ok"],
+  CONFIRMEE: ["Confirmée", "ok"], SIGNATURE: ["Signature à vérifier", "wait"],
 };
 export function Statut({ s, label }) {
   const [txt, cls] = STATUTS[s] || [s, "draft"];
@@ -169,21 +171,56 @@ export function Coeur({ actif, onClick }) {
 }
 
 /* ---------- chargement des données ---------- */
+// Référentiels et analyses lourdes : pas besoin de les redemander toutes les minutes
+const FIXES = /^\/api\/(referentiel|plagiat|observatoire|parametres|suivi\/criteres)/;
+const INTERVALLE = 60000;
+
+/**
+ * Charge une adresse de l'API. Les données restent à jour toutes seules : elles sont redemandées, sans
+ * clignotement, quand on revient sur l'onglet et chaque minute (exemple : une offre qui vient d'être validée).
+ */
 export function useApi(chemin, deps = []) {
   const [etat, setEtat] = useState({ data: null, erreur: "", charge: true });
+  const demande = useRef(0); // une réponse en retard ne remplace jamais une plus récente
   const recharger = useCallback(async () => {
+    const n = ++demande.current;
     if (!chemin) return setEtat({ data: null, erreur: "", charge: false });
     setEtat((e) => ({ ...e, charge: true }));
     try {
-      setEtat({ data: await api.get(chemin), erreur: "", charge: false });
+      const data = await api.get(chemin);
+      if (n === demande.current) setEtat({ data, erreur: "", charge: false });
     } catch (err) {
-      setEtat({ data: null, erreur: err.message, charge: false });
+      if (n === demande.current) setEtat({ data: null, erreur: err.message, charge: false });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chemin, ...deps]);
   useEffect(() => {
     recharger();
   }, [recharger]);
+  useEffect(() => {
+    if (!chemin || FIXES.test(chemin)) return undefined;
+    let dernier = Date.now();
+    const actualiser = async () => {
+      if (document.visibilityState !== "visible" || Date.now() - dernier < 5000) return;
+      dernier = Date.now();
+      const n = demande.current;
+      try {
+        const data = await api.get(chemin);
+        // Rien de nouveau : on garde le même objet, la page ne se redessine pas
+        if (n === demande.current) setEtat((e) => (JSON.stringify(e.data) === JSON.stringify(data) ? e : { data, erreur: "", charge: false }));
+      } catch {
+        /* coupure passagère : on garde les données affichées */
+      }
+    };
+    const t = setInterval(actualiser, INTERVALLE);
+    window.addEventListener("focus", actualiser);
+    document.addEventListener("visibilitychange", actualiser);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("focus", actualiser);
+      document.removeEventListener("visibilitychange", actualiser);
+    };
+  }, [chemin]);
   return { ...etat, recharger };
 }
 
@@ -358,15 +395,44 @@ export function Fiche({ statut, titre, onFermer, lignes, children }) {
   );
 }
 
-export function Bouton({ variante = "ghost", icone, children, ...props }) {
+/** Un bouton dont l'action attend le serveur est bloqué pendant l'envoi : un double clic n'envoie pas deux fois. */
+export function Bouton({ variante = "ghost", icone, children, onClick, disabled, ...props }) {
+  const [envoi, setEnvoi] = useState(false);
+  const monte = useRef(true);
+  useEffect(() => {
+    monte.current = true;
+    return () => { monte.current = false; };
+  }, []);
+  const cliquer = onClick && (async (e) => {
+    if (envoi) return;
+    const r = onClick(e);
+    if (typeof r?.then !== "function") return;
+    setEnvoi(true);
+    try {
+      await r;
+    } finally {
+      if (monte.current) setEnvoi(false);
+    }
+  });
   return (
-    <button type="button" className={`co-btn co-btn--${variante}`} {...props}>
+    <button type="button" className={`co-btn co-btn--${variante}`} {...props} onClick={cliquer} disabled={disabled || envoi} aria-busy={envoi || undefined}>
       {icone && CI[icone]} {children}
     </button>
   );
 }
 
 /** Bouton qui ouvre un PDF protégé par le jeton. */
+/** Les deux versions d'un document officiel : signée et cachetée en ligne, ou vierge à imprimer. */
+export function VersionsPdf({ titre, chemin, onErreur }) {
+  return (
+    <div className="es-versions">
+      {titre && <strong>{titre}</strong>}
+      <BoutonPdf chemin={chemin} onErreur={onErreur}>Version électronique</BoutonPdf>
+      <BoutonPdf chemin={`${chemin}?vierge=true`} onErreur={onErreur}>À imprimer, sans cachet</BoutonPdf>
+    </div>
+  );
+}
+
 export function BoutonPdf({ chemin, nom, children, onErreur }) {
   const [charge, setCharge] = useState(false);
   return (

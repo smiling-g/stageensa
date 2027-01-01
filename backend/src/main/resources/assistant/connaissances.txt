@@ -8,34 +8,37 @@
 Il y a trois types de stage. Le stage d'initiation dure de {offre.duree_min.STAGE_INITIATION} à {offre.duree_max.STAGE_INITIATION} mois. Le stage d'été dure de {offre.duree_min.STAGE_ETE} à {offre.duree_max.STAGE_ETE} mois. Le PFE (projet de fin d'études) dure de {offre.duree_min.PFE} à {offre.duree_max.PFE} mois. Une offre dont la durée sort de ces limites est refusée à la soumission. Seul le PFE donne lieu à une soutenance.
 
 === RG16 | ETUDIANT,COORDINATEUR,ENTREPRISE | Filière et année demandées pour postuler
-Un étudiant ne postule qu'aux offres de sa filière, validées par le coordinateur de sa filière. Les offres de PFE sont réservées aux étudiants de dernière année (5e année, la 3e du cycle ingénieur). Avant la dernière année, l'étudiant peut postuler aux stages d'initiation et aux stages d'été.
+Un étudiant ne postule qu'aux offres de sa filière, validées par le coordinateur de sa filière, et seulement au type de stage de son année : première année du cycle ingénieur, stage d'initiation ; deuxième année, stage d'été ; troisième année (la dernière), PFE. Il peut aussi consulter les offres des années suivantes pour se préparer : en première année il voit les trois types, en deuxième année les stages d'été et les PFE, en troisième année les PFE.
 
 === RG15,RG17 | ETUDIANT | Postuler à une offre
-Pour postuler : page Offres de stage, choisir l'offre, bouton Postuler. La lettre de motivation (PDF) est obligatoire. Le CV (PDF) est obligatoire s'il n'y en a pas dans le profil ; sinon celui du profil est utilisé. Les fichiers d'une candidature pèsent 4 Mo maximum à eux deux. On ne postule qu'une seule fois à une même offre. Nombre de candidatures : on peut en envoyer autant qu'on veut, avec au maximum {candidature.max_actives} candidatures actives en même temps (soumises, en examen, en entretien ou acceptées non confirmées).
+Pour postuler : page Offres de stage, choisir l'offre, bouton Postuler. La lettre de motivation (PDF) est obligatoire. Le CV (PDF) est obligatoire s'il n'y en a pas dans le profil ; sinon celui du profil est utilisé. Les fichiers d'une candidature pèsent 4 Mo maximum à eux deux. On ne postule qu'une seule fois à une même offre. Nombre de candidatures qu'il reste : on peut en envoyer autant qu'on veut, avec au maximum {candidature.max_actives} candidatures actives en même temps (soumises, en examen, en entretien ou acceptées non confirmées).
 
 === RG18,RG19 | ETUDIANT,ENTREPRISE | Les étapes d'une candidature
-Une candidature passe par : Soumise, puis En examen, puis Entretien (facultatif), puis Acceptée ou Refusée. Un refus est toujours motivé, et l'étudiant voit le motif. L'étudiant peut retirer sa candidature tant qu'elle n'est pas acceptée (elle devient Retirée). Une candidature devient Annulée quand l'étudiant confirme un autre stage, et Expirée quand une acceptation n'est pas confirmée dans le délai.
+Une candidature passe par : Soumise, puis En examen, puis Entretien (facultatif), puis Acceptée ou Refusée. Un refus est toujours motivé, et l'étudiant voit le motif. L'étudiant peut retirer sa candidature tant qu'elle n'est pas acceptée (elle devient Retirée). Une acceptation qui n'est pas encore confirmée ne change rien aux autres candidatures. Une candidature devient Annulée quand l'étudiant confirme un autre stage, et Expirée quand une acceptation n'est pas confirmée dans le délai.
 
 === RG20,RG21 | ENTREPRISE | Traiter les candidatures (entretien, accepter, refuser)
-Quand un étudiant a postulé, l'entreprise est prévenue. Dans Candidatures, elle examine le dossier, peut proposer un entretien (à une date future, l'étudiant est prévenu), puis accepte ou refuse avec un motif. Elle ne peut pas accepter plus de candidats que de places dans l'offre.
+Quand un étudiant a postulé, l'entreprise est prévenue. Page Candidatures : toutes les candidatures reçues, triées de la plus compatible à la moins compatible, avec une recherche et des filtres (offre, statut, filière, compatibilité minimum). L'entreprise examine le dossier, peut proposer un entretien (à une date future, l'étudiant est prévenu), puis accepte ou refuse avec un motif. Elle ne peut pas accepter plus de candidats que de places dans l'offre, ni un étudiant qui a déjà confirmé un autre stage.
 
 === RG22,RG23,RG24 | ETUDIANT | Confirmer un stage après une acceptation
-Quand une entreprise accepte une candidature, l'étudiant a {candidature.delai_confirmation_jours} jours pour la confirmer (page Mes candidatures) ; passé ce temps, l'acceptation expire. Confirmer annule automatiquement ses autres candidatures en cours. Un étudiant ne confirme qu'un seul stage par type et par année universitaire. La convention de stage est créée automatiquement au moment de la confirmation.
+Quand une entreprise accepte une candidature, l'étudiant a {candidature.delai_confirmation_jours} jours pour la confirmer (page Mes candidatures) ; passé ce temps, l'acceptation expire. Tant qu'il n'a pas confirmé, il garde ses autres candidatures et peut encore postuler. Dès qu'il confirme, toutes ses autres candidatures sont annulées définitivement, entretiens compris, les entreprises sont prévenues et il ne peut plus postuler : un seul stage et une seule convention par année universitaire, quel que soit le type. La convention est créée automatiquement au moment de la confirmation.
 
 === RG25,RG26,RG27,RG30 | TOUS | Les étapes d'une convention de stage
-La convention naît à la confirmation du stage, en Brouillon. L'entreprise la complète (tuteur, période, lieu, sujet, missions, gratification) puis la soumet : elle passe À valider. Le coordinateur la valide avant la date de début du stage (elle passe Validée) ou la refuse avec un motif. À la validation, le PDF est généré avec un numéro unique CONV-ANNÉE-NUMÉRO et un QR code de vérification. Une convention peut être annulée avant la signature.
+1. La convention naît à la confirmation du stage, en Brouillon. 2. L'entreprise la complète (tuteur, période, lieu, sujet, missions, gratification) puis la soumet : elle passe À valider. 3. Le coordinateur la valide avant le début du stage en choisissant l'encadrant pédagogique : elle passe Validée, et le PDF est généré avec un numéro unique CONV-ANNÉE-NUMÉRO, les noms du coordinateur et de l'encadrant et un QR code. 4. L'étudiant la signe en ligne, et elle passe aussitôt Signée ; ou il la fait signer à la main et dépose la version signée. 5. Dans ce second cas, le coordinateur vérifie les signatures : elle passe Signée. Si le coordinateur refuse la convention, avec un motif, l'étudiant garde son stage : l'entreprise clique sur « Corriger et renvoyer », puis la soumet de nouveau. Où en est une convention : page Ma convention (étudiant) ou Conventions.
+
+=== ANNULATION | TOUS | Annuler un stage
+Pour annuler un stage confirmé, il faut demander au coordinateur : il peut annuler la convention, avec un motif, tant qu'elle n'est pas signée. L'étudiant peut alors postuler de nouveau, mais ses anciennes candidatures restent annulées. Après la signature, l'annulation n'est plus possible ; une modification passe par un avenant.
 
 === RG28,RG31 | ETUDIANT,COORDINATEUR,ENTREPRISE | Faire signer et déposer la convention
-Une fois la convention validée, l'étudiant la télécharge (page Ma convention), la fait signer, puis dépose la version signée en PDF (4 Mo maximum) avant la date de début du stage, une fois son encadrant pédagogique affecté par le coordinateur. La convention passe alors Signée. Si elle n'est pas signée {convention.alerte_jours} jours avant le début, le coordinateur, l'étudiant et l'entreprise sont alertés. Une convention qui n'est pas signée au début du stage ne peut plus l'être.
+L'état de la convention se voit page Ma convention. Une fois la convention validée, l'étudiant a deux choix, avant la date de début du stage : la signer en ligne (bouton « Signer en ligne »), si l'entreprise et l'école ont ajouté leur signature et leur cachet ; ou télécharger la version à imprimer, la faire signer et cacheter à la main, puis déposer la convention signée en PDF (4 Mo maximum). Le coordinateur ouvre ce fichier et vérifie les signatures : s'il confirme, la convention passe Signée ; s'il le rejette, l'étudiant voit le motif et dépose un autre fichier. Si la convention n'est pas signée {convention.alerte_jours} jours avant le début, le coordinateur, l'étudiant et l'entreprise sont alertés.
 
-=== RG29 | TOUS | L'avenant d'une convention signée
+=== RG29 | TOUS | L'avenant : modifier une convention déjà signée
 Une fois signée, la convention ne se modifie plus directement : toute modification (prolonger le stage, changer de lieu, de sujet ou de tuteur…) passe par un avenant. L'entreprise l'écrit dans Conventions, avec le motif et la modification.
 
 === RG32 | COORDINATEUR,ENSEIGNANT,ETUDIANT | L'encadrant pédagogique
-Le coordinateur affecte un enseignant encadrant à chaque stage (page Encadrement). Un enseignant encadre au maximum {encadrement.max_etudiants} étudiants par année universitaire.
+Le coordinateur choisit l'enseignant encadrant au moment où il valide la convention : il le cherche par son nom, les moins chargés sont en premier. Un enseignant encadre au maximum {encadrement.max_etudiants} étudiants par année universitaire. Pour changer d'encadrant : page Encadrement. Avant la signature, une nouvelle convention PDF remplace l'ancienne et l'étudiant est prévenu par e-mail ; après la signature, le changement est écrit dans un avenant.
 
 === TUTEUR | TOUS | Le tuteur en entreprise
-Un stagiaire a deux encadrants : l'encadrant pédagogique, un enseignant de l'école affecté par le coordinateur, et le tuteur, désigné par l'entreprise. L'entreprise ajoute ses tuteurs dans Profil et tuteurs, puis choisit celui du stage en complétant la convention ; son nom figure sur le PDF. Le tuteur n'a pas de compte : ses commentaires et son évaluation se saisissent depuis le compte de l'entreprise.
+Un stagiaire a deux encadrants : l'encadrant pédagogique, un enseignant de l'école choisi par le coordinateur, et le tuteur, désigné par l'entreprise. L'entreprise ajoute, modifie ou supprime ses tuteurs dans Profil et tuteurs, puis choisit celui du stage en complétant la convention ; son nom figure sur le PDF. Un même e-mail ne peut pas être ajouté deux fois. Un tuteur qui suit un stage en préparation ou en cours ne peut pas être supprimé ; s'il n'a que des stages terminés, il quitte la liste mais son nom reste sur les anciennes conventions. Le tuteur n'a pas de compte : ses commentaires et son évaluation se saisissent depuis le compte de l'entreprise.
 
 === RG33,RG34,RG35 | ETUDIANT,ENSEIGNANT,ENTREPRISE | Les rapports d'avancement
 Pendant le stage, l'étudiant dépose un rapport d'avancement en PDF (4 Mo maximum) au moins tous les {suivi.frequence_rapport_jours} jours, page Suivi et soutenance. Le dépôt est possible du début du stage jusqu'à {suivi.delai_apres_fin_jours} jours après sa fin. L'encadrant est prévenu à chaque dépôt, et un rappel est envoyé en cas de retard. L'encadrant et le tuteur (par le compte de l'entreprise) commentent les rapports ; un commentaire est daté et ne peut pas être supprimé.
@@ -43,23 +46,32 @@ Pendant le stage, l'étudiant dépose un rapport d'avancement en PDF (4 Mo maxim
 === RG36 | ENTREPRISE,ETUDIANT | L'évaluation par le tuteur
 Après la fin du stage, l'entreprise évalue le stagiaire une seule fois, page Suivi des stagiaires, avec des critères notés de 0 à 20 et une appréciation.
 
+=== ATTESTATION | TOUS | L'attestation de fin de stage
+L'attestation de fin de stage est délivrée par l'entreprise, une seule fois, après la fin du stage et l'évaluation du stagiaire : page Suivi des stagiaires, bouton « Délivrer l'attestation ». Le PDF est créé automatiquement à partir de la convention, avec la signature et le cachet de l'entreprise, un numéro ATT-ANNÉE-NUMÉRO et un QR code ; la note n'y figure pas. L'étudiant est prévenu par e-mail et télécharge son attestation dans Ma convention. Le coordinateur de sa filière la voit directement dans Conventions, sans e-mail : l'étudiant n'a pas à la lui envoyer.
+
+=== SIGNATURE | TOUS | La signature électronique et le cachet
+L'étudiant, l'entreprise, les enseignants et les coordinateurs ajoutent une seule fois leur signature électronique dans leur profil : ils la dessinent ou importent une image PNG ou JPG. L'entreprise ajoute aussi son cachet, et le coordinateur le cachet de l'école. Le site place ces images sur les PDF : étudiant, entreprise et école sur la convention, entreprise sur l'attestation, jury et école sur le procès-verbal. Chaque document a deux versions : la version électronique, signée et cachetée, et une version à imprimer, sans signature ni cachet. Si une image manque, sa place reste vide ; quand l'entreprise ou l'école l'ajoute plus tard, les conventions validées mais pas encore signées la reçoivent automatiquement, et une convention déjà signée n'est jamais modifiée ; pour délivrer une attestation, la signature et le cachet de l'entreprise sont obligatoires.
+
 === RG37,RG38 | ETUDIANT,ENSEIGNANT,COORDINATEUR | Le rapport final
 Seuls les PFE ont un rapport final et une soutenance. L'étudiant dépose son rapport final en PDF (4 Mo maximum en ligne) page Suivi et soutenance, avant que le coordinateur planifie la soutenance. Le rapport final est comparé automatiquement aux rapports déposés avant lui (anti-plagiat).
 
 === RG39,RG40 | TOUS | La soutenance (date, salle, jury et notes)
-La soutenance d'un PFE a lieu après la fin du stage et le dépôt du rapport final. Le coordinateur la planifie (page Soutenances) : date, salle et jury de trois enseignants différents, dont l'encadrant. Un créneau dure {soutenance.duree_minutes} minutes, sans conflit de salle ni d'enseignant. L'étudiant et le jury sont prévenus. Les membres du jury peuvent saisir leurs notes à partir du début de la soutenance (page Mes jurys).
+La soutenance d'un PFE a lieu après la fin du stage et le dépôt du rapport final. Le coordinateur la planifie (page Soutenances) : date, salle et jury de trois enseignants différents, dont l'encadrant. Un créneau dure {soutenance.duree_minutes} minutes, sans conflit de salle ni d'enseignant. L'étudiant et le jury sont prévenus. Chaque membre du jury peut saisir sa note, et la corriger, à partir du début de la soutenance (page Soutenances et notes).
 
 === RG41,RG42 | TOUS | Le calcul de la note finale et la mention
 Pour un PFE, la note finale vaut {note.ponderation_jury} % de la moyenne du jury et {note.ponderation_tuteur} % de l'évaluation du tuteur. Pour les autres stages, la note est celle de l'évaluation du tuteur. L'étudiant est admis à partir de {note.admission}/20. Mentions : assez bien à partir de {note.mention_assez_bien}, bien à partir de {note.mention_bien}, très bien à partir de {note.mention_tres_bien}.
 
 === RG43 | ENSEIGNANT,COORDINATEUR,ETUDIANT | Le procès-verbal et le verrouillage des notes
-Après la soutenance, le procès-verbal est validé et généré en PDF avec un QR code de vérification. Les notes sont alors verrouillées : seul le coordinateur peut les déverrouiller, avec un motif, et ce changement est historisé.
+Après la soutenance, le coordinateur valide le procès-verbal, généré en PDF avec un QR code de vérification. Les notes sont alors verrouillées : seul le coordinateur peut les déverrouiller, avec un motif, et ce changement est historisé.
+
+=== NOTES | TOUS | Qui voit les notes des autres membres du jury
+Un membre du jury voit sa propre note et la moyenne du jury, mais pas les notes des autres membres. L'étudiant voit la moyenne du jury, sa note finale et sa mention, une fois le procès-verbal validé. Seul le coordinateur voit toutes les notes et ouvre le procès-verbal.
 
 === ANTIPLAGIAT | ENSEIGNANT,COORDINATEUR | L'anti-plagiat des rapports finals
 Chaque rapport final est comparé automatiquement aux rapports finals déposés avant lui sur la plateforme, par suites de 6 mots. La bibliographie et les formules communes à beaucoup de rapports ne comptent pas. Au-delà de {plagiat.seuil_alerte} % de ressemblance, l'encadrant et le coordinateur reçoivent une alerte. Le Centre anti-plagiat liste les rapports de l'année du plus suspect au moins suspect ; un clic montre les passages copiés et leurs sources. L'étudiant ne voit pas le résultat.
 
-=== VERIFICATION | TOUS | Vérifier un document (convention ou procès-verbal)
-Chaque convention et chaque procès-verbal porte, en bas de chaque page, un QR code et un code de 12 caractères. Pour vérifier un document : scanner le QR code, ou aller sur la page publique « Vérifier un document » (sans compte) et saisir le code, ou y déposer le PDF. Le site dit si le document est authentique, annulé ou remplacé. Un PDF modifié, même d'un seul caractère, n'est plus reconnu. Le coordinateur et l'enseignant ont aussi « Vérifier un document » dans leur menu.
+=== VERIFICATION | TOUS | Vérifier un document (convention, attestation ou procès-verbal)
+Chaque convention, chaque attestation de fin de stage et chaque procès-verbal porte, en bas de chaque page, un QR code et un code de 12 caractères. Pour vérifier un document : scanner le QR code, ou aller sur la page publique « Vérifier un document » (sans compte) et saisir le code, ou y déposer le PDF. Le site dit si le document est authentique, annulé ou remplacé. Un PDF modifié, même d'un seul caractère, n'est plus reconnu. Le coordinateur et l'enseignant ont aussi « Vérifier un document » dans leur menu.
 
 === RG9,RG10,RG3 | ENTREPRISE,COORDINATEUR | Publier une offre
 Une entreprise publie des offres seulement après la validation de son compte par le coordinateur. Elle crée l'offre en brouillon, puis la soumet : l'offre passe En attente. Le coordinateur de chaque filière visée la valide ou la refuse (avec un motif) pour sa filière ; une offre refusée peut être corrigée puis soumise de nouveau. La date limite de candidature doit être après aujourd'hui et avant le début du stage. Une offre s'adresse à au moins une filière.
@@ -89,10 +101,10 @@ Un compte désactivé ne peut plus se connecter, mais son historique est conserv
 Chaque changement important (candidature, entretien, convention, rapport, soutenance…) crée une notification, visible avec la cloche en haut de l'espace et dans la page Notifications. Les plus importantes sont aussi envoyées par e-mail.
 
 === RG48 | TOUS | Les années universitaires (ouvrir, clôturer)
-Le sélecteur en haut de l'espace choisit l'année universitaire affichée. Dans la page Années universitaires, le coordinateur ouvre une nouvelle année ; seul le coordinateur général peut clôturer une année. Une année clôturée est archivée et passe en lecture seule : on la consulte mais on ne la modifie plus.
+Le sélecteur en haut de l'espace choisit l'année universitaire affichée. Dans la page Années universitaires, le coordinateur ouvre une nouvelle année, qui devient l'année en cours à son premier jour ; seul le coordinateur général peut clôturer une année. Une année clôturée est archivée et passe en lecture seule : on la consulte mais on ne la modifie plus.
 
 === RG47 | COORDINATEUR | Le tableau de bord du coordinateur
-Le haut du tableau de bord montre ce qui est à traiter (comptes entreprise, offres, conventions, stages sans encadrant, soutenances, procès-verbaux), avec un lien Traiter vers chaque page. Il donne aussi le taux de placement (conventions signées par rapport au nombre d'étudiants de la filière), les offres, les conventions et les soutenances de l'année affichée.
+Le haut du tableau de bord montre ce qui est à traiter (comptes entreprise, offres, conventions, signatures à vérifier, soutenances, procès-verbaux), avec un lien Traiter vers chaque page. Il donne aussi le taux de placement (conventions signées par rapport au nombre d'étudiants de la filière), les offres, les conventions et les soutenances de l'année affichée.
 
 === EXPORTS | COORDINATEUR | Exporter les données en CSV
 Dans le tableau de bord, la carte « Exporter (CSV / Excel) » télécharge les étudiants sans stage, les conventions et les soutenances de l'année affichée. Les fichiers s'ouvrent avec Excel.
@@ -107,16 +119,45 @@ Page Comptes entreprises : les entreprises en attente, à valider ou à refuser 
 Page Liste de l'école : ajouter, corriger ou retirer un étudiant, un par un ou en important un fichier CSV (numero;nom;prenom;email;filiere;annee). Seuls les étudiants de cette liste peuvent créer leur compte.
 
 === FILIERE | COORDINATEUR | Coordinateur de filière et coordinateur général
-Un coordinateur de filière valide les offres pour sa filière et voit les données de sa filière. Le coordinateur général voit toutes les filières et peut filtrer par filière.
+Un coordinateur de filière valide les offres et les conventions de sa filière et voit seulement les données de sa filière. Le coordinateur général voit toutes les filières ; lui seul valide les comptes des entreprises et gère les comptes des coordinateurs. Les pages affichent les données de l'année universitaire choisie en haut de l'espace.
 
 === OBSERVATOIRE | COORDINATEUR | L'observatoire des compétences
 L'Observatoire des compétences montre les compétences les plus demandées par les offres, celles qui manquent aux étudiants (part des offres qui la demandent comparée à la part des étudiants qui la déclarent), l'évolution par rapport à l'année précédente et les entreprises qui recrutent le plus.
 
 === ENSEIGNANT | ENSEIGNANT | L'espace enseignant
-Page Mes étudiants : les étudiants encadrés, leurs rapports d'avancement à lire et à commenter, et le résultat de l'anti-plagiat de leur rapport final. Page Mes jurys : les soutenances où il est membre du jury, et la saisie de la note après le début de la soutenance.
+Page Mes étudiants : les étudiants encadrés, leurs rapports d'avancement à lire et à commenter, et le résultat de l'anti-plagiat de leur rapport final. Page Soutenances et notes : les soutenances où il est membre du jury, avec la filière de l'étudiant, et la saisie de la note après le début de la soutenance.
 
 === ENTREPRISE | ENTREPRISE | L'espace entreprise
-Pages : Mes offres (créer, soumettre, suivre), Candidatures (examiner, entretien, accepter ou refuser), Conventions (compléter, soumettre, télécharger, avenant), Suivi des stagiaires (commenter les rapports, évaluer le stagiaire), Profil et tuteurs (informations, tuteurs, et logo qui apparaît sur les conventions).
+Pages : Mes offres (créer, soumettre, suivre), Candidatures (examiner, entretien, accepter ou refuser), Conventions (compléter, soumettre, télécharger, avenant), Suivi des stagiaires (commenter les rapports, évaluer le stagiaire, délivrer l'attestation), Profil et tuteurs (informations, tuteurs, et logo qui apparaît sur les conventions).
 
 === ETUDIANT | ETUDIANT | Le parcours de l'étudiant
-1. Compléter son profil (CV, compétences). 2. Postuler aux offres de sa filière. 3. Confirmer le stage accepté. 4. Faire signer la convention validée et déposer la version signée. 5. Déposer les rapports d'avancement pendant le stage. 6. Pour un PFE : déposer le rapport final, puis passer la soutenance.
+1. Compléter son profil (CV, compétences). 2. Postuler aux offres de sa filière et de son année. 3. Confirmer le stage accepté. 4. Faire signer la convention validée et déposer la version signée, que le coordinateur vérifie. 5. Déposer les rapports d'avancement pendant le stage. 6. Pour un PFE : déposer le rapport final, puis passer la soutenance.
+
+=== FILTRES | TOUS | Rechercher, filtrer et trier une liste
+Chaque liste a une recherche, un tri et un bouton « Filtres ». Le nombre à côté de « Filtres » indique combien de filtres sont actifs ; « Tout effacer » les retire. Exemples : type de stage, filière, statut, entreprise, compatibilité minimum ou période.
+
+# ---------- Les filières (source : dépliants 2025-2026 du site officiel de l'ENSA Khouribga) ----------
+
+=== FILIERES | TOUS | Les filières de l'ENSA Khouribga
+L'ENSA Khouribga forme des ingénieurs d'État en 5 ans : 2 années préparatoires, puis 3 années de cycle ingénieur. L'école a 7 filières : IID (Informatique et Ingénierie des Données), GI (Génie Informatique), IRIC (Ingénierie des Réseaux Intelligents et Cybersécurité), MGSI (Management et Gouvernance des Systèmes d'Information), GE (Génie Électrique), GPEE (Génie des Procédés, de l'Énergie et de l'Environnement) et GIND (Génie Industriel).
+
+=== IID | TOUS | La filière IID : Informatique et Ingénierie des Données
+IID veut dire Informatique et Ingénierie des Données. Cette filière forme des ingénieurs en données et en intelligence artificielle. Matières principales : machine learning, deep learning, vision par ordinateur, Big Data, data mining, Business Intelligence, recherche opérationnelle, Java EE, technologies JavaScript, cloud et virtualisation, DevOps et MLOps. Le PFE dure de 4 à 6 mois, au dernier semestre.
+
+=== GI | TOUS | La filière GI : Génie Informatique
+GI veut dire Génie Informatique. Cette filière forme des ingénieurs en développement et en systèmes logiciels. Deux options : Sécurité, Cloud et Ingénierie logicielle, ou Technologies avancées logiciels et Ingénierie des systèmes. Matières principales : UML, bases de données Oracle, Jakarta EE, développement mobile, microservices, cloud, DevOps, intelligence artificielle, Big Data, cryptographie, hacking éthique, qualité logicielle et ERP. Le PFE dure de 4 à 6 mois.
+
+=== IRIC | TOUS | La filière IRIC : Réseaux Intelligents et Cybersécurité
+IRIC veut dire Ingénierie des Réseaux Intelligents et Cybersécurité. Deux options : Cybersécurité, ou Cyberdéfense et IoT. Matières principales : sécurité des systèmes et des réseaux, Internet des objets, programmation et automatisation des réseaux, cloud, CyberOps, ethical hacking, blockchain, gestion des risques et analyse forensique. Le PFE a lieu au dernier semestre.
+
+=== MGSI | TOUS | La filière MGSI : Management et Gouvernance des Systèmes d'Information
+MGSI veut dire Management et Gouvernance des Systèmes d'Information. Cette filière relie informatique et gestion. Matières principales : modélisation et urbanisation des systèmes d'information, processus métiers et ERP, management de projets informatiques, méthodes agiles, audit et sécurité, transformation digitale, Business Intelligence, Java EE, cloud et DevOps. Le PFE dure de 4 à 6 mois.
+
+=== GE | TOUS | La filière GE : Génie Électrique
+GE veut dire Génie Électrique. Deux options : Énergie renouvelable et mobilité électrique, ou Systèmes embarqués. Matières principales : régulation industrielle, microélectronique, capteurs, machines électriques, électronique de puissance, mécatronique, smart grid, audit énergétique, temps réel et intelligence artificielle. Le PFE dure de 4 à 6 mois.
+
+=== GPEE | TOUS | La filière GPEE : Procédés, Énergie et Environnement
+GPEE veut dire Génie des Procédés, de l'Énergie et de l'Environnement. Matières principales : opérations unitaires, transferts industriels, réacteurs, échangeurs et froid, turbomachines, énergies renouvelables, efficacité énergétique, hydraulique, biotechnologie, pollution et dépollution, qualité, hygiène et sécurité. Le PFE dure de 4 à 6 mois.
+
+=== GIND | TOUS | La filière GIND : Génie Industriel
+GIND veut dire Génie Industriel. La formation d'ingénieur se fait en 5 ans et se termine par un PFE. Pour le programme détaillé, il faut consulter le site officiel de l'ENSA Khouribga ou s'adresser au coordinateur.

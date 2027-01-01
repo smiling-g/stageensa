@@ -2,7 +2,7 @@
 
 Application web de gestion des stages de l'ENSA Khouribga, de l'offre de l'entreprise à la note finale.
 
-Mini-projet JEE, 4e année IID, année universitaire 2026-2027.
+Mini-projet JEE, filière IID, deuxième année du cycle ingénieur, année universitaire 2026-2027.
 Réalisé par **Ichraq ALOUANI** et **Nouhaila ABOUTALEB**, encadrées par le **Pr. Noreddine GHERABI**.
 
 | | |
@@ -117,8 +117,8 @@ Sur la page de connexion, choisir d'abord le bon profil.
 |---|---|---|
 | Coordinateur général | `coordinateur@ensa.ma` | Vue de toute l'école, entreprises à valider |
 | Coordinateur de filière | `coord.iid@ensa.ma` | Offres, conventions et soutenances de la filière IID |
-| Étudiante, 5e année | `sara.alaoui@usms.ac.ma` | Un entretien prévu et une offre acceptée à confirmer |
-| Étudiante, 4e année | `lina.cherkaoui@usms.ac.ma` | Aucune candidature : idéal pour postuler |
+| Étudiante, troisième année | `sara.alaoui@usms.ac.ma` | Un entretien prévu et une offre acceptée à confirmer |
+| Étudiante, deuxième année | `lina.cherkaoui@usms.ac.ma` | Aucune candidature : idéal pour postuler |
 | Étudiante en stage | `rania.bouzidi@usms.ac.ma` | Convention signée et rapports d'avancement |
 | Entreprise | `rh@atlasdigital-demo.ma` | Offres, candidatures et stagiaires |
 | Enseignant | `enseignant@ensa.ma` | Étudiants encadrés et jury |

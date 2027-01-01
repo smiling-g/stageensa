@@ -96,6 +96,7 @@ public class DonneesLocales implements CommandLineRunner {
         // id 2
         Entreprise ocp = new Entreprise(adresses.de("rh@ocp-demo.ma"), "OCP Demo", "Mines & Phosphates", "Khouribga", "M. Responsable");
         ocp.setStatutCompte(StatutCompteEntreprise.VALIDE);
+        CachetsDemo.ajouter(ocp);
         utilisateurRepository.save(ocp);
         // id 3 : entreprise pas encore validée (RG3)
         utilisateurRepository.save(new Entreprise(adresses.de("contact@attente-demo.ma"), "Attente Demo", "Conseil & Services", "Rabat", "Mme Attente"));

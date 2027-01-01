@@ -13,6 +13,11 @@ import org.springframework.web.multipart.MultipartFile;
 /** Outils pour les fichiers envoyés et téléchargés (PDF, et images pour le logo des entreprises). */
 public final class Fichiers {
 
+    /** Version à imprimer d'un document : « CONV-2027-0001-a-imprimer.pdf ». */
+    public static Fichier vierge(String nom, byte[] pdf) {
+        return new Fichier(nom + "-a-imprimer.pdf", "application/pdf", pdf);
+    }
+
     private Fichiers() {
     }
 

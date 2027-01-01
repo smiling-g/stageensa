@@ -48,6 +48,11 @@ public class CandidatureController {
     }
 
     // ENTREPRISE
+    @GetMapping("/recues")
+    public List<CandidatureResponse> recues() {
+        return candidatureService.candidaturesRecues();
+    }
+
     @GetMapping("/offre/{offreId}")
     public List<CandidatureResponse> parOffre(@PathVariable Long offreId) {
         return candidatureService.candidaturesDeLOffre(offreId);

@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 import com.lowagie.text.Chunk;
 import com.lowagie.text.Document;
@@ -18,40 +19,37 @@ import com.lowagie.text.Phrase;
 import com.lowagie.text.Rectangle;
 import com.lowagie.text.pdf.ColumnText;
 import com.lowagie.text.pdf.PdfContentByte;
+import com.lowagie.text.pdf.PdfGState;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfPageEventHelper;
 import com.lowagie.text.pdf.PdfWriter;
 
 /**
- * Mise en page commune des PDF officiels (convention, procès-verbal) : en-tête avec logos, bandeau de titre,
- * sections numérotées, tableaux clairs, cadres de signature et pied de page.
+ * Mise en page commune des PDF officiels (attestation, convention, procès-verbal), comme un document administratif :
+ * en-tête avec logos, titre centré, texte rédigé en noir, signature posée sur le cachet, pied de page discret.
  */
 public final class PdfMiseEnPage {
 
-    public static final Color ROUGE = new Color(0xB9, 0x1F, 0x1F);
-    public static final Color ROUGE_FONCE = new Color(0x7A, 0x12, 0x12);
-    public static final Color FOND = new Color(0xFA, 0xF1, 0xF1);
-    public static final Color BORDURE = new Color(0xE3, 0xD3, 0xD3);
-    public static final Color GRIS = new Color(0x6B, 0x5E, 0x5E);
-    public static final Color TEXTE = new Color(0x2A, 0x1E, 0x1E);
+    private static final Color GRIS = new Color(0x55, 0x55, 0x55);
+    private static final Color TRAIT = new Color(0x99, 0x99, 0x99);
 
-    public static final Font NORMAL = new Font(Font.HELVETICA, 10, Font.NORMAL, TEXTE);
-    public static final Font GRAS = new Font(Font.HELVETICA, 10, Font.BOLD, TEXTE);
-    public static final Font PETIT_GRIS = new Font(Font.HELVETICA, 8, Font.NORMAL, GRIS);
-    private static final Font ECOLE = new Font(Font.HELVETICA, 11, Font.BOLD, TEXTE);
-    private static final Font UNIVERSITE = new Font(Font.HELVETICA, 9, Font.NORMAL, GRIS);
-    private static final Font TITRE = new Font(Font.HELVETICA, 17, Font.BOLD, Color.WHITE);
-    private static final Font SOUS_TITRE = new Font(Font.HELVETICA, 11, Font.NORMAL, Color.WHITE);
-    private static final Font REFERENCE = new Font(Font.HELVETICA, 9, Font.BOLD, GRIS);
-    private static final Font SECTION = new Font(Font.HELVETICA, 12, Font.BOLD, ROUGE_FONCE);
-    private static final Font NUMERO = new Font(Font.HELVETICA, 10, Font.BOLD, Color.WHITE);
-    private static final Font RAISON_SOCIALE = new Font(Font.HELVETICA, 11, Font.BOLD, ROUGE_FONCE);
+    private static final Font NORMAL = new Font(Font.TIMES_ROMAN, 11.5f, Font.NORMAL, Color.BLACK);
+    private static final Font GRAS = new Font(Font.TIMES_ROMAN, 11.5f, Font.BOLD, Color.BLACK);
+    private static final Font NOM = new Font(Font.TIMES_ROMAN, 15, Font.BOLD, Color.BLACK);
+    private static final Font ECOLE = new Font(Font.TIMES_ROMAN, 11.5f, Font.BOLD, Color.BLACK);
+    private static final Font UNIVERSITE = new Font(Font.TIMES_ROMAN, 10.5f, Font.NORMAL, Color.BLACK);
+    private static final Font TITRE = new Font(Font.TIMES_ROMAN, 17, Font.BOLD, Color.BLACK);
+    private static final Font SOUS_TITRE = new Font(Font.TIMES_ROMAN, 12.5f, Font.ITALIC, Color.BLACK);
+    private static final Font REFERENCE = new Font(Font.TIMES_ROMAN, 10.5f, Font.NORMAL, Color.BLACK);
+    private static final Font RAISON_SOCIALE = new Font(Font.TIMES_ROMAN, 16, Font.BOLD, Color.BLACK);
+    private static final Font PETIT = new Font(Font.TIMES_ROMAN, 8, Font.NORMAL, GRIS);
+    private static final Font MENTION = new Font(Font.TIMES_ROMAN, 9.5f, Font.ITALIC, GRIS);
+    private static final Font CODE = new Font(Font.COURIER, 8, Font.BOLD, Color.BLACK);
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final Font AUTHENTICITE = new Font(Font.HELVETICA, 8, Font.BOLD, ROUGE_FONCE);
-    private static final Font CODE = new Font(Font.COURIER, 8.5f, Font.BOLD, TEXTE);
-    private static final float TAILLE_QR = 46;
+    private static final DateTimeFormatter MOIS_ANNEE = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRENCH);
+    private static final float TAILLE_QR = 42;
 
     /**
      * Ce qu'il faut imprimer pour vérifier un document : son code secret (12 caractères, impossible à deviner)
@@ -78,7 +76,7 @@ public final class PdfMiseEnPage {
      * il ne prend pas de place dans le texte, et chaque page agrafée reste vérifiable seule.
      */
     public static Document ouvrir(ByteArrayOutputStream sortie, String reference, Verification verification) {
-        Document doc = new Document(PageSize.A4, 45, 45, 36, verification == null ? 56 : 64);
+        Document doc = new Document(PageSize.A4, 62, 62, 36, 62);
         PdfWriter writer = PdfWriter.getInstance(doc, sortie);
         writer.setPageEvent(new PiedDePage(reference, verification));
         doc.open();
@@ -93,7 +91,24 @@ public final class PdfMiseEnPage {
         t.addCell(celluleEcole());
         t.addCell(celluleImage(ressource("logo-nistage.png"), 92, 58, Element.ALIGN_RIGHT));
         doc.add(t);
-        traitRouge(doc);
+        filet(doc);
+    }
+
+    /** En-tête de l'attestation : papier à en-tête de l'entreprise (logo s'il existe, nom, secteur et ville). */
+    public static void enteteEntreprise(Document doc, byte[] logoEntreprise, String nom, String details) {
+        Image logo = logoEntreprise == null ? null : image(logoEntreprise);
+        if (logo != null) {
+            logo.scaleToFit(150, 54);
+            logo.setAlignment(Element.ALIGN_CENTER);
+            doc.add(logo);
+        }
+        Paragraph p = new Paragraph();
+        p.setLeading(17);
+        p.setAlignment(Element.ALIGN_CENTER);
+        p.add(new Chunk(nom + "\n", RAISON_SOCIALE));
+        p.add(new Chunk(details, UNIVERSITE));
+        doc.add(p);
+        filet(doc);
     }
 
     /**
@@ -130,7 +145,7 @@ public final class PdfMiseEnPage {
         t.addCell(sansBordure(new PdfPCell()));
         t.addCell(celluleLogo(nistage, hauteur));
         doc.add(t);
-        traitRouge(doc);
+        filet(doc);
     }
 
     // Logo déjà mis à l'échelle, centré dans une colonne de sa largeur exacte
@@ -155,123 +170,151 @@ public final class PdfMiseEnPage {
         return centre;
     }
 
-    private static void traitRouge(Document doc) {
+    private static void filet(Document doc) {
         PdfPTable ligne = new PdfPTable(1);
         ligne.setWidthPercentage(100);
-        ligne.setSpacingBefore(8);
+        ligne.setSpacingBefore(6);
         PdfPCell trait = new PdfPCell();
-        trait.setFixedHeight(2.2f);
-        trait.setBorder(Rectangle.NO_BORDER);
-        trait.setBackgroundColor(ROUGE);
+        trait.setFixedHeight(1);
+        trait.setBorder(Rectangle.BOTTOM);
+        trait.setBorderWidth(0.7f);
         ligne.addCell(trait);
         doc.add(ligne);
     }
 
-    /** Bandeau rouge avec le titre, le sous-titre, puis la ligne de référence (numéro, année). */
-    public static void titre(Document doc, String titre, String sousTitre, String reference) {
-        PdfPTable t = new PdfPTable(1);
-        t.setWidthPercentage(100);
-        t.setSpacingBefore(14);
+    /** Titre centré en majuscules, sous-titre en italique, puis la référence (numéro, année). */
+    public static void titre(Document doc, String titre, String sousTitre, String reference, float espace) {
+        Paragraph t = new Paragraph(titre, TITRE);
+        t.setAlignment(Element.ALIGN_CENTER);
+        t.setSpacingBefore(espace);
+        doc.add(t);
         Paragraph p = new Paragraph();
-        p.add(new Chunk(titre + "\n", TITRE));
-        p.add(new Chunk(sousTitre, SOUS_TITRE));
+        p.setLeading(16);
         p.setAlignment(Element.ALIGN_CENTER);
-        p.setLeading(20);
-        PdfPCell c = new PdfPCell();
-        c.addElement(p);
-        c.setBackgroundColor(ROUGE);
-        c.setBorder(Rectangle.NO_BORDER);
-        c.setPaddingTop(6);
-        c.setPaddingBottom(12);
-        t.addCell(c);
-        doc.add(t);
-
-        Paragraph ref = new Paragraph(reference, REFERENCE);
-        ref.setAlignment(Element.ALIGN_CENTER);
-        ref.setSpacingBefore(6);
-        ref.setSpacingAfter(10);
-        doc.add(ref);
+        if (sousTitre != null) p.add(new Chunk(sousTitre + "\n", SOUS_TITRE));
+        p.add(new Chunk(reference, REFERENCE));
+        p.setSpacingAfter(espace * 0.7f);
+        doc.add(p);
     }
 
-    /** Titre de section avec une pastille numérotée. */
-    public static void section(Document doc, String numero, String titre) {
-        PdfPTable t = new PdfPTable(new float[] {0.32f, 9.68f});
-        t.setWidthPercentage(100);
-        t.setSpacingBefore(6);
-        t.setSpacingAfter(4);
-        PdfPCell n = new PdfPCell(new Phrase(numero, NUMERO));
-        n.setBackgroundColor(ROUGE);
-        n.setBorder(Rectangle.NO_BORDER);
-        n.setHorizontalAlignment(Element.ALIGN_CENTER);
-        n.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        n.setPaddingBottom(4);
-        t.addCell(n);
-        PdfPCell l = new PdfPCell(new Phrase(titre, SECTION));
-        l.setBorder(Rectangle.BOTTOM);
-        l.setBorderColor(BORDURE);
-        l.setPaddingLeft(8);
-        l.setPaddingBottom(5);
-        t.addCell(l);
-        doc.add(t);
+    /** Titre d'un article (« Article 1 : Objet »). */
+    public static void article(Document doc, String titre) {
+        Paragraph p = new Paragraph(titre, GRAS);
+        p.setLeading(14);
+        p.setSpacingBefore(3);
+        doc.add(p);
     }
 
-    /** Tableau « intitulé | valeur » (paires de chaînes). */
-    public static PdfPTable tableau(String... cles) {
-        return tableau(new float[] {1.35f, 3.65f}, cles);
-    }
-
-    /** Même tableau, avec des largeurs de colonnes choisies. */
-    public static PdfPTable tableau(float[] largeurs, String... cles) {
-        PdfPTable t = new PdfPTable(largeurs);
-        t.setWidthPercentage(100);
-        t.setSpacingAfter(6);
-        for (int i = 0; i < cles.length; i += 2) {
-            PdfPCell k = cellule(cles[i], GRAS);
-            k.setBackgroundColor(FOND);
-            t.addCell(k);
-            t.addCell(cellule(cles[i + 1] == null || cles[i + 1].isBlank() ? "-" : cles[i + 1], NORMAL));
-        }
-        return t;
-    }
-
-    /** Cellule de tableau au style commun (bordure claire, marges intérieures). */
-    public static PdfPCell cellule(String texte, Font police) {
-        PdfPCell c = new PdfPCell(new Phrase(texte, police));
-        c.setBorderColor(BORDURE);
-        c.setPadding(6);
-        c.setPaddingTop(4);
-        return c;
-    }
-
-    /** Paragraphe de texte courant, justifié. */
-    public static Paragraph texte(String texte) {
-        Paragraph p = new Paragraph(texte, NORMAL);
+    /** Paragraphe justifié. Les morceaux alternent texte normal et texte en gras : texte("Du ", "1er juin", " au ", "31 août"). */
+    public static Paragraph texte(String... morceaux) {
+        Paragraph p = new Paragraph();
+        for (int i = 0; i < morceaux.length; i++) p.add(new Chunk(insecables(morceaux[i]), i % 2 == 0 ? NORMAL : GRAS));
         p.setAlignment(Element.ALIGN_JUSTIFIED);
         p.setLeading(14);
-        p.setSpacingAfter(6);
+        p.setSpacingAfter(4);
         return p;
     }
 
-    /** Cadres de signature : un par signataire (titre en gras, nom éventuel, « Signature et cachet »). */
-    public static void signatures(Document doc, String[] titres, String[] noms) {
-        PdfPTable t = new PdfPTable(titres.length);
+    /** Typographie française : « : », « ; » et les guillemets ne passent jamais seuls à la ligne. */
+    private static String insecables(String s) {
+        return s.replaceAll(" (?=[:;»?!])", "\u00A0").replace("« ", "«\u00A0");
+    }
+
+    /** Nom de la personne concernée, seul sur sa ligne, puis ses précisions. */
+    public static Paragraph personne(String nom, String precisions) {
+        Paragraph p = new Paragraph();
+        p.add(new Chunk(nom + "\n", NOM));
+        p.add(new Chunk(precisions, NORMAL));
+        p.setAlignment(Element.ALIGN_CENTER);
+        p.setLeading(18);
+        p.setSpacingBefore(6);
+        p.setSpacingAfter(12);
+        return p;
+    }
+
+    /** « Fait à Khouribga, le 1er janvier 2027 », à droite. */
+    public static Paragraph faitA(String ville, LocalDate date) {
+        Paragraph p = new Paragraph("Fait " + (ville == null || ville.isBlank() ? "" : "à " + ville + ", ") + "le " + dateEnLettres(date) + ".", NORMAL);
+        p.setAlignment(Element.ALIGN_RIGHT);
+        p.setSpacingBefore(8);
+        return p;
+    }
+
+    /**
+     * Celui qui signe un document. Sans image (pas encore déposée dans son profil), la place reste libre
+     * pour signer à la main.
+     * @param cachetAttendu faux pour une personne qui n'a pas de cachet (étudiant, membre du jury)
+     * @param date jour de la signature en ligne
+     */
+    public record Signataire(String titre, String nom, boolean cachetAttendu, byte[] signature, byte[] cachet, LocalDate date) {
+
+        /** Signature à la main, sur le document imprimé. */
+        public static Signataire aLaMain(String titre, String nom, boolean cachetAttendu) {
+            return new Signataire(titre, nom, cachetAttendu, null, null, null);
+        }
+    }
+
+    /**
+     * Signatures côte à côte, sans cadre : titre, nom, puis la signature posée sur le cachet.
+     * Un seul signataire : il est placé à droite de la page, comme sur une lettre.
+     */
+    public static void signatures(Document doc, Signataire... signataires) {
+        boolean seul = signataires.length == 1;
+        PdfPTable t = new PdfPTable(seul ? 2 : signataires.length);
         t.setWidthPercentage(100);
-        t.setSpacingBefore(12);
-        for (int i = 0; i < titres.length; i++) {
+        t.setSpacingBefore(seul ? 8 : 12);
+        t.setKeepTogether(true);
+        if (seul) t.addCell(sansBordure(new PdfPCell()));
+        for (Signataire s : signataires) {
+            Image signature = s.signature() == null ? null : image(s.signature());
+            Image cachet = s.cachet() == null ? null : image(s.cachet());
+            boolean complet = signature != null && (cachet != null || !s.cachetAttendu());
             Paragraph p = new Paragraph();
-            p.add(new Chunk(titres[i] + "\n", GRAS));
-            if (noms != null && noms[i] != null) p.add(new Chunk(noms[i] + "\n", NORMAL));
-            p.setLeading(13);
-            PdfPCell c = new PdfPCell();
+            p.add(new Chunk(s.titre() + "\n", GRAS));
+            p.add(new Chunk((s.nom() == null ? "" : s.nom()) + "\n", NORMAL));
+            // Ce qui manque s'ajoute à la main, à cet endroit
+            if (!complet) p.add(new Chunk(signature != null ? "Cachet" : cachet != null || !s.cachetAttendu() ? "Signature" : "Signature et cachet", MENTION));
+            else if (s.date() != null) p.add(new Chunk("Signé en ligne le " + date(s.date()), MENTION));
+            p.setLeading(14);
+            p.setAlignment(Element.ALIGN_CENTER);
+            PdfPCell c = sansBordure(new PdfPCell());
             c.addElement(p);
-            Paragraph mention = new Paragraph("\n\nSignature et cachet", PETIT_GRIS);
-            c.addElement(mention);
-            c.setFixedHeight(86);
-            c.setBorderColor(BORDURE);
-            c.setPadding(8);
+            c.setPadding(2);
+            c.setPaddingBottom(HAUTEUR_CACHET + 9); // place des images, dessinées par l'événement ci-dessous
+            c.setCellEvent((cellule, zone, calques) -> poser(calques[PdfPTable.TEXTCANVAS], zone, signature, cachet));
             t.addCell(c);
         }
         doc.add(t);
+    }
+
+    private static final float HAUTEUR_CACHET = 70;
+
+    /** Le cachet, puis la signature centrée par-dessus. Le fond blanc d'une image ne cache pas ce qui est dessous. */
+    private static void poser(PdfContentByte cb, Rectangle zone, Image signature, Image cachet) {
+        float centre = (zone.getLeft() + zone.getRight()) / 2;
+        float milieu = zone.getBottom() + 4 + HAUTEUR_CACHET / 2;
+        cb.saveState();
+        PdfGState encre = new PdfGState();
+        encre.setBlendMode(PdfGState.BM_MULTIPLY);
+        cb.setGState(encre);
+        if (cachet != null) {
+            cachet.scaleToFit(Math.min(110, zone.getWidth() - 8), HAUTEUR_CACHET);
+            placer(cb, cachet, centre, milieu);
+        }
+        if (signature != null) {
+            signature.scaleToFit(Math.min(100, zone.getWidth() - 12), cachet == null ? 48 : 42);
+            placer(cb, signature, centre, milieu);
+        }
+        cb.restoreState();
+    }
+
+    private static void placer(PdfContentByte cb, Image img, float x, float y) {
+        cb.addImage(img, img.getScaledWidth(), 0, 0, img.getScaledHeight(), x - img.getScaledWidth() / 2, y - img.getScaledHeight() / 2);
+    }
+
+    /** « 1er janvier 2027 ». */
+    public static String dateEnLettres(LocalDate d) {
+        return d == null ? "-" : (d.getDayOfMonth() == 1 ? "1er" : d.getDayOfMonth()) + " " + d.format(MOIS_ANNEE);
     }
 
     public static String date(LocalDate d) {
@@ -330,34 +373,27 @@ public final class PdfMiseEnPage {
         public void onEndPage(PdfWriter writer, Document document) {
             PdfContentByte cb = writer.getDirectContent();
             String genere = "Document généré par NIStage ENSAKH le " + LocalDate.now().format(DATE);
-            String page = reference + "  ·  Page " + writer.getPageNumber();
+            String page = reference + " - page " + writer.getPageNumber();
+            float haut = document.bottom() - 6;               // trait juste sous le texte de la page
+            trait(cb, document.left(), document.right(), haut);
+            ColumnText.showTextAligned(cb, Element.ALIGN_RIGHT, new Phrase(page, PETIT), document.right(), haut - 12, 0);
             if (verification == null) {
-                float y = document.bottom() - 18;
-                trait(cb, document.left(), document.right(), y + 10);
-                ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase(genere, PETIT_GRIS), document.left(), y, 0);
-                ColumnText.showTextAligned(cb, Element.ALIGN_RIGHT, new Phrase(page, PETIT_GRIS), document.right(), y, 0);
+                ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase(genere, PETIT), document.left(), haut - 12, 0);
                 return;
             }
-            float haut = document.bottom() - 6;               // trait juste sous le texte de la page
-            float basQr = haut - 4 - TAILLE_QR;
-            trait(cb, document.left(), document.right(), haut);
-            cb.addImage(qr, TAILLE_QR, 0, 0, TAILLE_QR, document.left() - 3, basQr);
+            cb.addImage(qr, TAILLE_QR, 0, 0, TAILLE_QR, document.left() - 3, haut - 4 - TAILLE_QR);
             float x = document.left() + TAILLE_QR + 4;
-            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase(genere, PETIT_GRIS), x, haut - 13, 0);
-            ColumnText.showTextAligned(cb, Element.ALIGN_RIGHT, new Phrase(page, PETIT_GRIS), document.right(), haut - 13, 0);
+            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase(genere, PETIT), x, haut - 12, 0);
             Phrase code = new Phrase();
-            code.add(new Chunk("Authenticité : ", AUTHENTICITE));
-            code.add(new Chunk("scannez le QR code ou saisissez le code ", PETIT_GRIS));
+            code.add(new Chunk("Pour vérifier ce document : scannez le QR code ou saisissez le code ", PETIT));
             code.add(new Chunk(verification.codeAffiche(), CODE));
-            code.add(new Chunk(" sur " + verification.site() + "/verifier", PETIT_GRIS));
-            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, code, x, haut - 25, 0);
-            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase(
-                    "Le site indique si le document est valable. Toute modification de ce PDF est détectée en le déposant sur la même page.",
-                    PETIT_GRIS), x, haut - 36, 0);
+            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, code, x, haut - 23, 0);
+            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase("sur " + verification.site()
+                    + "/verifier. Toute modification du PDF y est détectée.", PETIT), x, haut - 33, 0);
         }
 
         private static void trait(PdfContentByte cb, float gauche, float droite, float y) {
-            cb.setColorStroke(BORDURE);
+            cb.setColorStroke(TRAIT);
             cb.setLineWidth(0.6f);
             cb.moveTo(gauche, y);
             cb.lineTo(droite, y);

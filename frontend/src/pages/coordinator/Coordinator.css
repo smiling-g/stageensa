@@ -604,10 +604,15 @@
   font-weight: 700;
   color: rgba(255, 255, 255, 0.8);
 }
+.co-card:not(.co-card--dark) > .co-card__head .co-pill {
+  border-color: var(--line);
+  color: var(--muted);
+}
 .co-kpis {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
   gap: 0.5rem;
   margin: 0.6rem 0 0;
   padding: 1rem 0 0;
@@ -1364,6 +1369,7 @@
   }
   .co-kpis {
     grid-template-columns: repeat(2, 1fr);
+    justify-content: normal;
     gap: 0.9rem;
   }
 }

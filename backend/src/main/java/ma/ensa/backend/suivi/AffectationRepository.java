@@ -14,7 +14,10 @@ public interface AffectationRepository extends JpaRepository<Affectation, Long> 
     boolean existsByConventionIdAndEnseignantId(Long conventionId, Long enseignantId);
 
     // RG32 : charge d'un enseignant sur une année universitaire
-    long countByEnseignantIdAndConventionAnneeUniversitaireId(Long enseignantId, Long anneeId);
+    long countByEnseignantIdAndConventionAnneeUniversitaireIdAndConventionStatutNot(Long enseignantId, Long anneeId,
+            ma.ensa.backend.convention.StatutConvention exclu);
+
+    List<Affectation> findByConventionIdIn(java.util.Collection<Long> conventionIds);
 
     List<Affectation> findByEnseignantIdOrderByIdDesc(Long enseignantId);
 
@@ -24,6 +27,7 @@ public interface AffectationRepository extends JpaRepository<Affectation, Long> 
 
     /** Nombre d'étudiants par enseignant pour une année, en une seule requête : [id de l'enseignant, nombre]. */
     @org.springframework.data.jpa.repository.Query("select a.enseignant.id, count(a) from Affectation a "
-            + "where a.convention.anneeUniversitaire.id = :annee group by a.enseignant.id")
+            + "where a.convention.anneeUniversitaire.id = :annee "
+            + "and a.convention.statut <> ma.ensa.backend.convention.StatutConvention.ANNULEE group by a.enseignant.id")
     java.util.List<Object[]> chargesParEnseignant(@org.springframework.data.repository.query.Param("annee") Long annee);
 }

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -59,8 +60,8 @@ public class SoutenanceController {
     }
 
     @GetMapping
-    public List<SoutenanceResponse> planning() {
-        return soutenanceService.planning();
+    public List<SoutenanceResponse> planning(@RequestParam(required = false) Long anneeId) {
+        return soutenanceService.planning(anneeId);
     }
 
     @GetMapping("/{id}")
@@ -86,7 +87,7 @@ public class SoutenanceController {
     }
 
     @GetMapping("/{id}/pv")
-    public ResponseEntity<byte[]> pv(@PathVariable Long id) {
-        return Fichiers.telecharger(soutenanceService.pdfPv(id));
+    public ResponseEntity<byte[]> pv(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean vierge) {
+        return Fichiers.telecharger(soutenanceService.pdfPv(id, vierge)); // vierge : version à imprimer, sans signature ni cachet
     }
 }

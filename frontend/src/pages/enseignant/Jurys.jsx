@@ -3,26 +3,48 @@ import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { CarteSoutenance } from "../etudiant/Suivi";
-import { Bouton, Carte, Chargement, EnTete, Statut, useApi, useToast } from "../espace/ui";
+import { RappelSignature } from "../espace/Signatures";
+import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
+import { Bouton, Carte, Chargement, EnTete, Filtres, Statut, fmtNote, useApi, useToast } from "../espace/ui";
 import { libelle } from "../espace/libelles";
 import { PastillePlagiat } from "../espace/Plagiat";
+
+const ONGLETS = [{ id: "ALL", label: "Toutes" }, { id: "ANOTER", label: "À noter" }, { id: "AVENIR", label: "À venir" }, { id: "NOTEE", label: "Notées" }, { id: "PV", label: "PV validé" }];
+const etatSoutenance = (s, membre) => (s.pvValide ? "PV" : new Date(s.dateHeure) > new Date() ? "AVENIR" : membre?.note == null ? "ANOTER" : "NOTEE");
 
 export default function Jurys() {
   const { moi } = useOutletContext();
   const etat = useApi("/api/soutenances");
   const [notes, setNotes] = useState({});
+  const [onglet, setOnglet] = useState("ALL");
   const { action, montrer, element } = useToast();
+  const toutes = etat.data || [];
+  const maNote = (s) => s.jury.find((m) => m.enseignantId === moi?.id);
+  const f = useFiltrage(toutes.filter((s) => onglet === "ALL" || etatSoutenance(s, maNote(s)) === onglet), {
+    texte: (s) => [s.etudiant, s.sujet, s.entreprise].join(" "),
+    champs: [
+      { id: "filiere", label: "Filière", tous: "Toutes", valeur: (s) => s.filiere },
+      { id: "role", label: "Mon rôle", valeur: (s) => maNote(s)?.role, libelle: (v) => libelle(v) },
+      { id: "salle", label: "Salle", tous: "Toutes", valeur: (s) => s.salle },
+      { id: "date", label: "Date", type: "periode", valeur: (s) => s.dateHeure },
+    ],
+    tris: [{ id: "recent", label: "Plus récentes", compare: parDate((s) => s.dateHeure, -1) }, { id: "date", label: "Plus anciennes", compare: parDate((s) => s.dateHeure) }, { id: "nom", label: "Étudiant de A à Z", compare: parTexte((s) => s.etudiant) }],
+  });
   return (
     <>
-      <EnTete titre="Mes jurys de soutenance" sous="La saisie est possible à partir du début de la soutenance et jusqu'à la validation du procès-verbal." />
+      <EnTete titre="Soutenances et notes" sous="Vous voyez votre note et la moyenne du jury, pas les notes des autres membres." />
+      <RappelSignature document="les procès-verbaux" />
+      <BarreFiltres {...f.barre} placeholder="Étudiant ou sujet…">
+        <Filtres options={ONGLETS} valeur={onglet} onChange={setOnglet} compte={(k) => toutes.filter((s) => k === "ALL" || etatSoutenance(s, maNote(s)) === k).length} />
+      </BarreFiltres>
       <Chargement etat={etat}>
-        {(liste) =>
-          !liste.length ? (
-            <Carte><p className="co-empty co-empty--big">Vous ne faites partie d'aucun jury.</p></Carte>
+        {() =>
+          !f.lignes.length ? (
+            <Carte><p className="co-empty co-empty--big">{toutes.length ? "Aucune soutenance dans cette vue." : "Vous ne faites partie d'aucun jury."}</p></Carte>
           ) : (
             <div className="es-cards">
-              {liste.map((s) => {
-                const moiJury = s.jury.find((m) => m.enseignantId === moi?.id);
+              {f.lignes.map((s) => {
+                const moiJury = maNote(s);
                 const commencee = new Date(s.dateHeure) <= new Date();
                 return (
                   <Carte key={s.id} titre={s.etudiant} extra={<Statut s={s.pvValide ? "VALIDEE" : commencee ? "EN_ATTENTE" : "BROUILLON"} label={s.pvValide ? "PV validé" : commencee ? "Notes en cours" : "À venir"} />}>
@@ -31,12 +53,12 @@ export default function Jurys() {
                     <div className="es-inline" style={{ marginTop: "0.6rem" }}><PastillePlagiat conventionId={s.conventionId} etudiant={s.etudiant} /></div>
                     {moiJury && (
                       <div className="es-section">
-                        <h4>Ma note ({libelle(moiJury.role)})</h4>
+                        <h4>Ma note <span className="es-tag">Filière {s.filiere}</span> <span className="es-muted">{libelle(moiJury.role)}</span></h4>
                         {s.pvValide ? (
-                          <p className="es-muted">{moiJury.note} / 20 · verrouillée</p>
+                          <p className="es-muted">{fmtNote(moiJury.note)} / 20 · verrouillée</p>
                         ) : (
                           <div className="es-inline">
-                            <input className="es-input es-note" type="number" min={0} max={20} step={0.25} disabled={!commencee} placeholder={moiJury.note ?? "—"} value={notes[s.id] ?? ""} onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })} />
+                            <input className="es-input es-note" type="number" aria-label={`Note de ${s.etudiant} sur 20`} min={0} max={20} step={0.25} disabled={!commencee} placeholder={moiJury.note ?? "—"} value={notes[s.id] ?? ""} onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })} />
                             <Bouton
                               variante="primary"
                               disabled={!commencee || notes[s.id] === undefined || notes[s.id] === ""}

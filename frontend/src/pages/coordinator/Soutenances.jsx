@@ -4,13 +4,22 @@ import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { CarteSoutenance } from "../etudiant/Suivi";
-import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Motif, Statut, Tableau, fmtDate, useApi, useToast } from "../espace/ui";
+import { ChoixEnseignant } from "../espace/ChoixEnseignant";
+import { RappelSignature } from "../espace/Signatures";
+import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
+import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Motif, Statut, Tableau, fmtDate, fmtNote, useApi, useToast } from "../espace/ui";
 import { PastillePlagiat } from "../espace/Plagiat";
 
+const ONGLETS = [{ id: "ALL", label: "Toutes" }, { id: "AVENIR", label: "À venir" }, { id: "NOTES", label: "Notes en attente" }, { id: "PV", label: "PV à valider" }, { id: "VALIDE", label: "PV validé" }];
+const LIBELLES = { AVENIR: "À venir", NOTES: "Notes en attente", PV: "PV à valider", VALIDE: "PV validé" };
+const etatSoutenance = (s) => (s.pvValide ? "VALIDE" : s.jury.every((m) => m.note != null) ? "PV" : new Date(s.dateHeure) > new Date() ? "AVENIR" : "NOTES");
+
 export default function Soutenances() {
-  const { lectureSeule, rafraichir } = useOutletContext();
-  const soutenances = useApi("/api/soutenances");
-  const stages = useApi("/api/suivi/encadrement");
+  const { lectureSeule, rafraichir, anneeId } = useOutletContext();
+  const suffixe = anneeId ? `?anneeId=${anneeId}` : "";
+  const soutenances = useApi(`/api/soutenances${suffixe}`);
+  const stages = useApi(`/api/suivi/encadrement${suffixe}`);
+  const [onglet, setOnglet] = useState("ALL");
   const [planif, setPlanif] = useState(null);
   const [salle, setSalle] = useState(false);
   const [deverrou, setDeverrou] = useState(null);
@@ -20,13 +29,25 @@ export default function Soutenances() {
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const aPlanifier = (stages.data || []).filter((s) => s.type === "PFE" && s.statut === "SIGNEE" && !planifiees.has(s.conventionId) && (s.dateFin <= aujourdhui || s.rapportFinalDepose));
   const recharger = () => (soutenances.recharger(), rafraichir());
+  const toutes = soutenances.data || [];
+  const f = useFiltrage(toutes.filter((s) => onglet === "ALL" || etatSoutenance(s) === onglet), {
+    texte: (s) => [s.etudiant, s.sujet, s.entreprise, ...s.jury.map((m) => m.enseignant)].join(" "),
+    champs: [
+      { id: "filiere", label: "Filière", tous: "Toutes", valeur: (s) => s.filiere },
+      { id: "salle", label: "Salle", tous: "Toutes", valeur: (s) => s.salle },
+      { id: "jury", label: "Membre du jury", valeur: (s) => s.jury.map((m) => m.enseignant) },
+      { id: "date", label: "Date", type: "periode", valeur: (s) => s.dateHeure },
+    ],
+    tris: [{ id: "recent", label: "Plus récentes", compare: parDate((s) => s.dateHeure, -1) }, { id: "date", label: "Plus anciennes", compare: parDate((s) => s.dateHeure) }, { id: "nom", label: "Étudiant de A à Z", compare: parTexte((s) => s.etudiant) }],
+  });
 
   return (
     <>
-      <EnTete titre="Soutenances" sous="Seuls les PFE sont soutenus, après la fin du stage et le dépôt du rapport final.">
+      <EnTete titre="Soutenances" sous="Seuls les PFE sont soutenus, après la fin du stage.">
         {!lectureSeule && <Bouton onClick={() => setSalle(true)}>Ajouter une salle</Bouton>}
       </EnTete>
-      <Carte titre="PFE à planifier" extra={<span className="co-count">{aPlanifier.length}</span>}>
+      {!lectureSeule && <RappelSignature document="les procès-verbaux" />}
+      {!lectureSeule && <Carte titre="PFE à planifier" extra={<span className="co-count">{aPlanifier.length}</span>}>
         <Tableau
           colonnes={[
             { label: "Étudiant", cell: (s) => <><strong>{s.etudiant}</strong><small>{s.filiere} · {s.entreprise}</small></> },
@@ -39,19 +60,22 @@ export default function Soutenances() {
           lignes={aPlanifier.map((s) => ({ ...s, id: s.conventionId }))}
           vide="Aucun PFE signé en attente de soutenance."
         />
-      </Carte>
+      </Carte>}
+      <BarreFiltres {...f.barre} placeholder="Étudiant, sujet, jury…">
+        <Filtres options={ONGLETS} valeur={onglet} onChange={setOnglet} compte={(k) => toutes.filter((s) => k === "ALL" || etatSoutenance(s) === k).length} />
+      </BarreFiltres>
       <div className="es-section">
         <Chargement etat={soutenances}>
-          {(liste) =>
-            !liste.length ? <Carte><p className="co-empty co-empty--big">Aucune soutenance planifiée.</p></Carte> : (
+          {() =>
+            !f.lignes.length ? <Carte><p className="co-empty co-empty--big">{toutes.length ? "Aucune soutenance dans cette vue." : "Aucune soutenance planifiée."}</p></Carte> : (
               <div className="es-cards">
-                {liste.map((s) => {
+                {f.lignes.map((s) => {
                   const complet = s.jury.every((m) => m.note != null);
                   return (
-                    <Carte key={s.id} titre={s.etudiant} extra={<Statut s={s.pvValide ? "VALIDEE" : "EN_ATTENTE"} label={s.pvValide ? "PV validé" : complet ? "PV à valider" : "Notes en attente"} />}>
+                    <Carte key={s.id} titre={s.etudiant} extra={<Statut s={s.pvValide ? "VALIDEE" : "EN_ATTENTE"} label={LIBELLES[etatSoutenance(s)]} />}>
                       <p className="es-muted">{s.sujet} · {s.entreprise} · {s.filiere}</p>
                       <CarteSoutenance s={s} montrer={montrer} />
-                      <div className="es-muted">{s.jury.map((m) => `${m.enseignant} : ${m.note ?? "—"}`).join(" · ")}</div>
+                      <div className="es-muted">Notes : {s.jury.map((m) => `${m.enseignant} ${fmtNote(m.note)}`).join(" · ")}</div>
                       <div className="es-inline" style={{ marginTop: "0.6rem" }}><PastillePlagiat conventionId={s.conventionId} etudiant={s.etudiant} /></div>
                       {!lectureSeule && (
                         <div className="es-actions">
@@ -88,15 +112,15 @@ function FormPlanifier({ stage, onFermer, onValider }) {
   const [f, setF] = useState({ dateHeure: "", salleId: "", presidentId: "", examinateurId: "" });
   const autres = (ens.data || []).filter((e) => e.id !== stage.enseignantId);
   return (
-    <Fenetre titre={`Planifier la soutenance de ${stage.etudiant}`} onFermer={onFermer}
+    <Fenetre titre={`Planifier la soutenance de ${stage.etudiant}`} onFermer={onFermer} large
       pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" onClick={() => onValider({ conventionId: stage.conventionId, dateHeure: f.dateHeure ? f.dateHeure + ":00" : null, salleId: Number(f.salleId) || null, presidentId: Number(f.presidentId) || null, examinateurId: Number(f.examinateurId) || null })}>Planifier</Bouton></>}>
       <p className="es-muted">La durée du créneau est fixée dans les paramètres : la salle et le jury doivent être libres.</p>
       <div className="es-form">
         <Champ label="Date et heure" large><input type="datetime-local" value={f.dateHeure} onChange={(e) => setF({ ...f, dateHeure: e.target.value })} /></Champ>
         <Champ label="Salle" large><select value={f.salleId} onChange={(e) => setF({ ...f, salleId: e.target.value })}><option value="">Choisir…</option>{(salles.data || []).map((s) => <option key={s.id} value={s.id}>{s.nom} ({s.capacite} places)</option>)}</select></Champ>
         <Champ label="Encadrant (membre de droit du jury)" large><input disabled value={stage.enseignant || "Aucun encadrant : affectez-en un d'abord"} /></Champ>
-        <Champ label="Président"><select value={f.presidentId} onChange={(e) => setF({ ...f, presidentId: e.target.value })}><option value="">Choisir…</option>{autres.map((e) => <option key={e.id} value={e.id}>{e.nomComplet}</option>)}</select></Champ>
-        <Champ label="Examinateur"><select value={f.examinateurId} onChange={(e) => setF({ ...f, examinateurId: e.target.value })}><option value="">Choisir…</option>{autres.map((e) => <option key={e.id} value={e.id}>{e.nomComplet}</option>)}</select></Champ>
+        <div className="es-field"><span className="es-field__label">Président</span><ChoixEnseignant charge={false} enseignants={autres} exclus={[f.examinateurId]} valeur={f.presidentId} onChange={(id) => setF({ ...f, presidentId: id })} /></div>
+        <div className="es-field"><span className="es-field__label">Examinateur</span><ChoixEnseignant charge={false} enseignants={autres} exclus={[f.presidentId]} valeur={f.examinateurId} onChange={(id) => setF({ ...f, examinateurId: id })} /></div>
       </div>
     </Fenetre>
   );

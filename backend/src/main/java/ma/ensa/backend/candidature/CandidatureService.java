@@ -4,6 +4,9 @@ import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.List;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -42,6 +45,9 @@ public class CandidatureService {
     // RG17 : statuts « actifs »
     private static final EnumSet<StatutCandidature> ACTIVES =
             EnumSet.of(StatutCandidature.SOUMISE, StatutCandidature.EN_EXAMEN, StatutCandidature.ENTRETIEN);
+    // RG22 renforcée : tout ce qu'une confirmation annule
+    private static final EnumSet<StatutCandidature> OUVERTES = EnumSet.of(StatutCandidature.SOUMISE,
+            StatutCandidature.EN_EXAMEN, StatutCandidature.ENTRETIEN, StatutCandidature.ACCEPTEE);
     private static final long TAILLE_MAX_PIECE = 5L * 1024 * 1024;
 
     private final CandidatureRepository candidatureRepository;
@@ -51,11 +57,13 @@ public class CandidatureService {
     private final ParametreService parametreService;
     private final HistoriqueService historiqueService;
     private final NotificationService notificationService;
+    private final EntityManager em;
 
     public CandidatureService(CandidatureRepository candidatureRepository, OffreService offreService,
             ConventionService conventionService, UtilisateurCourant utilisateurCourant,
             ParametreService parametreService, HistoriqueService historiqueService,
-            NotificationService notificationService) {
+            NotificationService notificationService, EntityManager em) {
+        this.em = em;
         this.candidatureRepository = candidatureRepository;
         this.offreService = offreService;
         this.conventionService = conventionService;
@@ -73,6 +81,12 @@ public class CandidatureService {
         Etudiant etudiant = utilisateurCourant.etudiant();
         Offre offre = offreService.trouver(offreId);
         offre.getAnneeUniversitaire().verifierOuverte(); // RG48
+        em.lock(etudiant, LockModeType.PESSIMISTIC_WRITE); // pas de candidature pendant une confirmation
+        // RG23 renforcée : un seul stage par année
+        if (candidatureRepository.aDejaUnStage(etudiant.getId(), offre.getAnneeUniversitaire().getId())) {
+            throw new BusinessException("Vous avez déjà confirmé un stage pour l'année " + offre.getAnneeUniversitaire().getLibelle()
+                    + " : vous ne pouvez plus postuler (RG23)");
+        }
         // RG11 : seulement une offre visible
         if (!offre.estVisible()) {
             throw new BusinessException("Cette offre n'est pas ouverte aux candidatures (RG11)");
@@ -91,8 +105,9 @@ public class CandidatureService {
         if (!saFiliere) {
             throw new BusinessException("Cette offre n'est pas destinée à votre filière (RG16)");
         }
-        if (offre.getType() == TypeOffre.PFE && !etudiant.estEnDerniereAnnee()) {
-            throw new BusinessException("Les offres de PFE sont réservées aux étudiants de dernière année (RG16)");
+        if (offre.getType() != etudiant.typeDeStage()) {
+            throw new BusinessException("En " + etudiant.getLibelleAnnee() + ", vous pouvez postuler seulement aux offres de "
+                    + libelle(etudiant.typeDeStage()) + " (RG16)");
         }
         // RG17 : nombre maximum de candidatures actives
         int max = parametreService.entier(ParametreService.CANDIDATURES_MAX_ACTIVES);
@@ -141,12 +156,15 @@ public class CandidatureService {
 
     /**
      * F3.6 : confirmation d'une candidature acceptée.
-     * RG22 (délai, annulation des autres), RG23 (un stage par type et par année), RG24 (convention), RG13 (clôture).
+     * RG22 (délai, annulation de toutes les autres), RG23 (un seul stage par année), RG24 (convention), RG13 (clôture).
      */
     @Transactional
     public CandidatureResponse confirmer(Long id) {
         Candidature c = candidatureDeLEtudiant(id);
         c.getOffre().getAnneeUniversitaire().verifierOuverte(); // RG48
+        em.lock(c.getEtudiant(), LockModeType.PESSIMISTIC_WRITE); // deux confirmations en même temps : une seule passe
+        em.flush();
+        em.refresh(c);
         if (c.getStatut() != StatutCandidature.ACCEPTEE || c.estConfirmee()) {
             throw new BusinessException("Seule une candidature ACCEPTEE et non encore confirmée peut être confirmée (RG18)");
         }
@@ -155,14 +173,15 @@ public class CandidatureService {
             throw new BusinessException("Le délai de confirmation de " + delai + " jours est dépassé (RG22)");
         }
         Offre offre = c.getOffre();
-        if (candidatureRepository.existeConfirmee(c.getEtudiant().getId(), offre.getType(), offre.getAnneeUniversitaire().getId())) {
-            throw new BusinessException("Vous avez déjà confirmé un " + offre.getType() + " pour l'année "
+        Long anneeId = offre.getAnneeUniversitaire().getId();
+        if (candidatureRepository.aDejaUnStage(c.getEtudiant().getId(), anneeId)) {
+            throw new BusinessException("Vous avez déjà confirmé un stage pour l'année "
                     + offre.getAnneeUniversitaire().getLibelle() + " (RG23)");
         }
         c.setDateConfirmation(LocalDateTime.now());
 
-        // RG22 : la confirmation annule les autres acceptations et libère les places
-        candidatureRepository.findByEtudiantIdAndStatutAndDateConfirmationIsNull(c.getEtudiant().getId(), StatutCandidature.ACCEPTEE)
+        // RG22 renforcée : la confirmation annule toutes les autres candidatures ouvertes, entretiens compris
+        candidatureRepository.findByEtudiantIdAndStatutInAndOffreAnneeUniversitaireId(c.getEtudiant().getId(), OUVERTES, anneeId)
                 .stream().filter(autre -> !autre.getId().equals(c.getId()))
                 .forEach(autre -> {
                     autre.setStatut(StatutCandidature.ANNULEE);
@@ -175,7 +194,7 @@ public class CandidatureService {
         conventionService.creerDepuis(c);
 
         // RG13 : clôture quand le nombre de confirmations atteint le nombre de places
-        if (candidatureRepository.countByOffreIdAndDateConfirmationIsNotNull(offre.getId()) >= offre.getNombrePlaces()
+        if (candidatureRepository.countByOffreIdAndStatutAndDateConfirmationIsNotNull(offre.getId(), StatutCandidature.ACCEPTEE) >= offre.getNombrePlaces()
                 && offre.getStatut() == StatutOffre.PUBLIEE) {
             offre.setStatut(StatutOffre.CLOTUREE);
         }
@@ -197,6 +216,13 @@ public class CandidatureService {
             throw new AccesRefuseException("Cette offre ne vous appartient pas (RG6)");
         }
         return candidatureRepository.findByOffreIdOrderByDateCandidatureAsc(offreId).stream().map(this::reponse).toList();
+    }
+
+    /** F3.3 : toutes les candidatures reçues par l'entreprise connectée, toutes offres confondues (RG6). */
+    @Transactional(readOnly = true)
+    public List<CandidatureResponse> candidaturesRecues() {
+        return candidatureRepository.findByOffreEntrepriseIdOrderByDateCandidatureDesc(utilisateurCourant.entreprise().getId())
+                .stream().map(this::reponse).toList();
     }
 
     /** F3.3 : SOUMISE -> EN_EXAMEN. */
@@ -357,6 +383,14 @@ public class CandidatureService {
 
     private CandidatureResponse reponse(Candidature c) {
         return CandidatureResponse.de(c, parametreService.entier(ParametreService.DELAI_CONFIRMATION_JOURS));
+    }
+
+    private static String libelle(TypeOffre type) {
+        return switch (type) {
+            case STAGE_INITIATION -> "stage d'initiation";
+            case STAGE_ETE -> "stage d'été";
+            case PFE -> "PFE";
+        };
     }
 
     private static boolean vide(String s) {

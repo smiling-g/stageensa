@@ -241,20 +241,11 @@
 .home .hero {
   max-width: 820px;
   margin: 0 auto;
-  padding: 5rem 1.5rem 4rem;
+  padding: 6rem 1.5rem 4.5rem;
   text-align: center;
 }
-.home .pill {
-  display: inline-block;
-  padding: 0.4rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 999px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  background: rgba(255, 255, 255, 0.1);
-}
 .home .hero h1 {
-  margin: 1.3rem 0 1rem;
+  margin: 0 0 1rem;
   font-size: clamp(2rem, 4.6vw, 3.3rem);
   line-height: 1.1;
   font-weight: 800;
@@ -810,6 +801,10 @@
   .home .nav .btn--ghost-dark {
     display: none;
   }
+  .home .nav .btn {
+    padding: 0.55rem 0.75rem;
+    font-size: 0.78rem;
+  }
 }
 
 /* ===== Mouvement réduit ===== */
@@ -853,193 +848,8 @@
   }
 }
 
-/* ===== En-tête 3D : texte à gauche, scène qui tourne à droite ===== */
-.home .hero-3d {
-  position: relative;
-  z-index: 1;
-  max-width: 1180px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr;
-  align-items: center;
-}
-/* sous 1100 px, la scène passe sous le texte : côte à côte, les cartes couvraient la phrase */
-@media (min-width: 1100px) {
-  .home .hero-3d {
-    grid-template-columns: 1.05fr 1fr;
-    gap: 1.5rem;
-  }
-  .home .hero-3d .hero {
-    text-align: left;
-    margin: 0;
-    padding-right: 0;
-  }
-  .home .hero-3d .hero p {
-    margin: 0;
-  }
-  .home .hero-3d .hero__cta {
-    justify-content: flex-start;
-  }
-}
 .home .hero h1 {
   text-shadow: 0 2px 0 rgba(90, 10, 16, 0.35), 0 12px 30px rgba(40, 4, 8, 0.35);
-}
-
-.home .scene3d {
-  --mx: 0;
-  --my: 0;
-  --rayon: clamp(150px, 15vw, 185px); /* l'anneau reste dans sa colonne */
-  position: relative;
-  height: 470px;
-  perspective: 1100px;
-  perspective-origin: 50% 40%;
-}
-.home .scene3d__monde {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transform: rotateX(calc(-24deg - var(--my) * 6deg)) rotateY(calc(var(--mx) * 16deg));
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-/* disque lumineux au sol, vu en perspective */
-.home .scene3d__sol {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 470px;
-  height: 470px;
-  margin: -235px 0 0 -235px;
-  border-radius: 50%;
-  transform: translateY(150px) rotateX(90deg);
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.18) 0 2px, transparent 3px) 0 0 / 26px 26px,
-    radial-gradient(circle, rgba(243, 217, 164, 0.35), rgba(95, 13, 20, 0) 68%);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 80px rgba(243, 217, 164, 0.25);
-}
-.home .scene3d__anneau {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform-style: preserve-3d;
-  animation: scene3d-tour 30s linear infinite;
-}
-.home .scene3d:hover .scene3d__anneau {
-  animation-play-state: paused;
-}
-.home .scene3d__carte {
-  position: absolute;
-  transform-style: preserve-3d;
-  transform: rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(var(--rayon))
-    rotateY(calc(var(--i) * -360deg / var(--n)));
-}
-.home .scene3d__face {
-  position: relative;
-  width: 172px;
-  margin: -40px 0 0 -86px;
-  padding: 0.75rem 0.85rem 0.8rem 2.65rem;
-  border-radius: 14px;
-  color: var(--ink);
-  background: linear-gradient(160deg, #fff 0%, #fff4ef 100%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow:
-    inset 0 1px 0 #fff,
-    inset 0 -3px 0 rgba(141, 20, 24, 0.12),
-    0 4px 0 rgba(120, 18, 26, 0.25),
-    0 22px 34px -12px rgba(30, 2, 6, 0.6);
-  animation: scene3d-contre 30s linear infinite;
-}
-.home .scene3d:hover .scene3d__face {
-  animation-play-state: paused;
-}
-.home .scene3d__carte strong {
-  display: block;
-  font-size: 0.8rem;
-  line-height: 1.2;
-}
-.home .scene3d__carte small {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 0.68rem;
-  color: var(--muted);
-}
-.home .scene3d__puce {
-  position: absolute;
-  left: 0.7rem;
-  top: 50%;
-  width: 1.55rem;
-  height: 1.55rem;
-  margin-top: -0.78rem;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--red-deep);
-  background: var(--c);
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.1);
-}
-.home .scene3d__noyau {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -54%) translateZ(0);
-  transform-style: preserve-3d;
-  animation: scene3d-flotte 5s ease-in-out infinite;
-  filter: drop-shadow(0 26px 24px rgba(30, 2, 6, 0.5));
-}
-.home .scene3d__halo {
-  position: absolute;
-  inset: -40px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 236, 200, 0.55), transparent 65%);
-  animation: scene3d-respire 5s ease-in-out infinite;
-}
-/* médaillon blanc en relief qui porte le logo */
-.home .scene3d__medaillon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 150px;
-  height: 150px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #ffffff 0%, #fff4ef 55%, #f1d9d4 100%);
-  box-shadow:
-    inset 0 3px 2px rgba(255, 255, 255, 0.9),
-    inset 0 -8px 14px rgba(141, 20, 24, 0.18),
-    0 0 0 6px rgba(255, 255, 255, 0.18),
-    0 0 0 14px rgba(255, 255, 255, 0.07);
-}
-@keyframes scene3d-tour {
-  to { transform: rotateY(-360deg); }
-}
-@keyframes scene3d-contre {
-  from { transform: rotateY(0deg); }
-  to { transform: rotateY(360deg); }
-}
-@keyframes scene3d-flotte {
-  0%, 100% { transform: translate(-50%, -54%) translateY(0); }
-  50% { transform: translate(-50%, -54%) translateY(-12px); }
-}
-@keyframes scene3d-respire {
-  0%, 100% { opacity: 0.65; transform: scale(0.95); }
-  50% { opacity: 1; transform: scale(1.05); }
-}
-@media (max-width: 1099px) {
-  .home .scene3d { height: 360px; --rayon: 160px; margin-top: -1.5rem; }
-  .home .scene3d__face { width: 142px; margin-left: -71px; padding-left: 2.4rem; }
-  .home .scene3d__medaillon { width: 120px; height: 120px; }
-  .home .scene3d__sol { width: 360px; height: 360px; margin: -180px 0 0 -180px; transform: translateY(125px) rotateX(90deg); }
-}
-@media (max-width: 520px) {
-  .home .scene3d { height: 300px; --rayon: 120px; }
-  .home .scene3d__face { width: 120px; margin-left: -60px; }
-  .home .scene3d__carte small { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .home .scene3d__anneau,
-  .home .scene3d__face,
-  .home .scene3d__noyau,
-  .home .scene3d__halo { animation: none; }
 }
 
 /* ===== Cartes des acteurs : plus de profondeur =====
@@ -1060,8 +870,7 @@
     inset 0 -3px 0 rgba(0, 0, 0, 0.22),
     0 4px 0 #7a1018,
     0 12px 20px rgba(120, 18, 26, 0.32);
-  transform: perspective(260px) translateZ(0);
-  transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.3);
+  transition: transform 0.25s ease;
 }
 .home .icon--sm {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 3px 0 rgba(40, 4, 8, 0.35);
@@ -1073,23 +882,8 @@
 }
 @media (hover: hover) {
   .home .slot:hover .icon--lg {
-    transform: perspective(260px) rotateX(16deg) rotateY(-16deg) translateY(-2px) scale(1.06);
+    transform: translateY(-5px);
   }
-}
-
-/* Téléphone : anneau plus incliné et logo plus petit, pour que les cartes ne se chevauchent plus */
-@media (max-width: 520px) {
-  .home .scene3d { height: 330px; --rayon: 122px; }
-  .home .scene3d__monde { transform: rotateX(-40deg); }
-  .home .scene3d__medaillon { width: 82px; height: 82px; }
-  .home .scene3d__medaillon img { height: 50px; width: auto; }
-  .home .scene3d__face {
-    width: 104px;
-    margin: -22px 0 0 -52px;
-    padding: 0.4rem 0.45rem 0.4rem 1.9rem;
-    font-size: 0.74rem;
-  }
-  .home .scene3d__puce { transform: scale(0.8); left: 0.35rem; }
 }
 
 /* ===== Les exclusivités NIStage ===== */
@@ -1132,44 +926,38 @@
   padding: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.4rem;
-  perspective: 1200px;
+  gap: 1rem;
 }
 .home .innov__card {
   display: flex;
   flex-direction: column;
-  padding: 1.5rem 1.4rem 1.3rem;
-  border-radius: 20px;
+  padding: 1.25rem 1.15rem 1.1rem;
+  border-radius: 18px;
   background: linear-gradient(180deg, #fff 0%, var(--cream) 100%);
   color: var(--ink);
   text-align: left;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 40px rgba(40, 4, 8, 0.28), 0 4px 10px rgba(40, 4, 8, 0.16);
-  transform-style: preserve-3d;
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 @media (hover: hover) {
   .home .innov__card:hover {
-    transform: translateY(-6px) rotateX(3deg);
+    transform: translateY(-4px);
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 28px 50px rgba(40, 4, 8, 0.34), 0 6px 14px rgba(40, 4, 8, 0.18);
   }
-}
-.home .innov__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
 }
 .home .innov__icon {
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 16px;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  transition: transform 0.25s ease;
   background: linear-gradient(145deg, #e04b4b 0%, var(--red) 55%, var(--red-deep) 100%);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 -3px 0 rgba(0, 0, 0, 0.18) inset, 0 10px 18px rgba(185, 31, 31, 0.35);
 }
 .home .innov__icon svg {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: #fff;
   stroke-width: 1.7;
@@ -1177,72 +965,25 @@
   stroke-linejoin: round;
   filter: drop-shadow(0 1px 1px rgba(60, 5, 10, 0.4));
 }
-.home .innov__num {
-  font-size: 2.2rem;
-  font-weight: 800;
-  line-height: 1;
-  color: rgba(185, 31, 31, 0.12);
-}
 .home .innov__accroche {
-  margin: 1.1rem 0 0.2rem;
-  font-size: 0.72rem;
+  margin: 0.9rem 0 0.2rem;
+  font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--red);
 }
 .home .innov__card h3 {
-  margin: 0 0 0.9rem;
-  font-size: 1.25rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.08rem;
   font-weight: 800;
   line-height: 1.2;
 }
-.home .innov__probleme,
-.home .innov__solution {
-  margin: 0 0 0.7rem;
+.home .innov__texte {
+  margin: 0 0 1.1rem;
   font-size: 0.86rem;
-  line-height: 1.55;
+  line-height: 1.5;
   color: #5a4549;
-}
-.home .innov__probleme strong,
-.home .innov__solution strong {
-  display: block;
-  margin-bottom: 0.1rem;
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.home .innov__solution strong {
-  color: var(--red-deep);
-}
-.home .innov__points {
-  list-style: none;
-  margin: 0.2rem 0 1.2rem;
-  padding: 0.8rem 0 0;
-  border-top: 1px dashed rgba(185, 31, 31, 0.25);
-  display: grid;
-  gap: 0.45rem;
-}
-.home .innov__points li {
-  position: relative;
-  padding-left: 1.5rem;
-  font-size: 0.84rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
-.home .innov__points li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.12rem;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 50%;
-  background: rgba(185, 31, 31, 0.12)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3l2.3 2.3 4.7-5' fill='none' stroke='%23b91f1f' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    center / 100% no-repeat;
 }
 .home .innov__cta {
   margin-top: auto;
@@ -1260,11 +1001,37 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* ordinateur : les quatre sur une seule ligne */
+@media (min-width: 1000px) {
+  .home .innov__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (hover: hover) {
+  .home .innov__card:hover .innov__icon {
+    transform: translateY(-4px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .home .innov__card {
     transition: none;
   }
   .home .innov__card:hover {
     transform: none;
+  }
+}
+
+/* L'anneau qui tourne ne doit pas élargir la page sur téléphone */
+@media (max-width: 480px) {
+  .home .ecosystem {
+    overflow-x: clip;
+  }
+}
+
+/* Très petits téléphones */
+@media (max-width: 360px) {
+  .home .nav__inner {
+    gap: 0.5rem;
+    padding-inline: 0.6rem;
   }
 }
