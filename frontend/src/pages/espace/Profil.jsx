@@ -8,6 +8,8 @@ import { confirmer } from "./confirmer";
 import { CarteSignatures } from "./Signatures";
 import { Bouton, BoutonPdf, Carte, Champ, Chargement, EnTete, Fenetre, Recherche, Tableau, useApi, useToast } from "./ui";
 import { anneeCycle } from "./libelles";
+import ChoixCompetences from "./ChoixCompetences.jsx";
+import { choixInitial, choixPourEnvoi } from "./competences.js";
 
 function MotDePasse({ action }) {
   const [f, setF] = useState({ ancien: "", nouveau: "", confirmation: "" });
@@ -33,15 +35,14 @@ function MotDePasse({ action }) {
 }
 
 function ProfilEtudiant({ moi, setMoi, action, montrer }) {
-  const competences = useApi("/api/referentiel/competences");
-  const [choix, setChoix] = useState(moi?.competenceIds || []);
+  const [choix, setChoix] = useState(() => choixInitial(moi?.competenceIds));
   const [liens, setLiens] = useState(moi?.liensProfessionnels || "");
   useEffect(() => {
-    setChoix(moi?.competenceIds || []);
+    setChoix(choixInitial(moi?.competenceIds));
     setLiens(moi?.liensProfessionnels || "");
   }, [moi]);
   const enregistrer = async () => {
-    const r = await action(() => api.put("/api/profil/etudiant", { competenceIds: choix, liensProfessionnels: liens }), "Profil enregistré.");
+    const r = await action(() => api.put("/api/profil/etudiant", { ...choixPourEnvoi(choix), liensProfessionnels: liens }), "Profil enregistré.");
     if (r) setMoi(r);
   };
   const cv = async (e) => {
@@ -72,14 +73,7 @@ function ProfilEtudiant({ moi, setMoi, action, montrer }) {
         </div>
       </Carte>
       <Carte titre="Compétences et liens">
-        <div className="es-checks">
-          {(competences.data || []).map((c) => (
-            <label key={c.id} className={`es-check ${choix.includes(c.id) ? "is-on" : ""}`}>
-              <input type="checkbox" checked={choix.includes(c.id)} onChange={() => setChoix((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : [...l, c.id]))} />
-              {c.nom}
-            </label>
-          ))}
-        </div>
+        <ChoixCompetences valeur={choix} onChange={setChoix} connues={moi?.competenceIds?.map((id, i) => ({ id, nom: moi.competences[i] }))} />
         <div className="es-section">
           <Champ label="Liens professionnels" aide="LinkedIn, GitHub, portfolio…">
             <textarea rows={3} value={liens} onChange={(e) => setLiens(e.target.value)} />

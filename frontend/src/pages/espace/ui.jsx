@@ -538,14 +538,16 @@ export function Motif({ libelle = "Motif du refus", obligatoire = true, bouton =
 }
 
 /* ---------- formulaires ---------- */
-export function Champ({ label, aide, erreur, children, large }) {
+/** `groupe` : plusieurs cases dans le champ ; sans lui, cliquer sur le titre cocherait la première. */
+export function Champ({ label, aide, erreur, children, large, groupe }) {
+  const Balise = groupe ? "div" : "label";
   return (
-    <label className={`es-field ${large ? "es-field--wide" : ""}`}>
+    <Balise role={groupe ? "group" : undefined} aria-label={groupe ? label : undefined} className={`es-field ${large ? "es-field--wide" : ""}`}>
       <span className="es-field__label">{label}</span>
       {children}
       {aide && !erreur && <small className="es-field__help">{aide}</small>}
       {erreur && <small className="co-error">{erreur}</small>}
-    </label>
+    </Balise>
   );
 }
 

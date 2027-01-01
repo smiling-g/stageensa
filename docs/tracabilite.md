@@ -25,7 +25,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | RG15 | Une seule candidature par offre | contrainte unique `candidature(etudiant_id, offre_id)` + service | ✅ |
 | RG16 | Offre de sa filière ; PFE = dernière année | `CandidatureService.postuler()`, `Etudiant.estEnDerniereAnnee()` | ✅ |
 | RG17 | 5 candidatures actives max | `CandidatureService.postuler()` + paramètre | ✅ |
-| RG18 | Cycle de la candidature, retrait avant ACCEPTEE | `CandidatureService` | ✅ |
+| RG18 | Cycle de la candidature, retrait avant ACCEPTEE | `CandidatureService` (adaptée : entretien facultatif) | ✅ |
 | RG19 | Refus motivé, visible de l'étudiant | `CandidatureService.refuser()` (dès EN_EXAMEN, RG18 adaptée) | ✅ |
 | RG20 | Pas plus d'acceptations que de places | `CandidatureService.accepter()` | ✅ |
 | RG21 | Entretien dans le futur ; étudiant notifié | `CandidatureService.planifierEntretien()` | ✅ |
@@ -105,7 +105,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 - Inscription étudiant vérifiée contre la liste de l'école (numéro + e-mail), comme prévu dans le front.
 - Pas de statut CONFIRMEE (RG18) : `Candidature.dateConfirmation`. Statut EXPIREE ajouté pour RG22.
 - Note finale portée par `Convention` (tous les stages ont une note, RG37, RG41).
-- **Adaptation de RG18** (autorisée par le prof pour les changements simples et plus logiques) : l'entreprise peut refuser une candidature dès l'examen du dossier (EN_EXAMEN), sans entretien obligatoire, toujours avec un motif (RG19). Le D5 Candidature est mis à jour en conséquence.
+- **Adaptation de RG18** (autorisée par le prof pour les changements simples et plus logiques) : l'entretien est facultatif. Dès l'examen du dossier (EN_EXAMEN), l'entreprise peut accepter une candidature sur la base du CV et de la lettre de motivation (RG20 toujours vérifiée), ou la refuser, toujours avec un motif (RG19). Le D5 Candidature est mis à jour en conséquence.
 - Le tuteur n'a pas de compte (le sujet prévoit 4 profils) : il commente les rapports et évalue le stage par le compte de son entreprise (RG35, F5.4).
 - Une candidature acceptée doit toujours être confirmée, même si c'est la seule : la convention naît de la confirmation (RG24), et sans confirmation l'acceptation expire après 7 jours (RG22).
 - Petits contrôles logiques ajoutés : les notes du jury se saisissent à partir du début de la soutenance ; l'alerte RG28 va au coordinateur, et aussi à l'étudiant et à l'entreprise ; un stage dont la convention n'est pas SIGNEE au début ne peut plus être signé (RG27).
@@ -125,6 +125,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 |---|---|---|
 | Offres favorites de l'étudiant | entité `OffreFavorite`, `/api/favoris`, cœur sur les offres, onglet « Mes favoris » | `FonctionnalitesBonusTest` |
 | Taux de compatibilité étudiant / offre (compétences) | `Compatibilite.taux`, colonne côté entreprise, pastille et tri côté étudiant | `FonctionnalitesBonusTest` |
+| Case « Autre » des compétences (offres et profils) : ajout sans doublon, proposé à tous après publication de l'offre | `CompetenceService`, `ChoixCompetences.jsx` | `AutresCompetencesTest` |
 | Comptes à rebours des échéances (confirmation RG22, date limite, entretiens) | composant `Rebours` | navigateur |
 | Mode sombre mémorisé | bouton lune/soleil, variables CSS | navigateur |
 | Animations (transitions, cascade, compteurs, confettis) | `Espace.css`, `ui.jsx` | navigateur |

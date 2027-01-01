@@ -26,8 +26,7 @@ import ma.ensa.backend.utilisateur.Role;
 import java.util.Comparator;
 import ma.ensa.backend.referentiel.AnneeUniversitaire;
 import ma.ensa.backend.referentiel.AnneeUniversitaireRepository;
-import ma.ensa.backend.referentiel.Competence;
-import ma.ensa.backend.referentiel.CompetenceRepository;
+import ma.ensa.backend.referentiel.CompetenceService;
 import ma.ensa.backend.referentiel.Filiere;
 import ma.ensa.backend.referentiel.FiliereRepository;
 import ma.ensa.backend.securite.UtilisateurCourant;
@@ -52,7 +51,7 @@ public class OffreService {
     private final OffreRepository offreRepository;
     private final CandidatureRepository candidatureRepository;
     private final FiliereRepository filiereRepository;
-    private final CompetenceRepository competenceRepository;
+    private final CompetenceService competenceService;
     private final AnneeUniversitaireRepository anneeRepository;
     private final UtilisateurCourant utilisateurCourant;
     private final ParametreService parametreService;
@@ -60,14 +59,14 @@ public class OffreService {
     private final NotificationService notificationService;
 
     public OffreService(OffreRepository offreRepository, CandidatureRepository candidatureRepository,
-            FiliereRepository filiereRepository, CompetenceRepository competenceRepository,
+            FiliereRepository filiereRepository, CompetenceService competenceService,
             AnneeUniversitaireRepository anneeRepository, UtilisateurCourant utilisateurCourant,
             ParametreService parametreService, HistoriqueService historiqueService,
             NotificationService notificationService) {
         this.offreRepository = offreRepository;
         this.candidatureRepository = candidatureRepository;
         this.filiereRepository = filiereRepository;
-        this.competenceRepository = competenceRepository;
+        this.competenceService = competenceService;
         this.anneeRepository = anneeRepository;
         this.utilisateurCourant = utilisateurCourant;
         this.parametreService = parametreService;
@@ -462,20 +461,13 @@ public class OffreService {
         offre.setNombrePlaces(req.nombrePlaces());
         offre.setDateLimite(req.dateLimite());
         offre.setFilieres(chargerFilieres(req.filiereIds()));
-        offre.setCompetences(chargerCompetences(req.competenceIds()));
+        offre.setCompetences(competenceService.choisies(req.competenceIds(), req.competencesAjoutees()));
     }
 
     private Set<Filiere> chargerFilieres(Set<Long> ids) {
         if (ids == null || ids.isEmpty()) return new HashSet<>();
         List<Filiere> trouvees = filiereRepository.findAllById(ids);
         if (trouvees.size() != ids.size()) throw new ResourceNotFoundException("Filière introuvable");
-        return new HashSet<>(trouvees);
-    }
-
-    private Set<Competence> chargerCompetences(Set<Long> ids) {
-        if (ids == null || ids.isEmpty()) return new HashSet<>();
-        List<Competence> trouvees = competenceRepository.findAllById(ids);
-        if (trouvees.size() != ids.size()) throw new ResourceNotFoundException("Compétence introuvable");
         return new HashSet<>(trouvees);
     }
 

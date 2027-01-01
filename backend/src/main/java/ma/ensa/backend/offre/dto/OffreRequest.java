@@ -1,6 +1,7 @@
 package ma.ensa.backend.offre.dto;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 
 import jakarta.validation.constraints.Min;
@@ -20,5 +21,6 @@ public record OffreRequest(
         @NotNull @Min(1) Integer nombrePlaces,
         @NotNull LocalDate dateLimite,
         Set<Long> filiereIds,
-        Set<Long> competenceIds) {
+        Set<Long> competenceIds,
+        List<String> competencesAjoutees) {
 }
