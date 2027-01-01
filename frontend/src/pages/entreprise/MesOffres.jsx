@@ -4,9 +4,11 @@ import { api } from "../../services/api";
 import { confirmer } from "../espace/confirmer";
 import { BarreFiltres, parAnnee, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
 import { Bouton, Champ, Chargement, DUREES, EnTete, Fenetre, Fiche, Filtres, Maitre, Rebours, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import ChoixCompetences from "../espace/ChoixCompetences.jsx";
+import { choixInitial, choixPourEnvoi } from "../espace/competences.js";
 
 const FILTRES = [{ id: "ALL", label: "Toutes" }, { id: "BROUILLON", label: "Brouillons" }, { id: "EN_ATTENTE", label: "En attente" }, { id: "PUBLIEE", label: "Publiées" }, { id: "REFUSEE", label: "Refusées" }, { id: "CLOTUREE", label: "Clôturées" }];
-const VIDE = { titre: "", description: "", type: "PFE", dureeMois: 4, dateDebut: "", dateFin: "", lieu: "", nombrePlaces: 1, dateLimite: "", filiereIds: [], competenceIds: [] };
+const VIDE = { titre: "", description: "", type: "PFE", dureeMois: 4, dateDebut: "", dateFin: "", lieu: "", nombrePlaces: 1, dateLimite: "", filiereIds: [] };
 
 function ajouterMois(date, mois) {
   if (!date) return "";
@@ -115,13 +117,12 @@ export default function MesOffres() {
 
 function FormOffre({ offre, onFermer, onEnregistrer }) {
   const filieres = useApi("/api/referentiel/filieres");
-  const competences = useApi("/api/referentiel/competences");
   const publiee = offre.statut === "PUBLIEE"; // RG12 : seuls description et date limite modifiables
   const [f, setF] = useState({
     ...VIDE, ...offre,
     filiereIds: offre.filieres ? offre.filieres.map((x) => x.id) : offre.filiereIds,
-    competenceIds: offre.competences ? offre.competences.map((x) => x.id) : offre.competenceIds,
   });
+  const [choix, setChoix] = useState(() => choixInitial(offre.competences?.map((x) => x.id)));
   const [min, max] = DUREES[f.type];
   const maj = (k, v) =>
     setF((x) => {
@@ -136,7 +137,7 @@ function FormOffre({ offre, onFermer, onEnregistrer }) {
       titre={offre.id ? "Modifier l'offre" : "Nouvelle offre"}
       onFermer={onFermer}
       large
-      pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" icone="check" onClick={() => onEnregistrer({ ...f, dureeMois: Number(f.dureeMois), nombrePlaces: Number(f.nombrePlaces) })}>Enregistrer</Bouton></>}
+      pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" icone="check" onClick={() => onEnregistrer({ ...f, ...choixPourEnvoi(choix), dureeMois: Number(f.dureeMois), nombrePlaces: Number(f.nombrePlaces) })}>Enregistrer</Bouton></>}
     >
       {publiee && <p className="es-alert">Offre publiée : seules la description et la date limite peuvent évoluer.</p>}
       <div className="es-form">
@@ -149,11 +150,11 @@ function FormOffre({ offre, onFermer, onEnregistrer }) {
         <Champ label="Nombre de places"><input disabled={publiee} type="number" min={1} value={f.nombrePlaces} onChange={(e) => maj("nombrePlaces", e.target.value)} /></Champ>
         <Champ label="Lieu" large><input disabled={publiee} value={f.lieu} onChange={(e) => maj("lieu", e.target.value)} /></Champ>
         <Champ label="Description et missions" large><textarea rows={4} value={f.description} onChange={(e) => maj("description", e.target.value)} /></Champ>
-        <Champ label="Filières visées" large>
+        <Champ label="Filières visées" large groupe>
           <div className="es-checks">{(filieres.data || []).map((x) => <label key={x.id} className={`es-check ${f.filiereIds.includes(x.id) ? "is-on" : ""}`}><input type="checkbox" disabled={publiee} checked={f.filiereIds.includes(x.id)} onChange={() => bascule("filiereIds", x.id)} />{x.code}</label>)}</div>
         </Champ>
-        <Champ label="Compétences recherchées" large>
-          <div className="es-checks">{(competences.data || []).map((x) => <label key={x.id} className={`es-check ${f.competenceIds.includes(x.id) ? "is-on" : ""}`}><input type="checkbox" disabled={publiee} checked={f.competenceIds.includes(x.id)} onChange={() => bascule("competenceIds", x.id)} />{x.nom}</label>)}</div>
+        <Champ label="Compétences recherchées" large groupe>
+          <ChoixCompetences valeur={choix} onChange={setChoix} connues={offre.competences} disabled={publiee} />
         </Champ>
       </div>
     </Fenetre>

@@ -11,6 +11,8 @@ EN_EXAMEN --> REFUSEE : refuser(motif) par l'entreprise\n[motif obligatoire (RG1
 
 ENTRETIEN --> REFUSEE : refuser(motif) par l'entreprise\n[motif obligatoire, visible de l'étudiant (RG19)]\n/ notifier et historiser (RG44, RG45)
 
+EN_EXAMEN --> ACCEPTEE : accepter() par l'entreprise\n[adaptation de RG18 : entretien facultatif]\n[acceptées < nombre de places (RG20)]\n/ enregistrer la date d'acceptation\n/ notifier et historiser (RG44, RG45)
+
 ENTRETIEN --> ACCEPTEE : accepter() par l'entreprise\n[acceptées < nombre de places (RG20)]\n/ enregistrer la date d'acceptation\n/ notifier et historiser (RG44, RG45)
 
 SOUMISE --> RETIREE : retirer() par l'étudiant\n[pas encore ACCEPTEE (RG18)]

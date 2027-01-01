@@ -25,7 +25,7 @@ const ESPACES = {
   entreprise: {
     "": { geste: "salut", texte: "Bienvenue dans votre espace : vos offres, les candidatures reçues et vos prochaines échéances." },
     offres: { geste: "reflexion", texte: "Créez une offre en brouillon, puis soumettez-la : le coordinateur de chaque filière la valide pour ses étudiants." },
-    candidatures: { geste: "reflexion", texte: "Examinez les candidatures, proposez un entretien, puis acceptez ou refusez. Je préviens l'étudiant à chaque étape." },
+    candidatures: { geste: "reflexion", texte: "Examinez les candidatures, proposez un entretien si besoin, puis acceptez ou refusez. Je préviens l'étudiant à chaque étape." },
     conventions: { geste: "salut", texte: "Complétez la convention puis envoyez-la au coordinateur. S'il la refuse, corrigez-la et renvoyez-la." },
     suivi: { geste: "salut", texte: "Suivez vos stagiaires et évaluez-les à la fin de leur stage." },
     notifications: { geste: "salut", texte: "Toutes vos notifications sont ici. Les plus importantes arrivent aussi par e-mail." },

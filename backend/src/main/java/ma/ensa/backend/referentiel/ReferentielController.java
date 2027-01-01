@@ -19,14 +19,14 @@ import ma.ensa.backend.referentiel.dto.FiliereDto;
 public class ReferentielController {
 
     private final FiliereRepository filiereRepository;
-    private final CompetenceRepository competenceRepository;
+    private final CompetenceService competenceService;
     private final AnneeUniversitaireRepository anneeRepository;
     private final SalleRepository salleRepository;
 
-    public ReferentielController(FiliereRepository filiereRepository, CompetenceRepository competenceRepository,
+    public ReferentielController(FiliereRepository filiereRepository, CompetenceService competenceService,
             AnneeUniversitaireRepository anneeRepository, SalleRepository salleRepository) {
         this.filiereRepository = filiereRepository;
-        this.competenceRepository = competenceRepository;
+        this.competenceService = competenceService;
         this.anneeRepository = anneeRepository;
         this.salleRepository = salleRepository;
     }
@@ -38,7 +38,7 @@ public class ReferentielController {
 
     @GetMapping("/competences")
     public List<CompetenceDto> competences() {
-        return competenceRepository.findAll(Sort.by("nom")).stream().map(CompetenceDto::de).toList();
+        return competenceService.proposees().stream().map(CompetenceDto::de).toList();
     }
 
     @GetMapping("/annees")

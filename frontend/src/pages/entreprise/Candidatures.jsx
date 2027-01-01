@@ -1,6 +1,7 @@
 // F3.4 : traitement des candidatures (RG18 à RG21).
 import { useState } from "react";
 import { api } from "../../services/api";
+import { confirmer } from "../espace/confirmer";
 import { BarreFiltres, parTexte, useFiltrage } from "../espace/Filtrage";
 import { Bouton, BoutonPdf, Champ, Chargement, Compatibilite, EnTete, Fenetre, Fiche, Filtres, Maitre, Motif, Statut, TYPES_OFFRE, Tableau, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
 import { anneeCycle } from "../espace/libelles";
@@ -40,9 +41,16 @@ export default function Candidatures() {
     if (await action(fn, msg)) (etat.recharger(), setRefus(false), setEntretien(false));
   };
 
+  // RG18 adaptée : l'entretien est facultatif. Sans entretien, on confirme, car une acceptation ne s'annule pas
+  const accepter = async (x) => {
+    if (x.statut === "EN_EXAMEN" && !(await confirmer(`La candidature de ${x.etudiant.nomComplet} sera acceptée sur la base du CV et de la lettre de motivation. L'étudiant est prévenu tout de suite.`,
+      { titre: "Accepter sans entretien ?", libelle: "Accepter" }))) return;
+    await faire(() => api.post(`/api/candidatures/${x.id}/accepter`), "Candidature acceptée : l'étudiant a 7 jours pour confirmer.");
+  };
+
   return (
     <>
-      <EnTete titre="Candidatures reçues" sous="Un refus exige un motif, visible de l'étudiant." />
+      <EnTete titre="Candidatures reçues" sous="L'entretien est facultatif. Un refus exige un motif, visible de l'étudiant." />
       <BarreFiltres {...f.barre} placeholder="Étudiant ou offre…">
         <Filtres options={FILTRES} valeur={onglet} onChange={setOnglet} compte={(k) => cands.filter((x) => garde(k, x)).length} />
       </BarreFiltres>
@@ -92,7 +100,7 @@ export default function Candidatures() {
                       <div className="co-actions__row">
                         {c.statut === "SOUMISE" && <Bouton variante="primary" onClick={() => faire(() => api.post(`/api/candidatures/${c.id}/examiner`), "Candidature mise en examen.")}>Mettre en examen</Bouton>}
                         {(c.statut === "EN_EXAMEN" || c.statut === "ENTRETIEN") && <Bouton variante="primary" icone="calendar" onClick={() => setEntretien(true)}>Planifier un entretien</Bouton>}
-                        {c.statut === "ENTRETIEN" && <Bouton variante="primary" icone="check" onClick={() => faire(() => api.post(`/api/candidatures/${c.id}/accepter`), "Candidature acceptée : l'étudiant a 7 jours pour confirmer.")}>Accepter</Bouton>}
+                        {(c.statut === "EN_EXAMEN" || c.statut === "ENTRETIEN") && <Bouton variante="primary" icone="check" onClick={() => accepter(c)}>Accepter</Bouton>}
                         {(c.statut === "EN_EXAMEN" || c.statut === "ENTRETIEN") && <Bouton variante="danger" onClick={() => setRefus(true)}>Refuser</Bouton>}
                       </div>
                     )}

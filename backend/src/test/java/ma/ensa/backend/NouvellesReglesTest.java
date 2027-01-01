@@ -164,6 +164,21 @@ class NouvellesReglesTest {
     }
 
     @Test
+    void accepterSansEntretienApresLExamenDuDossier() {
+        connecter("stages@maghrebdata-demo.ma");
+        Candidature c = candidature(SARA, "PFE Détection de fraude par Machine Learning");
+        refus("RG18", () -> candidatureService.accepter(c.getId())); // dossier pas encore examiné
+        candidatureService.mettreEnExamen(c.getId());
+        c.getOffre().setNombrePlaces(1); // déjà prise par un autre étudiant
+        refus("RG20", () -> candidatureService.accepter(c.getId())); // le nombre de places reste vérifié
+        c.getOffre().setNombrePlaces(2);
+        candidatureService.accepter(c.getId());
+        assertEquals(StatutCandidature.ACCEPTEE, c.getStatut());
+        assertNotNull(c.getDateAcceptation(), "le délai de confirmation démarre (RG22)");
+        refus("RG18", () -> candidatureService.refuser(c.getId(), "Trop tard"));
+    }
+
+    @Test
     void confirmerAnnuleToutesLesAutresEtFermeLAnnee() {
         Candidature entretien = candidature(SARA, "PFE Application web de gestion RH");
         Candidature soumise = candidature(SARA, "PFE Détection de fraude par Machine Learning");

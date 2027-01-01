@@ -37,7 +37,7 @@ import ma.ensa.backend.utilisateur.Utilisateur;
 /**
  * Module 3 : candidatures et entretiens (F3.1 à F3.6).
  * Cycle (RG18 adaptée, diagramme D5) : SOUMISE -> EN_EXAMEN -> ENTRETIEN -> ACCEPTEE,
- * refus depuis EN_EXAMEN ou ENTRETIEN, retrait par l'étudiant avant ACCEPTEE, ANNULEE et EXPIREE automatiques.
+ * entretien facultatif : acceptation et refus depuis EN_EXAMEN ou ENTRETIEN, retrait par l'étudiant avant ACCEPTEE, ANNULEE et EXPIREE automatiques.
  */
 @Service
 public class CandidatureService {
@@ -260,12 +260,12 @@ public class CandidatureService {
         return reponse(c);
     }
 
-    /** F3.3 : ENTRETIEN -> ACCEPTEE. RG20 : pas plus d'acceptations que de places. */
+    /** F3.3 : EN_EXAMEN ou ENTRETIEN -> ACCEPTEE (RG18 adaptée : l'entretien est facultatif). RG20 : pas plus d'acceptations que de places. */
     @Transactional
     public CandidatureResponse accepter(Long id) {
         Candidature c = candidatureDeLEntreprise(id);
         c.getOffre().getAnneeUniversitaire().verifierOuverte(); // RG48
-        verifierStatut(c, "acceptée", StatutCandidature.ENTRETIEN);
+        verifierStatut(c, "acceptée", StatutCandidature.EN_EXAMEN, StatutCandidature.ENTRETIEN);
         Offre offre = c.getOffre();
         if (candidatureRepository.countByOffreIdAndStatut(offre.getId(), StatutCandidature.ACCEPTEE) >= offre.getNombrePlaces()) {
             throw new BusinessException("Toutes les places de l'offre (" + offre.getNombrePlaces() + ") sont déjà attribuées (RG20)");

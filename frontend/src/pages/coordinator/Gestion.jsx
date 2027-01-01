@@ -231,7 +231,7 @@ export function Parametres() {
           {(liste) => (
             <Tableau
               colonnes={[
-                { label: "Paramètre", cell: (p) => <><strong>{p.description}</strong><small>{p.cle}{p.cle === "soutenance.taille_max_rapport_mo" ? ` · l'hébergement limite chaque fichier à ${LIMITE_MO} Mo` : ""}</small></> },
+                { label: "Paramètre", cell: (p) => <><strong>{p.description}</strong>{p.cle === "soutenance.taille_max_rapport_mo" && <small>L'hébergement limite chaque fichier à {LIMITE_MO} Mo</small>}</> },
                 { label: "Valeur", cell: (p) => !general ? <strong>{p.valeur}</strong> : <input className="es-input es-note" type="number" aria-label={p.description} value={valeurs[p.cle] ?? p.valeur} onChange={(e) => setValeurs({ ...valeurs, [p.cle]: e.target.value })} /> },
                 general && {
                   label: "",

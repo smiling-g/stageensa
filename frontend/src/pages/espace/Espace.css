@@ -37,7 +37,11 @@
 .es-checks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .es-check { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.65rem; border: 1px solid var(--line-fort); border-radius: 999px;
   font-size: 0.82rem; cursor: pointer; background: var(--surface); user-select: none; }
-.es-check input { accent-color: var(--red); margin: 0; }
+.es-check input { flex: none; width: auto; accent-color: var(--red); margin: 0; }
+.es-check--autre { border-style: dashed; }
+.es-autre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
+.es-autre .es-input { flex: 1 1 220px; width: auto; }
+.es-autre small { flex-basis: 100%; color: var(--muted); font-size: 0.76rem; }
 .es-check.is-on { border-color: var(--red); background: var(--tint-red); color: var(--red); font-weight: 600; }
 
 /* fenêtre modale */
@@ -342,3 +346,6 @@ small .es-rebours { margin-left: 0.3rem; }
 .co-actions:has(> .co-actions__row:empty) {
   display: none;
 }
+/* Soutenance impossible à planifier : la raison est écrite sous le bouton */
+.so-planifier { display: grid; justify-items: end; gap: 0.35rem; }
+.so-planifier small { max-width: 190px; color: var(--muted); text-align: right; line-height: 1.35; }

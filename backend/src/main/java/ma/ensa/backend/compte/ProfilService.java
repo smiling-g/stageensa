@@ -1,8 +1,5 @@
 package ma.ensa.backend.compte;
 
-import java.util.HashSet;
-import java.util.List;
-
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +13,7 @@ import ma.ensa.backend.compte.dto.CompteDtos.MotDePasseRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.ProfilEntrepriseRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.ProfilEtudiantRequest;
 import ma.ensa.backend.compte.dto.CompteDtos.UtilisateurResponse;
-import ma.ensa.backend.referentiel.CompetenceRepository;
+import ma.ensa.backend.referentiel.CompetenceService;
 import ma.ensa.backend.securite.UtilisateurCourant;
 import ma.ensa.backend.utilisateur.Entreprise;
 import ma.ensa.backend.utilisateur.Etudiant;
@@ -30,13 +27,13 @@ public class ProfilService {
     private static final long TAILLE_MAX_LOGO = 1024L * 1024;
 
     private final UtilisateurCourant utilisateurCourant;
-    private final CompetenceRepository competenceRepository;
+    private final CompetenceService competenceService;
     private final PasswordEncoder passwordEncoder;
 
-    public ProfilService(UtilisateurCourant utilisateurCourant, CompetenceRepository competenceRepository,
+    public ProfilService(UtilisateurCourant utilisateurCourant, CompetenceService competenceService,
             PasswordEncoder passwordEncoder) {
         this.utilisateurCourant = utilisateurCourant;
-        this.competenceRepository = competenceRepository;
+        this.competenceService = competenceService;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -50,9 +47,7 @@ public class ProfilService {
     public UtilisateurResponse modifierEtudiant(ProfilEtudiantRequest req) {
         Etudiant e = utilisateurCourant.etudiant();
         if (req.competenceIds() != null) {
-            List<Long> ids = req.competenceIds();
-            var competences = competenceRepository.findAllById(ids);
-            if (competences.size() != new HashSet<>(ids).size()) throw new ResourceNotFoundException("Compétence inconnue");
+            var competences = competenceService.choisies(req.competenceIds(), req.competencesAjoutees());
             e.getCompetences().clear();
             e.getCompetences().addAll(competences);
         }

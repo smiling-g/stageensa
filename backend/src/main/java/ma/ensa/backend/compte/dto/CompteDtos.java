@@ -43,7 +43,7 @@ public final class CompteDtos {
             @NotBlank @Size(min = 8, message = "doit contenir au moins 8 caractères") String motDePasse, Long filiereId) {
     }
 
-    public record ProfilEtudiantRequest(List<Long> competenceIds, String liensProfessionnels) {
+    public record ProfilEtudiantRequest(List<Long> competenceIds, List<String> competencesAjoutees, String liensProfessionnels) {
     }
 
     public record ProfilEntrepriseRequest(@NotBlank String raisonSociale, @NotBlank String secteur, @NotBlank String ville,
@@ -98,8 +98,10 @@ public final class CompteDtos {
                 filiere = e.getFiliere().getCode();
                 annee = e.getFiliere().anneeDuCycle(e.getAnneeEtude());
                 derniere = e.estEnDerniereAnnee();
-                comp = e.getCompetences().stream().map(c -> c.getNom()).sorted().toList();
-                compIds = e.getCompetences().stream().map(c -> c.getId()).sorted().toList();
+                // Même ordre dans les deux listes : le formulaire associe chaque nom à son identifiant
+                var triees = e.getCompetences().stream().sorted(java.util.Comparator.comparing(c -> c.getNom())).toList();
+                comp = triees.stream().map(c -> c.getNom()).toList();
+                compIds = triees.stream().map(c -> c.getId()).toList();
                 liens = e.getLiensProfessionnels();
                 cv = e.getCv() != null;
                 typeDeStage = e.typeDeStage();

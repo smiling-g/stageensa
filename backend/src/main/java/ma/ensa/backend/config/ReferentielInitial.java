@@ -32,7 +32,7 @@ public class ReferentielInitial implements CommandLineRunner {
             {"IRIC", "Ingénierie des Réseaux Intelligents et Cybersécurité", "Cybersécurité, Réseaux et Télécoms"},
             {"GIND", "Génie Industriel", "Génie Industriel"}};
 
-    static final String[] COMPETENCES = {"Java", "Spring Boot", "React", "SQL", "Python", "Docker", "Machine Learning",
+    public static final String[] COMPETENCES = {"Java", "Spring Boot", "React", "SQL", "Python", "Docker", "Machine Learning",
             "Réseaux", "Cybersécurité", "Lean", "Gestion de projet", "Électronique", "Automatisme", "Énergies renouvelables"};
 
     private final FiliereRepository filiereRepository;
