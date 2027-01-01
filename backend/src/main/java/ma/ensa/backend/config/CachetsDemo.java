@@ -25,7 +25,9 @@ import org.springframework.stereotype.Component;
 
 import ma.ensa.backend.commun.Fichier;
 import ma.ensa.backend.utilisateur.Coordinateur;
+import ma.ensa.backend.utilisateur.Enseignant;
 import ma.ensa.backend.utilisateur.Entreprise;
+import ma.ensa.backend.utilisateur.Etudiant;
 
 /**
  * Logos, cachets et signatures des entreprises fictives de la démonstration (le cachet porte le mot « DÉMONSTRATION »).
@@ -96,6 +98,21 @@ public class CachetsDemo {
         e.setSignature(new Fichier("signature.png", "image/png", signature != null ? signature : signature(nom)));
     }
 
+    /** Un étudiant qui a signé sa convention en ligne a forcément une signature dans son profil. */
+    void ajouter(Etudiant e) {
+        if (e.getSignature() == null) e.setSignature(new Fichier("signature.png", "image/png", signature(e.getNomComplet())));
+    }
+
+    /** Un membre du jury signe le procès-verbal. Les noms peuvent être réels : le trait inventé est marqué EXEMPLE. */
+    void ajouter(Enseignant e) {
+        if (e.getSignature() == null) e.setSignature(new Fichier("signature.png", "image/png", signature(e.getNomComplet(), "EXEMPLE")));
+    }
+
+    /** Signature faite à la main sur le papier : elle n'est pas dans le profil. */
+    byte[] manuscrite(Etudiant e) {
+        return signature(e.getNomComplet());
+    }
+
     private static String cle(String entreprise, String sorte) {
         return Normalizer.normalize(entreprise.trim(), Normalizer.Form.NFC).toLowerCase() + "/" + sorte;
     }
@@ -122,18 +139,34 @@ public class CachetsDemo {
     }
 
     private static byte[] signature(String nom) {
+        return signature(nom, null);
+    }
+
+    private static byte[] signature(String nom, String mention) {
         BufferedImage img = new BufferedImage(480, 220, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = pinceau(img);
         g.setStroke(new BasicStroke(6, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        Random r = new Random(nom.hashCode()); // toujours le même trait pour la même entreprise
+        Random r = new Random(nom.hashCode()); // toujours le même trait pour le même nom
+        // Chacun a la sienne : largeur, hauteur, nombre de boucles et inclinaison changent
+        int pas = 34 + r.nextInt(40);
+        int fin = 230 + r.nextInt(170);
+        int haut = 15 + r.nextInt(45);
+        g.rotate((r.nextDouble() - 0.6) * 0.25, 240, 110);
         Path2D trait = new Path2D.Double();
-        trait.moveTo(30, 130);
-        for (int x = 30; x < 380; x += 50) {
-            trait.curveTo(x + 10, 20 + r.nextInt(60), x + 45, 30 + r.nextInt(60), x + 30, 110 + r.nextInt(50));
-            trait.quadTo(x + 25, 170 + r.nextInt(30), x + 50, 110 + r.nextInt(30));
+        trait.moveTo(40, 130);
+        for (int x = 40; x < fin; x += pas) {
+            int sommet = haut + r.nextInt(70);
+            trait.curveTo(x + pas * 0.2, sommet, x + pas * 0.9, sommet + 10, x + pas * 0.6, 110 + r.nextInt(50));
+            trait.quadTo(x + pas * 0.5, 150 + r.nextInt(40), x + pas, 95 + r.nextInt(45));
         }
-        trait.quadTo(300, 215, 60, 190);
+        if (r.nextBoolean()) trait.quadTo(fin - 60, 210, 60 + r.nextInt(80), 185);
+        else trait.quadTo(fin + 20, 90, Math.min(fin + 70, 450), 120);
         g.draw(trait);
+        if (mention != null) {
+            g.setTransform(new java.awt.geom.AffineTransform());
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 26));
+            g.drawString(mention, 330, 214);
+        }
         g.dispose();
         return png(img);
     }

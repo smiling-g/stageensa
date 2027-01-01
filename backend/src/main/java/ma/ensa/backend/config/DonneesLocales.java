@@ -99,12 +99,12 @@ public class DonneesLocales implements CommandLineRunner {
         cachets.ajouter(principal);
         utilisateurRepository.save(principal);
         // id 2
-        Entreprise ocp = new Entreprise(adresses.de("rh@ocp-demo.ma"), "OCP Demo", "Mines & Phosphates", "Khouribga", "M. Responsable");
+        Entreprise ocp = new Entreprise(adresses.de("rh@ocp-demo.ma"), "OCP Demo", "Mines & Phosphates", "Khouribga", "M. Zerouali");
         ocp.setStatutCompte(StatutCompteEntreprise.VALIDE);
         cachets.ajouter(ocp);
         utilisateurRepository.save(ocp);
         // id 3 : entreprise pas encore validée (RG3)
-        Entreprise attente = new Entreprise(adresses.de("contact@attente-demo.ma"), "Attente Demo", "Conseil & Services", "Rabat", "Mme Attente");
+        Entreprise attente = new Entreprise(adresses.de("contact@attente-demo.ma"), "Attente Demo", "Conseil & Services", "Rabat", "Mme Bensaid");
         cachets.ajouter(attente);
         utilisateurRepository.save(attente);
         // id 4

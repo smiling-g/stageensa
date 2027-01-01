@@ -30,8 +30,10 @@ export function DetailConvention({ c, montrer }) {
         ].filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd style={{ whiteSpace: "pre-line" }}>{v || "—"}</dd></div>)}
       </dl>
       <div className="es-actions">
-        {c.pdfDisponible && <VersionsPdf titre={`Convention ${c.numero}`} chemin={`/api/conventions/${c.id}/pdf`} onErreur={(m) => montrer(m, true)} />}
-        {c.versionSigneeDisponible && !c.signeeEnLigne && <BoutonPdf chemin={`/api/conventions/${c.id}/version-signee`} onErreur={(m) => montrer(m, true)}>Version signée déposée</BoutonPdf>}
+        {c.pdfDisponible && <VersionsPdf titre={`Convention ${c.numero}`} chemin={`/api/conventions/${c.id}/pdf`} onErreur={(m) => montrer(m, true)}>
+          {/* Signée en ligne : la version électronique porte déjà toutes les signatures */}
+          {c.versionSigneeDisponible && !c.signeeEnLigne && <BoutonPdf chemin={`/api/conventions/${c.id}/version-signee`} onErreur={(m) => montrer(m, true)}>Signée à la main (fichier déposé)</BoutonPdf>}
+        </VersionsPdf>}
         {c.attestation && <VersionsPdf titre="Attestation de fin de stage" chemin={`/api/conventions/${c.id}/attestation`} onErreur={(m) => montrer(m, true)} />}
       </div>
       {c.avenants.length > 0 && (

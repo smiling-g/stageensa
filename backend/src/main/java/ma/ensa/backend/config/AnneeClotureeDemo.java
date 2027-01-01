@@ -131,6 +131,7 @@ public class AnneeClotureeDemo implements CommandLineRunner {
     private final ProcesVerbalPdfService pvPdf;
     private final AttestationPdfService attestationPdf;
     private final AdressesDemo adresses;
+    private final CachetsDemo cachets;
 
     private final Map<String, Filiere> filieres = new HashMap<>();
     private final Map<String, Competence> competences = new HashMap<>();
@@ -142,7 +143,7 @@ public class AnneeClotureeDemo implements CommandLineRunner {
             FiliereRepository filiereRepository, CompetenceRepository competenceRepository, AttestationRepository attestationRepository,
             DocumentOfficielRepository documentRepository, AuthenticiteService authenticiteService, SignatureService signatureService,
             NoteFinaleService noteFinaleService, ConventionPdfService conventionPdf, ProcesVerbalPdfService pvPdf,
-            AttestationPdfService attestationPdf, AdressesDemo adresses) {
+            AttestationPdfService attestationPdf, AdressesDemo adresses, CachetsDemo cachets) {
         this.anneeRepository = anneeRepository;
         this.utilisateurRepository = utilisateurRepository;
         this.filiereRepository = filiereRepository;
@@ -156,6 +157,7 @@ public class AnneeClotureeDemo implements CommandLineRunner {
         this.pvPdf = pvPdf;
         this.attestationPdf = attestationPdf;
         this.adresses = adresses;
+        this.cachets = cachets;
     }
 
     @Override
@@ -424,15 +426,18 @@ public class AnneeClotureeDemo implements CommandLineRunner {
         c.setDateValidation(jour);
         String representant = ConventionPdfService.representant(signatureService.representantEcole());
         Verification v = authenticiteService.nouvelleVerification();
-        byte[] signee = conventionPdf.generer(c, encadrant, representant, v, jour, null,
+        // L'étudiant a signé en ligne deux jours plus tard : même document, avec la signature de son profil
+        Etudiant etudiant = c.getCandidature().getEtudiant();
+        cachets.ajouter(etudiant);
+        byte[] signee = conventionPdf.generer(c, encadrant, representant, v, jour, signatureService.etudiant("Le stagiaire", etudiant, jour.plusDays(2)),
                 signatureService.entreprise("Pour l'entreprise", entreprise, jour), signatureService.filiere(coord, jour),
                 signatureService.ecole("Pour l'école", jour));
         byte[] vierge = conventionPdf.generer(c, encadrant, representant, v, jour, null, null, signatureService.filiereALaMain(coord), null);
         LocalDateTime quand = jour.atTime(11, 0);
-        c.setPdf(pdf(c.getNumero() + ".pdf", signee, quand));
+        c.setPdf(pdf(c.getNumero() + ".pdf", signee, quand.plusDays(2)));
         c.setPdfVierge(Fichiers.vierge(c.getNumero(), vierge));
-        if (c.getVersionSignee() == null) c.setVersionSignee(pdf(c.getNumero() + "-signee.pdf", signee, quand.plusDays(3)));
-        enregistrer(v, TypeDocument.CONVENTION, c, signee, vierge, quand);
+        if (c.getVersionSignee() == null) c.setVersionSignee(c.getPdf());
+        enregistrer(v, TypeDocument.CONVENTION, c, signee, vierge, quand.plusDays(2));
         valider(coord, "CONVENTION", c.getId(), "Convention n° " + c.getId(), quand);
         journal(coord, "Affectation d'encadrant", encadrant.getNomComplet() + " encadre " + nom(c), quand);
     }
@@ -511,6 +516,7 @@ public class AnneeClotureeDemo implements CommandLineRunner {
             m.setRole(roles[i]);
             m.setNote(notes[i]);
             jury.getMembres().add(m);
+            cachets.ajouter(membres[i]); // il signe le procès-verbal
         }
         Soutenance s = new Soutenance();
         s.setConvention(c);
