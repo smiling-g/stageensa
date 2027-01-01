@@ -229,9 +229,12 @@ public class TableauDeBordService {
                 and not exists (select 1 from Soutenance s where s.convention = c)
                 and (c.dateFin <= :aujourdhui or exists (select 1 from RapportFinal rf where rf.convention = c))""" + filtreConv,
                 Map.of("a", a, "f", f, "aujourdhui", LocalDate.now())));
+        // PV validable : les trois notes du jury sont saisies (F6.5) ; sinon on attend le jury, pas le coordinateur
         aTraiter.put("pv", compter("""
                 select count(s) from Soutenance s where s.convention.anneeUniversitaire.id = :a and s.dateHeure < :maintenant
                 and not exists (select 1 from ProcesVerbal pv where pv.soutenance = s and pv.valide = true)
+                and exists (select 1 from MembreJury m where m.jury = s.jury)
+                and not exists (select 1 from MembreJury m where m.jury = s.jury and m.note is null)
                 and (:f = -1 or s.convention.candidature.etudiant.filiere.id = :f)""",
                 Map.of("a", a, "f", f, "maintenant", LocalDateTime.now())));
 

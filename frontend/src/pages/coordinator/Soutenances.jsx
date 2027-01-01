@@ -1,7 +1,7 @@
 // F6.2 à F6.5 : jury de 3 enseignants dont l'encadrant (RG39), conflits de salle et de jury sur 45 min (RG40),
 // procès-verbal et verrouillage des notes (RG43).
 import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import { CarteSoutenance } from "../etudiant/Suivi";
 import { ChoixEnseignant } from "../espace/ChoixEnseignant";
@@ -20,7 +20,9 @@ export default function Soutenances() {
   const suffixe = anneeId ? `?anneeId=${anneeId}` : "";
   const soutenances = useApi(`/api/soutenances${suffixe}`);
   const stages = useApi(`/api/suivi/encadrement${suffixe}`);
-  const [onglet, setOnglet] = useState("ALL");
+  // Onglet demandé par une case du tableau de bord (?onglet=PV), sinon toutes
+  const demande = useSearchParams()[0].get("onglet");
+  const [onglet, setOnglet] = useState(ONGLETS.some((x) => x.id === demande) ? demande : "ALL");
   const [planif, setPlanif] = useState(null);
   const [salle, setSalle] = useState(false);
   const [deverrou, setDeverrou] = useState(null);

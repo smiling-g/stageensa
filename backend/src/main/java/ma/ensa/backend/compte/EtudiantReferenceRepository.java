@@ -9,5 +9,7 @@ public interface EtudiantReferenceRepository extends JpaRepository<EtudiantRefer
 
     Optional<EtudiantReference> findByNumeroEtudiant(String numeroEtudiant);
 
+    List<EtudiantReference> findByEmailIgnoreCase(String email);
+
     List<EtudiantReference> findAllByOrderByNomAscPrenomAsc();
 }

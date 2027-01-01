@@ -295,6 +295,9 @@ public class CompteService {
         if (req.anneeEtude() < 1 || req.anneeEtude() > Filiere.ANNEES_CYCLE) {
             throw new BusinessException("L'année du cycle ingénieur doit être 1, 2 ou 3");
         }
+        if (emailPrisDansLaListe(req.email(), r)) {
+            throw new BusinessException("Cette adresse e-mail appartient déjà à un autre étudiant de la liste");
+        }
         r.setNom(req.nom().trim());
         r.setPrenom(req.prenom().trim());
         r.setEmail(req.email().trim().toLowerCase());
@@ -302,10 +305,17 @@ public class CompteService {
         r.setAnneeEtude(filiere.anneeEtude(req.anneeEtude()));
     }
 
+    // Un étudiant n'apparaît qu'une fois dans la liste : même e-mail avec un autre numéro = doublon (r : sa propre ligne, ou null)
+    private boolean emailPrisDansLaListe(String email, EtudiantReference r) {
+        return referenceRepository.findByEmailIgnoreCase(email.trim()).stream()
+                .anyMatch(x -> r == null || !x.getId().equals(r.getId()));
+    }
+
     /**
      * Import CSV (séparateur ; ou ,), une ligne par étudiant : numero;nom;prenom;email;filiere;annee
      * (annee : 1, 2 ou 3, l'année du cycle ingénieur).
-     * Une première ligne d'en-tête est ignorée. Un numéro déjà présent est mis à jour.
+     * Une première ligne d'en-tête est ignorée. Un numéro déjà présent est mis à jour, sauf s'il appartient à une autre
+     * filière que celle du coordinateur (RG6) ; un e-mail déjà pris par un autre étudiant est refusé. Le reste du fichier passe.
      */
     @Transactional
     public ImportResponse importerListe(MultipartFile fichier) {
@@ -351,6 +361,14 @@ public class CompteService {
                     continue;
                 }
                 EtudiantReference r = referenceRepository.findByNumeroEtudiant(c[0].trim()).orElse(null);
+                if (r != null && coord.getFiliere() != null && !coord.getFiliere().getId().equals(r.getFiliere().getId())) {
+                    erreurs.add("Ligne " + numero + " : le numéro " + c[0].trim() + " appartient à un étudiant d'une autre filière");
+                    continue;
+                }
+                if (emailPrisDansLaListe(c[3], r)) {
+                    erreurs.add("Ligne " + numero + " : l'e-mail " + c[3].trim() + " appartient déjà à un autre étudiant de la liste");
+                    continue;
+                }
                 if (r == null) {
                     r = new EtudiantReference();
                     r.setNumeroEtudiant(c[0].trim());
