@@ -1,6 +1,6 @@
 // F1.2, F2.2, F4.3 : validations du coordinateur, historisées (RG45). Un refus d'offre ou de convention exige un motif.
 import { useEffect, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import { DetailConvention, Etapes } from "../etudiant/Convention";
 import { ChoixEnseignant } from "../espace/ChoixEnseignant";
@@ -124,13 +124,16 @@ export default function Validations({ type }) {
   // Comptes entreprises : un coordinateur de filière consulte sans décider (validation par le coordinateur général)
   const consultationSeule = cfg.consultation ? cfg.consultation(moi) : type === "comptes" && !!moi?.filiere;
   const etat = useApi(cfg.chemin);
-  const [filtre, setFiltre] = useState(cfg.filtres[0].id);
+  // Onglet demandé par une case du tableau de bord (?onglet=SIGNATURE), sinon le premier
+  const demande = useSearchParams()[0].get("onglet");
+  const ongletDepart = cfg.filtres.some((x) => x.id === demande) ? demande : cfg.filtres[0].id;
+  const [filtre, setFiltre] = useState(ongletDepart);
   const [sel, setSel] = useState(null);
   const [mode, setMode] = useState(null); // "refus" | "annulation" | "signature" (rejet du fichier signé)
   const [encadrant, setEncadrant] = useState(false); // choix de l'encadrant avant de valider une convention
   const { action, montrer, element } = useToast();
 
-  useEffect(() => (setFiltre(cfg.filtres[0].id), setSel(null), setMode(null), setEncadrant(false)), [type, cfg.filtres]);
+  useEffect(() => (setFiltre(ongletDepart), setSel(null), setMode(null), setEncadrant(false)), [type, ongletDepart]);
 
   // Année choisie en haut de page : seulement ses données
   const toutes = (etat.data || []).filter((r) => !annee || cfg.deLAnnee(r, annee));

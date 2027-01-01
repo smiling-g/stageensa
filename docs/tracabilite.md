@@ -133,6 +133,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | Filtre « entreprise » du catalogue (complète F2.4) et recherche par nom d'entreprise | `/api/offres/entreprises`, liste déroulante | `MotDePasseEtFiltreTest` |
 | Comptes enseignants, entreprises et coordinateurs gérés par le coordinateur général seulement (une filière gère les comptes de ses étudiants) ; coordinateur principal jamais supprimé ni désactivé | `CompteService.verifierGestion` | `ReglesMetierTest`, `DroitsCoordinateursTest` |
 | Conventions, encadrants, soutenances et PV : décision du coordinateur de la filière ; le coordinateur général consulte. Sans coordinateur actif dans la filière, le général est notifié | `UtilisateurCourant.coordinateurDeFiliere`, `NotificationService.notifierCoordinateurs` | `DroitsCoordinateursTest` |
+| Import CSV de la liste de l'école : pas de doublon (numéro mis à jour, e-mail déjà pris refusé), pas d'étudiant d'une autre filière (RG6) | `CompteService.importerListe` | `DroitsCoordinateursTest` |
 | Paramètres, ouverture et clôture d'une année : coordinateur général seulement | `UtilisateurCourant.coordinateurGeneral` | `DroitsCoordinateursTest` |
 | Confirmation avant déconnexion ; session gardée en revenant à l'accueil | `EspaceLayout`, `Navbar` | navigateur |
 | Hypothèse F1.6 : comptes entreprises validés par le coordinateur général seul (une entreprise n'a pas de filière, RG7) ; les coordinateurs de filière consultent | `UtilisateurCourant.coordinateurGeneral`, `NotificationService.notifierCoordinateurGeneral` | `ReglesMetierTest` |

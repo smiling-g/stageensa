@@ -163,6 +163,84 @@ class DroitsCoordinateursTest {
     }
 
     @Test
+    void lesEvaluationsDeDemonstrationOntUneNoteParCritere() {
+        long criteres = em.createQuery("select count(k) from CritereEvaluation k", Long.class).getSingleResult();
+        var evaluations = em.createQuery("select e from EvaluationTuteur e", ma.ensa.backend.suivi.EvaluationTuteur.class).getResultList();
+        assertFalse(evaluations.isEmpty());
+        for (var e : evaluations) assertEquals(criteres, e.getNotes().size());
+    }
+
+    private ma.ensa.backend.compte.dto.CompteDtos.ImportResponse importer(String lignes) {
+        return compteService.importerListe(new org.springframework.mock.web.MockMultipartFile("fichier", "liste.csv", "text/csv",
+                ("numero;nom;prenom;email;filiere;annee\n" + lignes).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private long dansLaListe(String email) {
+        return em.createQuery("select count(r) from EtudiantReference r where r.email = :e", Long.class).setParameter("e", email).getSingleResult();
+    }
+
+    @Test
+    void importerDeuxFoisLeMemeFichierNeDoublePasLesEtudiants() {
+        connecter(IID);
+        String lignes = "X900;Essai;Un;un.essai@usms.ac.ma;IID;2\nX901;Essai;Deux;deux.essai@usms.ac.ma;IID;3\n";
+        var premier = importer(lignes);
+        assertEquals(2, premier.ajoutes());
+        var second = importer(lignes);
+        assertEquals(0, second.ajoutes());
+        assertEquals(2, second.misAJour());
+        assertTrue(second.erreurs().isEmpty());
+        assertEquals(1, dansLaListe("un.essai@usms.ac.ma"));
+    }
+
+    @Test
+    void unEmailDejaPrisEstRefuseSansBloquerLeReste() {
+        connecter(IID);
+        importer("X900;Essai;Un;un.essai@usms.ac.ma;IID;2\n");
+        // Ligne 2 : même e-mail, autre numéro ; lignes 3 et 4 : doublon à l'intérieur du fichier
+        var r = importer("X902;Essai;Un;UN.essai@usms.ac.ma;IID;2\nX903;Essai;Trois;trois.essai@usms.ac.ma;IID;2\nX904;Essai;Trois;trois.essai@usms.ac.ma;IID;2\n");
+        assertEquals(1, r.ajoutes());
+        assertEquals(2, r.erreurs().size());
+        assertTrue(r.erreurs().getFirst().startsWith("Ligne 2") && r.erreurs().getFirst().contains("autre étudiant"), r.erreurs().toString());
+        assertEquals(1, dansLaListe("un.essai@usms.ac.ma"));
+        assertEquals(1, dansLaListe("trois.essai@usms.ac.ma"));
+        // Même contrôle pour l'ajout et la correction à la main
+        var ajout = new ma.ensa.backend.compte.dto.CompteDtos.ReferenceRequest("X905", "Essai", "Un", "un.essai@usms.ac.ma", "IID", 2);
+        assertThrows(ma.ensa.backend.commun.BusinessException.class, () -> compteService.ajouterALaListe(ajout));
+        Long un = em.createQuery("select r.id from EtudiantReference r where r.numeroEtudiant = 'X900'", Long.class).getSingleResult();
+        var memeEmail = new ma.ensa.backend.compte.dto.CompteDtos.ReferenceRequest("X900", "Essai", "Corrigé", "un.essai@usms.ac.ma", "IID", 3);
+        assertEquals("Corrigé", compteService.modifierDansLaListe(un, memeEmail).prenom(), "garder son propre e-mail reste possible");
+    }
+
+    @Test
+    void lImportNePrendPasUnEtudiantDUneAutreFiliere() {
+        var gi = em.createQuery("select r from EtudiantReference r where r.filiere.code = 'GI'", ma.ensa.backend.compte.EtudiantReference.class)
+                .setMaxResults(1).getSingleResult();
+        String ligne = gi.getNumeroEtudiant() + ";" + gi.getNom() + ";" + gi.getPrenom() + ";" + gi.getEmail() + ";IID;2\n";
+        connecter(IID);
+        var refuse = importer(ligne);
+        assertEquals(0, refuse.misAJour());
+        assertTrue(refuse.erreurs().getFirst().contains("autre filière"));
+        assertEquals("GI", gi.getFiliere().getCode());
+        connecter(GENERAL); // lui peut changer un étudiant de filière
+        assertEquals(1, importer(ligne).misAJour());
+        assertEquals("IID", gi.getFiliere().getCode());
+    }
+
+    @Test
+    void unPvEstAValiderSeulementQuandLeJuryANote() {
+        connecter(IID);
+        long avant = tableauDeBordService.coordinateur(null).aTraiter().get("pv");
+        var s = em.createQuery("select s from Soutenance s where s.convention.candidature.etudiant.email = 'imane.chraibi@usms.ac.ma'",
+                ma.ensa.backend.soutenance.Soutenance.class).getSingleResult();
+        var membres = s.getJury().getMembres();
+        membres.forEach(m -> m.setNote(null));
+        membres.getFirst().setNote(14.0);
+        assertEquals(avant, tableauDeBordService.coordinateur(null).aTraiter().get("pv"), "il manque des notes");
+        membres.forEach(m -> m.setNote(14.0));
+        assertEquals(avant + 1, tableauDeBordService.coordinateur(null).aTraiter().get("pv"));
+    }
+
+    @Test
     void leTableauDeBordDuGeneralCouvreToutesLesFilieres() {
         connecter(GENERAL);
         var ecole = tableauDeBordService.coordinateur(null);

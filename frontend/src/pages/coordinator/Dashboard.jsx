@@ -32,10 +32,10 @@ export default function Dashboard() {
           general && { label: "Comptes entreprises", sub: "à valider", value: t.comptes, to: "comptes", icon: "building", aFaire: true },
           { label: "Offres", sub: "à valider", value: t.offres, to: "offres", icon: "offer" },
           { label: "Conventions", sub: "à valider", value: t.conventions, to: "conventions", icon: "file" },
-          { label: "Signatures", sub: "à vérifier", value: t.signatures, to: "conventions", icon: "supervise" },
+          { label: "Signatures", sub: "à vérifier", value: t.signatures, to: "conventions?onglet=SIGNATURE", icon: "supervise" },
           t.sansEncadrant > 0 && { label: "Stages", sub: "sans encadrant", value: t.sansEncadrant, to: "encadrement", icon: "supervise" },
           { label: "Soutenances", sub: "à planifier", value: t.soutenances, to: "soutenances", icon: "calendar" },
-          { label: "Procès-verbaux", sub: "à valider", value: t.pv, to: "soutenances", icon: "check" },
+          { label: "Procès-verbaux", sub: "à valider", value: t.pv, to: "soutenances?onglet=PV", icon: "check" },
         ].filter(Boolean);
         const mois = d.candidaturesParMois;
         const maxMois = Math.max(4, ...mois.map((m) => m.value));
