@@ -260,6 +260,8 @@ public final class PdfMiseEnPage {
      */
     public static void signatures(Document doc, Signataire... signataires) {
         boolean seul = signataires.length == 1;
+        // Une rangée sans cachet (le jury) prend moins de place
+        float hauteur = java.util.Arrays.stream(signataires).anyMatch(Signataire::cachetAttendu) ? HAUTEUR_CACHET : HAUTEUR_SIGNATURE;
         PdfPTable t = new PdfPTable(seul ? 2 : signataires.length);
         t.setWidthPercentage(100);
         t.setSpacingBefore(seul ? 8 : 12);
@@ -280,19 +282,20 @@ public final class PdfMiseEnPage {
             PdfPCell c = sansBordure(new PdfPCell());
             c.addElement(p);
             c.setPadding(2);
-            c.setPaddingBottom(HAUTEUR_CACHET + 9); // place des images, dessinées par l'événement ci-dessous
-            c.setCellEvent((cellule, zone, calques) -> poser(calques[PdfPTable.TEXTCANVAS], zone, signature, cachet));
+            c.setPaddingBottom(hauteur + 9); // place des images, dessinées par l'événement ci-dessous
+            c.setCellEvent((cellule, zone, calques) -> poser(calques[PdfPTable.TEXTCANVAS], zone, hauteur, signature, cachet));
             t.addCell(c);
         }
         doc.add(t);
     }
 
     private static final float HAUTEUR_CACHET = 70;
+    private static final float HAUTEUR_SIGNATURE = 48;
 
     /** Le cachet, puis la signature centrée par-dessus. Le fond blanc d'une image ne cache pas ce qui est dessous. */
-    private static void poser(PdfContentByte cb, Rectangle zone, Image signature, Image cachet) {
+    private static void poser(PdfContentByte cb, Rectangle zone, float hauteur, Image signature, Image cachet) {
         float centre = (zone.getLeft() + zone.getRight()) / 2;
-        float milieu = zone.getBottom() + 4 + HAUTEUR_CACHET / 2;
+        float milieu = zone.getBottom() + 4 + hauteur / 2;
         cb.saveState();
         PdfGState encre = new PdfGState();
         encre.setBlendMode(PdfGState.BM_MULTIPLY);

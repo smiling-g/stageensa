@@ -24,13 +24,15 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import ma.ensa.backend.commun.Fichier;
+import ma.ensa.backend.utilisateur.Coordinateur;
 import ma.ensa.backend.utilisateur.Entreprise;
 
 /**
  * Logos, cachets et signatures des entreprises fictives de la démonstration (le cachet porte le mot « DÉMONSTRATION »).
  * Avec DEMO_IMAGES (dossier privé, un sous-dossier par entreprise : « 01 OCP Demo » avec logo.png, cachet.png et
  * signature.png), ces images sont utilisées. Sinon un cachet et une signature simples sont dessinés ici.
- * Rien n'est inventé pour l'école ni pour les enseignants : ils ajoutent eux-mêmes leurs images dans leur profil.
+ * Avec DEMO_IMAGES_ECOLE (autre dossier privé : cachet.png, signature-general.png, signature-IID.png, signature-GI.png…), les
+ * coordinateurs reçoivent aussi leurs images. Sans ce dossier, rien n'est inventé pour l'école : chacun les ajoute dans son profil.
  */
 @Component
 @Profile({"local", "demo"})
@@ -43,7 +45,11 @@ public class CachetsDemo {
     /** « ocp demo/logo » → image. Tout est lu et contrôlé au démarrage, avant d'écrire quoi que ce soit dans la base. */
     private final Map<String, byte[]> images = new HashMap<>();
 
-    public CachetsDemo(@Value("${stageensa.demo.images:}") String dossier) {
+    /** « cachet », « signature-general », « signature-iid »… → image du dossier de l'école. */
+    private final Map<String, byte[]> ecole = new HashMap<>();
+
+    public CachetsDemo(@Value("${stageensa.demo.images:}") String dossier, @Value("${stageensa.demo.images-ecole:}") String dossierEcole) {
+        lireEcole(dossierEcole);
         if (dossier.isBlank()) return;
         try (var entreprises = Files.list(Path.of(dossier.trim()))) {
             for (Path d : entreprises.filter(Files::isDirectory).toList()) {
@@ -56,6 +62,28 @@ public class CachetsDemo {
             throw new IllegalStateException("DEMO_IMAGES : dossier illisible", e);
         }
         if (images.isEmpty()) throw new IllegalStateException("DEMO_IMAGES : aucune image trouvée dans ce dossier");
+    }
+
+    private void lireEcole(String dossier) {
+        if (dossier.isBlank()) return;
+        try (var fichiers = Files.list(Path.of(dossier.trim()))) {
+            for (Path f : fichiers.filter(x -> x.getFileName().toString().toLowerCase().matches("cachet\\.png|signature-[a-z]+\\.png")).toList()) {
+                ecole.put(f.getFileName().toString().toLowerCase().replace(".png", ""), lire(f));
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("DEMO_IMAGES_ECOLE : dossier illisible", e);
+        }
+        if (!ecole.containsKey("cachet") || !ecole.containsKey("signature-general")) {
+            throw new IllegalStateException("DEMO_IMAGES_ECOLE : il faut au moins cachet.png et signature-general.png");
+        }
+    }
+
+    /** Coordinateur général : sa signature et le cachet de l'école. Coordinateur de filière : sa signature seulement. */
+    void ajouter(Coordinateur c) {
+        boolean general = c.getFiliere() == null;
+        byte[] signature = ecole.get("signature-" + (general ? "general" : c.getFiliere().getCode().toLowerCase()));
+        if (signature != null) c.setSignature(new Fichier("signature.png", "image/png", signature));
+        if (general && ecole.containsKey("cachet")) c.setCachet(new Fichier("cachet.png", "image/png", ecole.get("cachet")));
     }
 
     void ajouter(Entreprise e) {
@@ -74,7 +102,7 @@ public class CachetsDemo {
 
     private static byte[] lire(Path f) throws IOException {
         if (Files.size(f) > TAILLE_MAX || ImageIO.read(f.toFile()) == null) {
-            throw new IllegalStateException("DEMO_IMAGES : image illisible ou de plus de 1 Mo (" + f.getFileName() + " de " + f.getParent().getFileName() + ")");
+            throw new IllegalStateException("Images de démonstration : image illisible ou de plus de 1 Mo (" + f.getFileName() + " de " + f.getParent().getFileName() + ")");
         }
         return Files.readAllBytes(f);
     }

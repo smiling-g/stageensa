@@ -44,12 +44,12 @@ class QrCodeConventionTest {
 
     @Test
     void leQrCodeDuPdfOuvreLaPageDeVerification() throws Exception {
-        byte[] pdf = new ConventionPdfService().generer(convention(), new ma.ensa.backend.utilisateur.Enseignant("x@ensa.ma", "Tazi", "Youssef"), "Hind Alami", VERIF, LocalDate.of(2026, 12, 1), null, null, null);
+        byte[] pdf = new ConventionPdfService().generer(convention(), new ma.ensa.backend.utilisateur.Enseignant("x@ensa.ma", "Tazi", "Youssef"), "Hind Alami", VERIF, LocalDate.of(2026, 12, 1), null, null, null, null);
         try (PDDocument doc = Loader.loadPDF(pdf)) {
             String texte = new PDFTextStripper().getText(doc);
             assertTrue(texte.contains("7KQ2-M9XA-3PLD"), "le code est écrit en clair");
-            assertTrue(texte.contains("validée par le coordinateur le 1er décembre 2026"), "la date de validation est celle donnée");
-            assertTrue(texte.contains("Hind Alami"), "nom du coordinateur de la filière");
+            assertTrue(texte.contains("validée par le coordinateur de la filière le 1er décembre 2026"), "la date de validation est celle donnée");
+            assertTrue(texte.contains("Hind Alami"), "nom du représentant de l'école");
             assertTrue(texte.contains("Youssef Tazi"), "nom de l'encadrant pédagogique");
             assertEquals(1, doc.getNumberOfPages(), "le QR code du pied de page n'ajoute pas de page");
             PDFRenderer rendu = new PDFRenderer(doc);
@@ -66,7 +66,7 @@ class QrCodeConventionTest {
 
     @Test
     void unSeulOctetChangeDonneUneAutreEmpreinte() {
-        byte[] pdf = new ConventionPdfService().generer(convention(), new ma.ensa.backend.utilisateur.Enseignant("x@ensa.ma", "Tazi", "Youssef"), "Hind Alami", VERIF, LocalDate.of(2026, 12, 1), null, null, null);
+        byte[] pdf = new ConventionPdfService().generer(convention(), new ma.ensa.backend.utilisateur.Enseignant("x@ensa.ma", "Tazi", "Youssef"), "Hind Alami", VERIF, LocalDate.of(2026, 12, 1), null, null, null, null);
         String avant = AuthenticiteService.empreinte(pdf);
         pdf[pdf.length / 2] ^= 1;
         assertEquals(64, avant.length());

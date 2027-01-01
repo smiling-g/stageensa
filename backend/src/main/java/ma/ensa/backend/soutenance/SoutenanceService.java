@@ -343,15 +343,22 @@ public class SoutenanceService {
         return actuel;
     }
 
-    /** PDF du PV avec son code et son QR code de vérification, enregistré dans le registre des documents. */
+    /**
+     * PDF du PV avec son code et son QR code de vérification, enregistré dans le registre des documents.
+     * @param signataire coordinateur de la filière qui valide (null : tout le monde signe à la main)
+     */
     private Fichier emettrePv(ProcesVerbal pv, Double moyenneJury, EvaluationTuteur evaluation, boolean remplacerAnciens,
             Coordinateur signataire) {
         Convention c = pv.getSoutenance().getConvention();
         var verification = authenticiteService.nouvelleVerification();
         LocalDate dateValidation = pv.getDateValidation() == null ? LocalDate.now() : pv.getDateValidation().toLocalDate();
+        boolean enLigne = signataire != null;
+        Coordinateur coord = signatureService.coordinateurFiliere(signataire, c.getCandidature().getEtudiant().getFiliere());
         byte[] octets = pvPdfService.generer(pv.getSoutenance(), moyenneJury, evaluation, verification, dateValidation,
-                signataire == null ? null : signatureService.ecole("Pour l'école", signataire, dateValidation));
-        byte[] vierge = pvPdfService.generer(pv.getSoutenance(), moyenneJury, evaluation, verification, dateValidation, null);
+                enLigne ? signatureService.filiere(coord, dateValidation) : signatureService.filiereALaMain(coord),
+                enLigne ? signatureService.ecole("Pour l'école", dateValidation) : null);
+        byte[] vierge = pvPdfService.generer(pv.getSoutenance(), moyenneJury, evaluation, verification, dateValidation,
+                signatureService.filiereALaMain(coord), null);
         Fichier f = new Fichier("PV-" + c.getNumero() + ".pdf", "application/pdf", octets);
         pv.setPdf(f);
         pv.setPdfVierge(Fichiers.vierge("PV-" + c.getNumero(), vierge));

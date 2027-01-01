@@ -30,10 +30,11 @@ public class ProcesVerbalPdfService {
     /**
      * @param verification code et lien imprimés dans le QR code (null : pas de cadre d'authenticité)
      * @param dateValidation date de validation du PV (gardée telle quelle si le PDF est régénéré)
-     * @param pourEcole coordinateur qui valide et cachet de l'école (null : tout le monde signe à la main)
+     * @param coordinateur coordinateur de la filière, qui valide le PV (sans cachet)
+     * @param pourEcole signature du coordinateur général et cachet de l'école (null : tout le monde signe à la main)
      */
     public byte[] generer(Soutenance s, Double moyenneJury, EvaluationTuteur evaluation,
-            PdfMiseEnPage.Verification verification, LocalDate dateValidation, Signataire pourEcole) {
+            PdfMiseEnPage.Verification verification, LocalDate dateValidation, Signataire coordinateur, Signataire pourEcole) {
         var c = s.getConvention();
         var etudiant = c.getCandidature().getEtudiant();
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
@@ -69,15 +70,15 @@ public class ProcesVerbalPdfService {
                 + ". Les notes sont verrouillées : toute modification exige un déverrouillage motivé par le coordinateur."));
 
         var membres = s.getJury().getMembres();
-        // Trois membres du jury, puis l'école avec son cachet
-        Signataire[] cadres = new Signataire[membres.size() + 1];
+        // Les membres du jury, puis le coordinateur de la filière et l'école avec son cachet
+        Signataire[] cadres = new Signataire[membres.size()];
         for (int i = 0; i < membres.size(); i++) {
             var m = membres.get(i);
             cadres[i] = pourEcole == null ? Signataire.aLaMain(libelle(m.getRole()), m.getEnseignant().getNomComplet(), false)
                     : signatureService.enseignant(libelle(m.getRole()), m.getEnseignant(), dateValidation);
         }
-        cadres[membres.size()] = pourEcole != null ? pourEcole : Signataire.aLaMain("Pour l'école", "ENSA Khouribga", true);
         PdfMiseEnPage.signatures(doc, cadres);
+        PdfMiseEnPage.signatures(doc, coordinateur, pourEcole != null ? pourEcole : signatureService.ecoleALaMain("Pour l'école"));
         doc.close();
         return sortie.toByteArray();
     }

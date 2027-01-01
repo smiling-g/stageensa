@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,7 @@ class DroitsCoordinateursTest {
     @Autowired private AnneeController annees;
     @Autowired private NotificationService notificationService;
     @Autowired private TableauDeBordService tableauDeBordService;
+    @Autowired private ma.ensa.backend.utilisateur.SignatureService signatureService;
     @Autowired private UtilisateurRepository utilisateurRepository;
     @Autowired private JwtService jwtService;
     @Autowired private EntityManager em;
@@ -238,6 +240,28 @@ class DroitsCoordinateursTest {
         assertEquals(avant, tableauDeBordService.coordinateur(null).aTraiter().get("pv"), "il manque des notes");
         membres.forEach(m -> m.setNote(14.0));
         assertEquals(avant + 1, tableauDeBordService.coordinateur(null).aTraiter().get("pv"));
+    }
+
+    /** Les coordinateurs ajoutent leurs images plus tard : les conventions validées les reçoivent, sans changer de numéro. */
+    @Test
+    void lesImagesAjouteesPlusTardCompletentLesConventionsValidees() throws Exception {
+        connecter(GIND);
+        Convention c = convention("imad.naji@usms.ac.ma");
+        conventionService.valider(c.getId(), utilisateur("youssef.tazi@ensa.ma").getId());
+        var ecole = List.of("la signature du coordinateur de la filière", "la signature du coordinateur général", "le cachet de l'école");
+        assertEquals(ecole, conventionService.detail(c.getId()).manqueSignatureEnLigne());
+        String numero = c.getNumero();
+        var octets = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(60, 30, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", octets);
+        var png = new org.springframework.mock.web.MockMultipartFile("fichier", "s.png", "image/png", octets.toByteArray());
+        signatureService.deposer(ma.ensa.backend.utilisateur.SignatureService.Image.SIGNATURE, png);
+        interdit("coordinateur général", () -> signatureService.deposer(ma.ensa.backend.utilisateur.SignatureService.Image.CACHET, png));
+        connecter(GENERAL);
+        signatureService.deposer(ma.ensa.backend.utilisateur.SignatureService.Image.SIGNATURE, png);
+        signatureService.deposer(ma.ensa.backend.utilisateur.SignatureService.Image.CACHET, png);
+        assertEquals(List.of(), conventionService.detail(c.getId()).manqueSignatureEnLigne());
+        assertEquals(numero, c.getNumero());
+        assertEquals(1, recues("imad.naji@usms.ac.ma", "CONVENTION_A_SIGNER"), "l'étudiant est prévenu une fois, quand tout est là");
     }
 
     @Test

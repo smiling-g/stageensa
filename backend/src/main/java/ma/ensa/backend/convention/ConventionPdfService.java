@@ -26,15 +26,16 @@ public class ConventionPdfService {
 
     /**
      * @param encadrant enseignant choisi à la validation (F5.1)
-     * @param coordinateur nom et fonction du coordinateur qui représente l'école
+     * @param representantEcole nom et fonction de la personne qui représente l'école (le coordinateur général)
      * @param verification code et lien imprimés dans le QR code (null : pas de cadre d'authenticité)
-     * @param dateValidation date de validation par le coordinateur (gardée telle quelle si le PDF est régénéré)
+     * @param dateValidation date de validation par le coordinateur de la filière (gardée telle quelle si le PDF est régénéré)
      * @param pourEtudiant signature en ligne de l'étudiant (null : il signe à la main)
      * @param pourEntreprise signature et cachet électroniques de l'entreprise (null : à signer à la main)
-     * @param pourEcole signature du coordinateur qui valide et cachet de l'école (null : à signer à la main)
+     * @param coordinateur coordinateur de la filière, qui a validé (sans cachet)
+     * @param pourEcole signature du coordinateur général et cachet de l'école (null : à signer à la main)
      */
-    public byte[] generer(Convention c, Enseignant encadrant, String coordinateur, PdfMiseEnPage.Verification verification,
-            LocalDate dateValidation, Signataire pourEtudiant, Signataire pourEntreprise, Signataire pourEcole) {
+    public byte[] generer(Convention c, Enseignant encadrant, String representantEcole, PdfMiseEnPage.Verification verification,
+            LocalDate dateValidation, Signataire pourEtudiant, Signataire pourEntreprise, Signataire coordinateur, Signataire pourEcole) {
         var cand = c.getCandidature();
         var etudiant = cand.getEtudiant();
         var entreprise = cand.getOffre().getEntreprise();
@@ -49,7 +50,7 @@ public class ConventionPdfService {
 
         doc.add(PdfMiseEnPage.texte("Entre les soussignés :"));
         doc.add(PdfMiseEnPage.texte("", "L'École Nationale des Sciences Appliquées de Khouribga", ", représentée par "
-                + coordinateur + ", d'une part ;"));
+                + representantEcole + ", d'une part ;"));
         doc.add(PdfMiseEnPage.texte("", "L'entreprise " + entreprise.getRaisonSociale(), suite(entreprise.getSecteur()) + suite(entreprise.getVille())
                 + (vide(entreprise.getResponsable()) ? "" : ", représentée par " + entreprise.getResponsable()) + ", d'autre part ;"));
         doc.add(PdfMiseEnPage.texte("Et ", etudiant.getNomComplet(), ", élève ingénieur(e) en " + etudiant.getLibelleAnnee() + ", filière "
@@ -80,26 +81,32 @@ public class ConventionPdfService {
 
         PdfMiseEnPage.article(doc, "Article 6 : Modification");
         doc.add(PdfMiseEnPage.texte("Toute modification de la présente convention après signature fait l'objet d'un avenant."));
-        doc.add(PdfMiseEnPage.texte("Convention validée par le coordinateur le " + PdfMiseEnPage.dateEnLettres(dateValidation) + "."));
+        doc.add(PdfMiseEnPage.texte("Convention validée par " + validePar(c.getValidateur()) + " le " + PdfMiseEnPage.dateEnLettres(dateValidation) + "."));
 
         PdfMiseEnPage.signatures(doc,
                 pourEtudiant != null ? pourEtudiant : Signataire.aLaMain("Le stagiaire", etudiant.getNomComplet(), false),
                 pourEntreprise != null ? pourEntreprise : Signataire.aLaMain("Pour l'entreprise", entreprise.getRaisonSociale(), true),
-                pourEcole != null ? pourEcole : Signataire.aLaMain("Pour l'école", nomSeul(coordinateur), true));
+                coordinateur != null ? coordinateur : Signataire.aLaMain("Coordinateur de filière", "", false),
+                pourEcole != null ? pourEcole : Signataire.aLaMain("Pour l'école", nomSeul(representantEcole), true));
         doc.close();
         return sortie.toByteArray();
     }
 
-    /** « Prénom Nom, fonction » du coordinateur qui représente l'école. */
-    public static String representant(Coordinateur c) {
+    /** « Prénom Nom, fonction » du coordinateur général, qui représente l'école. */
+    public static String representant(Coordinateur general) {
+        return general == null ? "le coordinateur général des stages" : general.getNomComplet() + ", coordinateur général des stages";
+    }
+
+    /** Celui qui a décidé : le coordinateur de la filière. */
+    private static String validePar(Coordinateur c) {
         if (c == null) return "le coordinateur de la filière";
-        return c.getNomComplet() + (c.getFiliere() == null ? ", coordinateur général des stages" : ", coordinateur de la filière");
+        return c.getNomComplet() + (c.getFiliere() == null ? ", coordinateur général des stages," : ", coordinateur de la filière,");
     }
 
     /** « Prénom Nom, fonction » : sous la signature, le nom suffit. */
-    private static String nomSeul(String coordinateur) {
-        int v = coordinateur.indexOf(',');
-        return v < 0 ? "ENSA Khouribga" : coordinateur.substring(0, v);
+    private static String nomSeul(String representant) {
+        int v = representant.indexOf(',');
+        return v < 0 ? "ENSA Khouribga" : representant.substring(0, v);
     }
 
     private static String libelleType(TypeOffre type) {
