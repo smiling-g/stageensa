@@ -407,8 +407,7 @@ public class AnneeClotureeDemo implements CommandLineRunner {
         c.setDateFin(o.getDateFin());
         c.setSujet(o.getTitre().replaceFirst("^(PFE|Stage d'été|Stage d'initiation) ", ""));
         c.setMissions(o.getDescription());
-        c.setTuteur(em.createQuery("select t from TuteurEntreprise t where t.entreprise = :e order by t.id", TuteurEntreprise.class)
-                .setParameter("e", o.getEntreprise()).setMaxResults(1).getSingleResult());
+        c.setTuteur(TuteursDemo.pour(em, o));
         if (o.getType() == TypeOffre.PFE) c.setGratificationMensuelle(new BigDecimal("3000"));
         em.persist(c);
         Affectation a = new Affectation();

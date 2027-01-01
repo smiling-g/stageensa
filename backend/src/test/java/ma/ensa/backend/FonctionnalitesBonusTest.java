@@ -94,7 +94,10 @@ class FonctionnalitesBonusTest {
 
     @Test
     void statistiquesPubliquesReelles() {
-        var m = statistiques.statistiques();
+        var reponse = statistiques.statistiques(null);
+        assertTrue(reponse.getHeaders().getCacheControl().contains("s-maxage"), "gardée par le réseau : l'accueil ne réveille pas le serveur");
+        assertEquals("*", reponse.getHeaders().getAccessControlAllowOrigin());
+        var m = reponse.getBody();
         assertEquals(java.util.List.of("etudiants", "entreprises", "offres", "conventions"), java.util.List.copyOf(m.keySet()));
         assertTrue(m.get("etudiants") >= 30);
     }

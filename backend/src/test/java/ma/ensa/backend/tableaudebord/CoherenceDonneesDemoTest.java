@@ -202,6 +202,26 @@ class CoherenceDonneesDemoTest {
         return ma.ensa.backend.commun.PdfMiseEnPage.dateEnLettres(d);
     }
 
+    /** Quatre entreprises ont deux tuteurs : chacun suit des stages, toujours dans sa propre entreprise (RG6, RG31). */
+    @Test
+    void plusieursTuteursSePartagentLesStages() {
+        List<String> ecarts = new ArrayList<>();
+        var suivis = new java.util.HashMap<Long, Integer>();
+        for (var c : em.createQuery("select c from Convention c", ma.ensa.backend.convention.Convention.class).getResultList()) {
+            if (c.getTuteur() == null) continue;
+            suivis.merge(c.getTuteur().getId(), 1, Integer::sum);
+            if (!c.getTuteur().getEntreprise().getId().equals(c.getCandidature().getOffre().getEntreprise().getId()))
+                ecarts.add(c.getNumero() + " : le tuteur est d'une autre entreprise");
+        }
+        var parEntreprise = em.createQuery("select t from TuteurEntreprise t", ma.ensa.backend.utilisateur.TuteurEntreprise.class).getResultList().stream()
+                .collect(java.util.stream.Collectors.groupingBy(x -> x.getEntreprise().getRaisonSociale()));
+        var aDeux = parEntreprise.entrySet().stream().filter(x -> x.getValue().size() == 2).toList();
+        aDeux.forEach(x -> x.getValue().stream().filter(y -> !suivis.containsKey(y.getId()))
+                .forEach(y -> ecarts.add(x.getKey() + " : " + y.getNomComplet() + " ne suit aucun stage")));
+        if (aDeux.size() != 4) ecarts.add("entreprises à deux tuteurs : " + aDeux.size());
+        assertTrue(ecarts.isEmpty(), String.join("\n", ecarts));
+    }
+
     /** Une convention « Signée » porte toujours la signature de l'étudiant, et cette signature est aussi dans son profil. */
     @Test
     void uneConventionSigneePorteLaSignatureDeLEtudiant() {
