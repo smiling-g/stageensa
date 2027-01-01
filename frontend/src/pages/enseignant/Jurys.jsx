@@ -5,7 +5,7 @@ import { api } from "../../services/api";
 import { CarteSoutenance } from "../etudiant/Suivi";
 import { RappelSignature } from "../espace/Signatures";
 import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
-import { Bouton, Carte, Chargement, EnTete, Filtres, Statut, fmtNote, useApi, useToast } from "../espace/ui";
+import { ParEtapes, Bouton, Carte, Chargement, EnTete, Filtres, Statut, fmtNote, useApi, useToast } from "../espace/ui";
 import { libelle } from "../espace/libelles";
 import { PastillePlagiat } from "../espace/Plagiat";
 
@@ -42,8 +42,8 @@ export default function Jurys() {
           !f.lignes.length ? (
             <Carte><p className="co-empty co-empty--big">{toutes.length ? "Aucune soutenance dans cette vue." : "Vous ne faites partie d'aucun jury."}</p></Carte>
           ) : (
-            <div className="es-cards">
-              {f.lignes.map((s) => {
+            <ParEtapes lignes={f.lignes} parPage={9}>{(affichees) => <div className="es-cards">
+              {affichees.map((s) => {
                 const moiJury = maNote(s);
                 const commencee = new Date(s.dateHeure) <= new Date();
                 return (
@@ -74,7 +74,7 @@ export default function Jurys() {
                   </Carte>
                 );
               })}
-            </div>
+            </div>}</ParEtapes>
           )
         }
       </Chargement>

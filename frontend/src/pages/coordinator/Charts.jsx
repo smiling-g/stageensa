@@ -42,7 +42,7 @@ export function LineChart({ labels, values, unit = "%", id = "lc", max = 100 }) 
   const active = hover ?? values.length - 1;
 
   return (
-    <svg className="lc" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Évolution du taux de placement">
+    <svg className="lc" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Candidatures par mois">
       <defs>
         <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#ff5c5c" stopOpacity="0.45" />
@@ -94,6 +94,11 @@ export function LineChart({ labels, values, unit = "%", id = "lc", max = 100 }) 
     </svg>
   );
 }
+
+/** Les plus grandes parts, le reste regroupé : le total reste juste. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const regrouper = (items, n, autres) =>
+  items.length <= n ? items : [...items.slice(0, n - 1), { label: autres, value: items.slice(n - 1).reduce((s, i) => s + i.value, 0) }];
 
 /* ---------- Anneau (répartition) ---------- */
 export const PALETTE = ["#b91f1f", "#e04b4b", "#f29a9a", "#6f0f14", "#c9a9ab", "#2a0d12"];
@@ -155,7 +160,7 @@ export function BarList({ items, max, format = (v) => v, tone = "red", sub }) {
         <li key={it.label}>
           <div className="bars__head">
             <span>{it.label}</span>
-            <strong>{format(it.value)}</strong>
+            <strong>{format(it.value, it)}</strong>
           </div>
           <div className="bars__track">
             <i

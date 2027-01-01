@@ -54,7 +54,7 @@ public class Etudiant extends Utilisateur {
         this.filiere = filiere;
     }
 
-    /** « troisième année du cycle ingénieur ». */
+    /** « 3ème année ». */
     public String getLibelleAnnee() {
         return filiere.libelleAnnee(anneeEtude);
     }

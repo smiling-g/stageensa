@@ -3,9 +3,9 @@ import { useState } from "react";
 import { Evaluation } from "../entreprise/Suivi";
 import { DetailConvention } from "../etudiant/Convention";
 import { Rapports } from "../etudiant/Suivi";
-import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
+import { BarreFiltres, parAnnee, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
 import { etatConvention } from "../espace/filtresConventions";
-import { Bouton, BoutonPdf, Carte, Chargement, EnTete, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { Bouton, BoutonPdf, Carte, Chargement, EnTete, Filtres, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 import { AnalysePlagiat } from "../espace/Plagiat";
 
 export default function MesEtudiants() {
@@ -13,21 +13,29 @@ export default function MesEtudiants() {
   const [sel, setSel] = useState(null);
   const { action, montrer, element } = useToast();
   const liste = etat.data || [];
+  // Le tableau de bord compte les étudiants de l'année en cours : la liste s'ouvre sur les mêmes
+  const annees = useApi("/api/referentiel/annees");
+  const closes = (annees.data || []).filter((a) => a.cloturee).map((a) => a.libelle);
+  const passe = (x) => closes.includes(x.anneeUniversitaire);
+  const [onglet, setOnglet] = useState("COURS");
+  const dansOnglet = (x) => (onglet === "PASSE") === passe(x);
   const c = liste.find((x) => x.id === sel);
-  const f = useFiltrage(liste, {
+  const f = useFiltrage(liste.filter(dansOnglet), {
     texte: (x) => [x.etudiant, x.entreprise, x.sujet, x.offre].join(" "),
     champs: [
       { id: "filiere", label: "Filière", tous: "Toutes", valeur: (x) => x.filiere },
       { id: "type", label: "Type de stage", valeur: (x) => x.type, libelle: (v) => TYPES_OFFRE[v] },
       { id: "statut", label: "Convention", tous: "Toutes", valeur: etatConvention, libelle: (v) => ({ VALIDEE: "À signer", SIGNATURE: "Signature à vérifier", SIGNEE: "Signée" })[v] || v },
-      { id: "annee", label: "Année universitaire", tous: "Toutes", valeur: (x) => x.anneeUniversitaire },
-    ],
-    tris: [{ id: "recent", label: "Plus récents", compare: (a, b) => b.id - a.id }, { id: "fin", label: "Fin la plus proche", compare: parDate((x) => x.dateFin) }, { id: "nom", label: "Nom de A à Z", compare: parTexte((x) => x.etudiant) }],
+      onglet === "PASSE" && { id: "annee", label: "Année universitaire", tous: "Toutes", valeur: (x) => x.anneeUniversitaire },
+    ].filter(Boolean),
+    tris: [{ id: "recent", label: "Plus récents", compare: parAnnee }, { id: "fin", label: "Fin la plus proche", compare: parDate((x) => x.dateFin) }, { id: "nom", label: "Nom de A à Z", compare: parTexte((x) => x.etudiant) }],
   });
   return (
     <>
       <EnTete titre="Mes étudiants" sous="Cliquez sur un étudiant pour lire ses rapports et son dossier." />
-      {!c && <BarreFiltres {...f.barre} placeholder="Étudiant, entreprise, sujet…"><span className="es-muted">{f.lignes.length} étudiant{f.lignes.length > 1 ? "s" : ""}</span></BarreFiltres>}
+      {!c && <BarreFiltres {...f.barre} placeholder="Étudiant, entreprise, sujet…">
+        <Filtres options={[{ id: "COURS", label: "Cette année" }, { id: "PASSE", label: "Années précédentes" }]} valeur={onglet} onChange={(o) => (setOnglet(o), f.barre.onEffacer())} compte={(k) => liste.filter((x) => (k === "PASSE") === passe(x)).length} />
+      </BarreFiltres>}
       <Chargement etat={etat}>
         {() => (
             <>
@@ -43,7 +51,7 @@ export default function MesEtudiants() {
                     ]}
                     lignes={f.lignes}
                     onSelect={(x) => setSel(x.id)}
-                    vide={liste.length ? "Aucun étudiant ne correspond." : "Aucun étudiant ne vous est encore affecté."}
+                    vide={liste.some(dansOnglet) ? "Aucun étudiant ne correspond." : onglet === "PASSE" ? "Aucun étudiant les années précédentes." : "Aucun étudiant ne vous est encore affecté cette année."}
                   />
                 </Carte>
               )}

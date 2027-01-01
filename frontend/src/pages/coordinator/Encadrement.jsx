@@ -4,7 +4,7 @@ import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { ChoixEnseignant } from "../espace/ChoixEnseignant";
 import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
-import { Bouton, Carte, Chargement, EnTete, Fenetre, Filtres, Recherche, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { ParEtapes, Bouton, Carte, Chargement, EnTete, Fenetre, Filtres, Recherche, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 
 const ONGLETS = [{ id: "ALL", label: "Tous" }, { id: "AVEC", label: "Avec encadrant" }, { id: "SANS", label: "Sans encadrant" }];
 const garde = (k, s) => k === "ALL" || (k === "SANS" ? !s.enseignantId : !!s.enseignantId);
@@ -64,14 +64,14 @@ export default function Encadrement() {
         </Carte>
         <Carte titre="Charge des enseignants" extra={<small>{annee?.libelle}</small>}>
           <Recherche valeur={q} onChange={setQ} placeholder="Nom…" />
-          <ul className="co-list es-defile">
-            {charge.map((e) => (
+          <ParEtapes lignes={charge}>{(affichees) => <ul className="co-list">
+            {affichees.map((e) => (
               <li key={e.id}>
                 <span className={`co-list__icon ${e.etudiantsEncadres >= e.maximum ? "rapport" : "convention"}`}>{e.etudiantsEncadres}</span>
                 <div><p>{e.nomComplet}</p><small>{e.etudiantsEncadres} / {e.maximum} étudiants<br />{e.email}</small></div>
               </li>
             ))}
-          </ul>
+          </ul>}</ParEtapes>
         </Carte>
       </div>
       {stage && (

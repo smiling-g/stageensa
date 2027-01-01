@@ -46,6 +46,9 @@ import ma.ensa.backend.utilisateur.StatutCompteEntreprise;
 @Service
 public class OffreService {
 
+    /** La liste des offres s'agrandit par étapes : au plus 500 offres en une réponse. */
+    private static final int TAILLE_MAX = 500;
+
     private final OffreRepository offreRepository;
     private final CandidatureRepository candidatureRepository;
     private final FiliereRepository filiereRepository;
@@ -110,7 +113,7 @@ public class OffreService {
                 .map(o -> new Score(o, Compatibilite.taux(competences, o.getCompetences())))
                 .sorted(Comparator.comparing(s -> s.taux() == null ? 0 : -s.taux()))
                 .map(s -> OffreResponse.de(s.offre())).toList();
-        int t = Math.min(Math.max(taille, 1), 50);
+        int t = Math.min(Math.max(taille, 1), TAILLE_MAX);
         int p = Math.max(page, 0);
         int debut = Math.min(p * t, classees.size());
         return new PageResponse<>(classees.subList(debut, Math.min(debut + t, classees.size())), p, t, classees.size(),
@@ -122,7 +125,7 @@ public class OffreService {
             Long filiereId, Integer dureeMois, String motCle, int page, int taille) {
         Long filiereEtudiant = filiereDeLEtudiant();
         if (filiereEtudiant != null) filiereId = filiereEtudiant;
-        var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(taille, 1), 50),
+        var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(taille, 1), TAILLE_MAX),
                 Sort.by("dateLimite").ascending());
         return PageResponse.de(offreRepository.findAll(
                 criteres(type, ville, entrepriseId, competenceId, filiereId, dureeMois, motCle), pageable).map(OffreResponse::de));
@@ -207,6 +210,14 @@ public class OffreService {
                         && (coordinateur.getFiliere() == null || v.getFiliere().getId().equals(coordinateur.getFiliere().getId()))))
                 .sorted(Comparator.comparing(Offre::getDateCreation))
                 .map(OffreResponse::de).toList();
+    }
+
+    /** Toutes les offres déposées que le coordinateur suit : celles de sa filière, ou toutes (RG6). Un brouillon reste à l'entreprise. */
+    @Transactional(readOnly = true)
+    public List<OffreResponse> suivi() {
+        Coordinateur coordinateur = utilisateurCourant.coordinateur();
+        return offreRepository.deposees(coordinateur.getFiliere() == null ? -1L : coordinateur.getFiliere().getId())
+                .stream().map(OffreResponse::de).toList();
     }
 
     // ===================== Entreprise =====================

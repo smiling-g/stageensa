@@ -4,10 +4,14 @@ import { useOutletContext, useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import { DetailConvention, Etapes } from "../etudiant/Convention";
 import { ChoixEnseignant } from "../espace/ChoixEnseignant";
-import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
+import { BarreFiltres, parAnnee, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
 import { RappelSignature } from "../espace/Signatures";
 import { CHAMP_ATTESTATION, FILTRES_CONVENTION, etatConvention } from "../espace/filtresConventions";
 import { Bouton, BoutonPdf, Chargement, EnTete, Fenetre, Fiche, Filtres, Maitre, Motif, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+
+// F2.3 : décision de la filière du coordinateur connecté (rien pour le coordinateur général)
+const decision = (r, moi) => moi?.filiere && r.validations.find((v) => v.filiere === moi.filiere)?.statut;
+const enAttente = (r, moi) => ["EN_ATTENTE", "PUBLIEE"].includes(r.statut) && r.validations.some((v) => v.statut === "EN_ATTENTE" && (!moi?.filiere || v.filiere === moi.filiere));
 
 const TYPES = {
   comptes: {
@@ -42,8 +46,14 @@ const TYPES = {
   offres: {
     titre: "Offres de stage et de PFE",
     sous: "Chaque coordinateur décide pour sa filière. Un refus exige un motif, visible de l'entreprise.",
-    chemin: "/api/offres/en-attente",
-    statut: () => "EN_ATTENTE",
+    chemin: "/api/offres/suivi",
+    // Un coordinateur de filière voit l'état de l'offre pour sa filière ; le coordinateur général, son état d'ensemble
+    statut: (r, moi) => {
+      const d = decision(r, moi);
+      return !d || d === "VALIDEE" ? r.statut : d;
+    },
+    // Une offre publiée pour une filière peut encore attendre la décision d'une autre : elle est alors dans les deux onglets
+    dans: (r, id, moi) => (id === "EN_ATTENTE" ? enAttente(r, moi) : TYPES.offres.statut(r, moi) === id),
     deLAnnee: (r, annee) => r.anneeUniversitaire === annee.libelle,
     champs: [
       { id: "type", label: "Type de stage", valeur: (r) => r.type, libelle: (v) => TYPES_OFFRE[v] },
@@ -51,13 +61,12 @@ const TYPES = {
       { id: "filiere", label: "Filière", tous: "Toutes", valeur: (r) => r.filieres.map((f) => f.code) },
       { id: "ville", label: "Ville", tous: "Toutes", valeur: (r) => r.lieu },
     ],
-    tris: [{ id: "limite", label: "Date limite proche", compare: parDate((r) => r.dateLimite) }, { id: "recent", label: "Plus récentes", compare: (a, b) => b.id - a.id }],
-    filtres: [{ id: "EN_ATTENTE", label: "En attente" }],
+    tris: [{ id: "limite", label: "Date limite proche", compare: parDate((r) => r.dateLimite) }, { id: "recent", label: "Plus récentes", compare: parAnnee }],
+    filtres: [{ id: "EN_ATTENTE", label: "En attente" }, { id: "PUBLIEE", label: "Publiées" }, { id: "CLOTUREE", label: "Clôturées" }, { id: "REFUSEE", label: "Refusées" }, { id: "ALL", label: "Toutes" }],
     texte: (r) => [r.titre, r.entreprise.raisonSociale, r.lieu].join(" "),
     colonnes: [
       { label: "Offre", cell: (r) => <><strong>{r.titre}</strong><small>{r.entreprise.raisonSociale}</small></> },
       { label: "Type", cell: (r) => <TypeOffre t={r.type} /> },
-      { label: "Durée", cell: (r) => `${r.dureeMois}\u00a0mois` },
       { label: "Places", cell: (r) => r.nombrePlaces },
       { label: "Date limite", cell: (r) => fmtDate(r.dateLimite) },
     ],
@@ -66,10 +75,10 @@ const TYPES = {
       ["Lieu", r.lieu], ["Places", r.nombrePlaces], ["Date limite", fmtDate(r.dateLimite)], ["Filières", r.filieres.map((f) => f.code).join(", ")],
       ["Compétences", r.competences.map((c) => c.nom).join(", ")], ["Décision par filière", decisionsParFiliere(r)], ["Description", r.description]],
     // Seul le coordinateur de la filière décide, et seulement tant que sa filière est en attente
-    peutDecider: (r, moi) => r.validations.some((v) => v.statut === "EN_ATTENTE" && (!moi?.filiere || v.filiere === moi.filiere)),
+    peutDecider: (r, moi) => enAttente(r, moi),
     consultation: (moi) => !moi?.filiere,
     messageConsultation: "Chaque coordinateur de filière valide l'offre pour sa filière.",
-    sousConsultation: "Vous consultez les offres en attente. Chaque coordinateur de filière décide pour sa filière.",
+    sousConsultation: "Vous consultez les offres de toutes les filières. Chaque coordinateur de filière décide pour sa filière.",
     valider: (r) => api.post(`/api/offres/${r.id}/valider`),
     refuser: (r, motif) => api.post(`/api/offres/${r.id}/refuser`, { motif }),
     ok: "Offre validée pour votre filière : ses étudiants la voient maintenant.",
@@ -126,7 +135,9 @@ export default function Validations({ type }) {
   const etat = useApi(cfg.chemin);
   // Onglet demandé par une case du tableau de bord (?onglet=SIGNATURE), sinon le premier
   const demande = useSearchParams()[0].get("onglet");
-  const ongletDepart = cfg.filtres.some((x) => x.id === demande) ? demande : cfg.filtres[0].id;
+  // Année clôturée : plus rien à traiter, on ouvre sur tout
+  const ongletDepart = cfg.filtres.some((x) => x.id === demande) ? demande : lectureSeule ? "ALL" : cfg.filtres[0].id;
+  const dans = (x, id) => id === "ALL" || (cfg.dans ? cfg.dans(x, id, moi) : cfg.statut(x) === id);
   const [filtre, setFiltre] = useState(ongletDepart);
   const [sel, setSel] = useState(null);
   const [mode, setMode] = useState(null); // "refus" | "annulation" | "signature" (rejet du fichier signé)
@@ -137,7 +148,7 @@ export default function Validations({ type }) {
 
   // Année choisie en haut de page : seulement ses données
   const toutes = (etat.data || []).filter((r) => !annee || cfg.deLAnnee(r, annee));
-  const f = useFiltrage(toutes.filter((r) => filtre === "ALL" || cfg.statut(r) === filtre), cfg);
+  const f = useFiltrage(toutes.filter((r) => dans(r, filtre)), cfg);
   const r = toutes.find((x) => x.id === sel);
   const apres = () => (etat.recharger(), rafraichir(), setMode(null), setEncadrant(false));
   const valider = async (...args) => (await action(() => cfg.valider(r, ...args), cfg.ok, true)) && apres();
@@ -152,7 +163,7 @@ export default function Validations({ type }) {
       <EnTete titre={cfg.titre} sous={(moi && consultationSeule && cfg.sousConsultation) || cfg.sous} />
       {type === "conventions" && !lectureSeule && <RappelSignature document="les conventions" />}
       <BarreFiltres key={type} {...f.barre}>
-        <Filtres options={cfg.filtres} valeur={filtre} onChange={setFiltre} compte={(f) => (f === "ALL" ? toutes.length : toutes.filter((x) => cfg.statut(x) === f).length)} />
+        <Filtres options={cfg.filtres} valeur={filtre} onChange={setFiltre} compte={(id) => toutes.filter((x) => dans(x, id)).length} />
       </BarreFiltres>
       <Chargement etat={etat}>
         {() => (
@@ -160,10 +171,10 @@ export default function Validations({ type }) {
             ouvert={!!r}
             onFermer={() => setSel(null)}
             icone={type === "comptes" ? "building" : type === "offres" ? "offer" : "file"}
-            tableau={<Tableau colonnes={[...cfg.colonnes, { label: "Statut", cell: (x) => <><Statut s={cfg.statut(x)} />{x.attestation && <small>Attestation reçue</small>}</> }]} lignes={f.lignes} selection={sel} onSelect={(x) => (setSel(x.id), setMode(null))} vide="Aucun élément dans cette vue." />}
+            tableau={<Tableau colonnes={[...cfg.colonnes, { label: "Statut", cell: (x) => <><Statut s={cfg.statut(x, moi)} />{x.attestation && <small>Attestation reçue</small>}</> }]} lignes={f.lignes} selection={sel} onSelect={(x) => (setSel(x.id), setMode(null))} vide="Aucun élément dans cette vue." />}
             detail={
               r && (
-                <Fiche statut={<Statut s={cfg.statut(r)} />} titre={cfg.titreFiche(r)} onFermer={() => setSel(null)} lignes={cfg.lignes?.(r)}>
+                <Fiche statut={<Statut s={cfg.statut(r, moi)} />} titre={cfg.titreFiche(r)} onFermer={() => setSel(null)} lignes={cfg.lignes?.(r)}>
                   {type === "conventions" && (<><Etapes statut={r.statut} /><DetailConvention c={r} montrer={montrer} /></>)}
                   {r.signatureAVerifier && !lectureSeule && <p className="es-alert">L'étudiant a déposé sa version signée. {consultationSeule ? "Le coordinateur de la filière la vérifie." : "Ouvrez-la et vérifiez les signatures et les cachets avant de confirmer."}</p>}
                   {!lectureSeule && (

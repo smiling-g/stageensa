@@ -1,7 +1,7 @@
 // F7.1 : notifications dans l'application (RG44).
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
-import { Bouton, Carte, Chargement, EnTete, fmtDateHeure, useApi, useToast } from "./ui";
+import { ParEtapes, Bouton, Carte, Chargement, EnTete, fmtDateHeure, useApi, useToast } from "./ui";
 import { libelle } from "./libelles";
 
 export default function Notifications() {
@@ -26,8 +26,8 @@ export default function Notifications() {
             liste.length === 0 ? (
               <p className="co-empty co-empty--big">Aucune notification pour le moment.</p>
             ) : (
-              <ul className="es-timeline">
-                {liste.map((n) => (
+              <ParEtapes lignes={liste}>{(affichees) => <ul className="es-timeline">
+                {affichees.map((n) => (
                   <li key={n.id} className={n.lue ? "es-lue" : "es-non-lue"}>
                     <header>
                       <strong>{n.message}</strong>
@@ -36,7 +36,7 @@ export default function Notifications() {
                     <small className="es-muted">{fmtDateHeure(n.dateCreation)} · {libelle(n.type)}</small>
                   </li>
                 ))}
-              </ul>
+              </ul>}</ParEtapes>
             )
           }
         </Chargement>

@@ -5,25 +5,27 @@ import { api } from "../../services/api";
 import { CI } from "../coordinator/coordIcons";
 import { controleTaille, LIMITE_MO, tailleLisible } from "../../services/fichiers";
 import { BarreFiltres } from "../espace/Filtrage";
-import { Bouton, Carte, Champ, Coeur, Compatibilite, EnTete, Fenetre, Filtres, Rebours, TYPES_OFFRE, TypeOffre, fmtDate, pluriel, tauxCompatibilite, useApi, useToast } from "../espace/ui";
+import { Bouton, Carte, Champ, Coeur, Compatibilite, EnTete, Fenetre, Filtres, Rebours, TYPES_OFFRE, TypeOffre, fmtDate, pluriel, tauxCompatibilite, useApi, useToast, ParEtapes, VoirPlus } from "../espace/ui";
 import { anneeCycle } from "../espace/libelles";
 
 const AUCUN = { q: "", type: "", ville: "", entrepriseId: "", competenceId: "", duree: "" };
 // Chaque année voit les offres de son stage et des années suivantes ; elle postule seulement aux siennes
 const ORDRE = ["STAGE_INITIATION", "STAGE_ETE", "PFE"];
-const ANNEE = { STAGE_INITIATION: "première année", STAGE_ETE: "deuxième année", PFE: "troisième année" };
+const ANNEE = { STAGE_INITIATION: "1ère année", STAGE_ETE: "2ème année", PFE: "3ème année" };
+
+const PAR_ETAPE = 9;
 
 export default function Offres() {
   const { moi } = useOutletContext();
   const [filtres, setFiltres] = useState(AUCUN);
-  const [page, setPage] = useState(0);
+  const [etapes, setEtapes] = useState(1); // 9 offres, puis 9 de plus à chaque clic
   const [tri, setTri] = useState("limite");
   const [q, setQ] = useState("");
   useEffect(() => {
-    const t = setTimeout(() => (setFiltres((f) => ({ ...f, q })), setPage(0)), 350);
+    const t = setTimeout(() => (setFiltres((f) => ({ ...f, q })), setEtapes(1)), 350);
     return () => clearTimeout(t);
   }, [q]);
-  const params = new URLSearchParams({ page, taille: 9 });
+  const params = new URLSearchParams({ page: 0, taille: PAR_ETAPE * etapes });
   Object.entries(filtres).forEach(([k, v]) => v && params.set(k, v));
   const avecCompetences = moi?.competenceIds?.length > 0;
   if (tri === "compatibilite") params.set("parCompatibilite", "true");
@@ -57,10 +59,10 @@ export default function Offres() {
     <>
       <EnTete titre="Offres de stage et de PFE" sous={moi?.typeDeStage ? `${anneeCycle(moi.anneeEtude)} : vous postulez aux offres « ${TYPES_OFFRE[moi.typeDeStage]} ».` : ""} />
       {monStage && <p className="es-alert es-alert--ok">Votre stage « {monStage.offre.titre} » est confirmé : vous pouvez consulter les offres, mais plus postuler cette année.</p>}
-      <BarreFiltres q={q} onQ={setQ} placeholder="Mot-clé, entreprise…" tri={tri} onTri={(t) => (setTri(t), setPage(0))}
+      <BarreFiltres q={q} onQ={setQ} placeholder="Mot-clé, entreprise…" tri={tri} onTri={(t) => (setTri(t), setEtapes(1))}
         tris={[{ id: "limite", label: "Date limite proche" }, avecCompetences && { id: "compatibilite", label: "Plus compatibles" }].filter(Boolean)}
-        valeurs={filtres} onValeur={(id, v) => (setFiltres((f) => ({ ...f, [id]: v })), setPage(0))}
-        onEffacer={() => (setFiltres(AUCUN), setQ(""), setPage(0))}
+        valeurs={filtres} onValeur={(id, v) => (setFiltres((f) => ({ ...f, [id]: v })), setEtapes(1))}
+        onEffacer={() => (setFiltres(AUCUN), setQ(""), setEtapes(1))}
         champs={vue === "favoris" ? [] : [
           { id: "type", label: "Type de stage", options: typesVisibles.length > 1 ? typesVisibles.map((t) => [t, TYPES_OFFRE[t]]) : [] },
           { id: "ville", label: "Ville", type: "texte", exemple: "Ex. Rabat" },
@@ -90,8 +92,9 @@ export default function Offres() {
       {!moi?.competenceIds?.length && <p className="es-alert">Ajoutez vos compétences dans « Mon profil » pour voir votre taux de compatibilité avec chaque offre.</p>}
       {etat.erreur && <p className="es-alert es-alert--ko">{etat.erreur}</p>}
       {p && p.contenu.length === 0 && <p className="co-empty co-empty--big">{vue === "favoris" ? "Aucun favori : cliquez sur le cœur d'une offre pour la garder ici." : "Aucune offre ne correspond à ces critères."}</p>}
-      <div className="es-cards">
-        {offres.map((o) => (
+      {/* Les favoris sont tous chargés ; les autres offres arrivent par étapes du serveur */}
+      <ParEtapes key={vue} lignes={offres} parPage={vue === "favoris" ? PAR_ETAPE : 0}>{(affichees) => <div className="es-cards">
+        {affichees.map((o) => (
           <Carte key={o.id} className={`es-offre ${o.statut && o.statut !== "PUBLIEE" ? "es-offre--fermee" : ""}`}>
             <div onClick={() => setOuverte(o)} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && setOuverte(o)}>
               <div className="es-inline" style={{ justifyContent: "space-between" }}>
@@ -111,14 +114,8 @@ export default function Offres() {
             </div>
           </Carte>
         ))}
-      </div>
-      {vue === "toutes" && p && p.totalPages > 1 && (
-        <div className="es-pager">
-          <Bouton disabled={page === 0} onClick={() => setPage(page - 1)}>Précédent</Bouton>
-          <span className="es-muted">Page {page + 1} / {p.totalPages} · {p.totalElements} offres</span>
-          <Bouton disabled={page + 1 >= p.totalPages} onClick={() => setPage(page + 1)}>Suivant</Bouton>
-        </div>
-      )}
+      </div>}</ParEtapes>
+      {vue === "toutes" && p && <VoirPlus affichees={offres.length} total={p.totalElements} parPage={PAR_ETAPE} onPlus={() => setEtapes(etapes + 1)} onMoins={() => (setEtapes(1), window.scrollTo({ top: 0, behavior: "smooth" }))} />}
       {ouverte && (
         <DetailOffre
           offre={ouverte}

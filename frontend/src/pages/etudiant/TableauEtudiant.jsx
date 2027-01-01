@@ -4,6 +4,10 @@ import { Carte, Chargement, Echeances, EtapesConvention, Statut, Tableau, Tuile,
 
 const BASE = "/espace/etudiant";
 
+// Même compte que l'onglet « Acceptées » de « Mes candidatures » : confirmées comprises
+const acceptees = (d) => d.candidaturesParStatut.ACCEPTEE || 0;
+const aConfirmer = (d) => d.candidaturesEnCours.filter((c) => c.statut === "ACCEPTEE").length;
+
 export default function TableauEtudiant() {
   const { moi } = useOutletContext();
   const etat = useApi("/api/tableau-de-bord/etudiant");
@@ -23,7 +27,7 @@ export default function TableauEtudiant() {
           </section>
           <section className="co-tiles">
             <Tuile Lien={Link} i={0} icone="file" valeur={d.candidaturesActives} label="Candidatures actives" sous={`sur ${d.maxActives} maximum`} to={`${BASE}/candidatures`} />
-            <Tuile Lien={Link} i={1} icone="check" valeur={d.candidaturesEnCours.filter((c) => c.statut === "ACCEPTEE").length} label="Acceptées" sous="à confirmer sous 7 jours" to={`${BASE}/candidatures`} />
+            <Tuile Lien={Link} i={1} icone="check" valeur={acceptees(d)} label="Acceptées" sous={aConfirmer(d) ? `dont ${aConfirmer(d)} à confirmer sous 7 jours` : acceptees(d) ? "stage confirmé" : "aucune pour le moment"} to={`${BASE}/candidatures`} />
             <Tuile Lien={Link} i={2} icone="calendar" valeur={d.candidaturesParStatut.ENTRETIEN || 0} label="Entretiens" sous="planifiés" to={`${BASE}/candidatures`} />
             <Tuile Lien={Link} i={3} icone="bell" valeur={d.notificationsNonLues} label="Notifications" sous="non lues" to={`${BASE}/notifications`} />
           </section>
@@ -50,7 +54,7 @@ export default function TableauEtudiant() {
               <Echeances items={d.echeances} />
             </Carte>
           </section>
-          <Carte titre="Candidatures en cours" extra={<Link to={`${BASE}/offres`} className="co-btn co-btn--primary">Chercher une offre</Link>}>
+          <Carte titre="Candidatures à suivre" extra={!d.convention || d.convention.statut === "ANNULEE" ? <Link to={`${BASE}/offres`} className="co-btn co-btn--primary">Chercher une offre</Link> : null}>
             <Tableau
               colonnes={[
                 { label: "Offre", cell: (c) => <><strong>{c.titre}</strong><small>{c.sousTitre}</small></> },
@@ -58,7 +62,7 @@ export default function TableauEtudiant() {
                 { label: "Statut", cell: (c) => <Statut s={c.statut} /> },
               ]}
               lignes={d.candidaturesEnCours}
-              vide="Aucune candidature en cours."
+              vide={d.convention && d.convention.statut !== "ANNULEE" ? "Votre stage est confirmé : plus de candidature à suivre." : "Aucune candidature en cours."}
             />
           </Carte>
         </>

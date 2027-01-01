@@ -563,7 +563,12 @@
   background: linear-gradient(160deg, #3a1218 0%, #1d090d 100%);
   color: #fff;
   box-shadow: 0 20px 44px rgba(42, 13, 18, 0.35);
+  display: flex;
+  flex-direction: column;
 }
+/* carte plus haute que son contenu : la courbe se centre, les chiffres restent en bas */
+.co-card--dark .lc { margin-block: auto; }
+.co-card--dark .co-kpis { margin-top: auto; }
 .co-eyebrow {
   margin: 0 0 0.3rem;
   font-size: 0.72rem;

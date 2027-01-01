@@ -117,8 +117,8 @@ Sur la page de connexion, choisir d'abord le bon profil.
 |---|---|---|
 | Coordinateur général | `coordinateur@ensa.ma` | Vue de toute l'école, entreprises à valider, comptes, paramètres et années |
 | Coordinateur de filière | `coord.iid@ensa.ma` | Offres, conventions et soutenances de la filière IID |
-| Étudiante, troisième année | `sara.alaoui@usms.ac.ma` | Un entretien prévu et une offre acceptée à confirmer |
-| Étudiante, deuxième année | `lina.cherkaoui@usms.ac.ma` | Aucune candidature : idéal pour postuler |
+| Étudiante, 3ème année | `sara.alaoui@usms.ac.ma` | Un entretien prévu et une offre acceptée à confirmer |
+| Étudiante, 2ème année | `lina.cherkaoui@usms.ac.ma` | Aucune candidature : idéal pour postuler |
 | Étudiante en stage | `rania.bouzidi@usms.ac.ma` | Convention signée et rapports d'avancement |
 | Entreprise | `rh@atlasdigital-demo.ma` | Offres, candidatures et stagiaires |
 | Enseignant | `enseignant@ensa.ma` | Étudiants encadrés et jury |

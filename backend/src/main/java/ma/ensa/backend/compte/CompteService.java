@@ -294,7 +294,7 @@ public class CompteService {
             throw new BusinessException("La filière " + filiere.getCode() + " est hors de votre périmètre (RG6)");
         }
         if (req.anneeEtude() < 1 || req.anneeEtude() > Filiere.ANNEES_CYCLE) {
-            throw new BusinessException("L'année du cycle ingénieur doit être 1, 2 ou 3");
+            throw new BusinessException("L'année doit être 1, 2 ou 3");
         }
         if (emailPrisDansLaListe(req.email(), r)) {
             throw new BusinessException("Cette adresse e-mail appartient déjà à un autre étudiant de la liste");
@@ -350,11 +350,11 @@ public class CompteService {
                 try {
                     anneeEtude = Integer.parseInt(c[5].trim());
                 } catch (NumberFormatException e) {
-                    erreurs.add("Ligne " + numero + " : année invalide (1, 2 ou 3, cycle ingénieur)");
+                    erreurs.add("Ligne " + numero + " : année invalide (1, 2 ou 3)");
                     continue;
                 }
                 if (anneeEtude < 1 || anneeEtude > Filiere.ANNEES_CYCLE) {
-                    erreurs.add("Ligne " + numero + " : année invalide (1, 2 ou 3, cycle ingénieur)");
+                    erreurs.add("Ligne " + numero + " : année invalide (1, 2 ou 3)");
                     continue;
                 }
                 if (!c[3].trim().contains("@")) {
