@@ -28,7 +28,7 @@ public class Filiere {
     /** Le cycle ingénieur dure 3 ans, après les années préparatoires. */
     public static final int ANNEES_CYCLE = 3;
 
-    private static final String[] RANGS = {"première", "deuxième", "troisième"};
+    private static final String[] RANGS = {"1ère", "2ème", "3ème"};
 
     /** L'année enregistrée compte depuis le bac (3 à 5) ; partout, on affiche et on saisit l'année du cycle ingénieur (1 à 3). */
     public int anneeDuCycle(int anneeEtude) {
@@ -44,9 +44,9 @@ public class Filiere {
         return Math.max(0, nombreAnnees - ANNEES_CYCLE);
     }
 
-    /** « troisième année du cycle ingénieur ». */
+    /** « 3ème année ». */
     public String libelleAnnee(int anneeEtude) {
-        return RANGS[anneeDuCycle(anneeEtude) - 1] + " année du cycle ingénieur";
+        return RANGS[anneeDuCycle(anneeEtude) - 1] + " année";
     }
 
     public Filiere(String code, String nom, int nombreAnnees) {

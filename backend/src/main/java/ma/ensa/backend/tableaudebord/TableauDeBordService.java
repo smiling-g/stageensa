@@ -178,11 +178,14 @@ public class TableauDeBordService {
         String filtreOffre = " and (:f = -1 or exists (select 1 from Offre o2 join o2.filieres ff where o2 = o and ff.id = :f))";
         Map<String, Long> offres = groupes("select o.statut, count(o) from Offre o where o.anneeUniversitaire.id = :a"
                 + filtreOffre + " group by o.statut", p);
-        String publiees = " and o.statut in (ma.ensa.backend.offre.StatutOffre.PUBLIEE, ma.ensa.backend.offre.StatutOffre.CLOTUREE)";
+        // Publiée pour une filière : son coordinateur l'a validée (F2.3)
+        String publiees = " and o.statut in (ma.ensa.backend.offre.StatutOffre.PUBLIEE, ma.ensa.backend.offre.StatutOffre.CLOTUREE)"
+                + " and (:f = -1 or exists (select 1 from ValidationFiliere vf where vf.offre = o and vf.filiere.id = :f"
+                + " and vf.statut = ma.ensa.backend.offre.StatutValidationFiliere.VALIDEE))";
         List<Libelle> secteurs = libelles("select en.secteur, count(o) from Offre o join o.entreprise en where o.anneeUniversitaire.id = :a"
-                + publiees + filtreOffre + " group by en.secteur order by count(o) desc", p);
+                + publiees + " group by en.secteur order by count(o) desc", p);
         List<Libelle> villes = libelles("select o.lieu, count(o) from Offre o where o.anneeUniversitaire.id = :a"
-                + publiees + filtreOffre + " group by o.lieu order by count(o) desc", p);
+                + publiees + " group by o.lieu order by count(o) desc", p);
 
         String filtreConv = " and (:f = -1 or c.candidature.etudiant.filiere.id = :f)";
         Map<String, Long> conventions = groupes("select c.statut, count(c) from Convention c where c.anneeUniversitaire.id = :a"
@@ -212,7 +215,11 @@ public class TableauDeBordService {
         aTraiter.put("comptes", coord.getFiliere() != null || annee == null || annee.isCloturee() ? 0L : compter("""
                 select count(en) from Entreprise en where en.statutCompte = ma.ensa.backend.utilisateur.StatutCompteEntreprise.EN_ATTENTE""",
                 Map.of()));
-        aTraiter.put("offres", offres.getOrDefault("EN_ATTENTE", 0L));
+        // F2.3 : même compte que l'écran « Offres à valider » : une offre déjà publiée pour une filière peut attendre la décision d'une autre
+        aTraiter.put("offres", compter("""
+                select count(distinct o) from Offre o join o.validations v where o.anneeUniversitaire.id = :a
+                and o.statut in (ma.ensa.backend.offre.StatutOffre.EN_ATTENTE, ma.ensa.backend.offre.StatutOffre.PUBLIEE)
+                and v.statut = ma.ensa.backend.offre.StatutValidationFiliere.EN_ATTENTE and (:f = -1 or v.filiere.id = :f)""", p));
         aTraiter.put("conventions", conventions.getOrDefault("A_VALIDER", 0L));
         aTraiter.put("signatures", compter("""
                 select count(c) from Convention c where c.anneeUniversitaire.id = :a
@@ -244,26 +251,40 @@ public class TableauDeBordService {
         kpis.put("etudiants", totalEtudiants);
         kpis.put("entreprises", compter("""
                 select count(en) from Entreprise en where en.statutCompte = ma.ensa.backend.utilisateur.StatutCompteEntreprise.VALIDE""", Map.of()));
-        kpis.put("offres", offres.entrySet().stream().filter(x -> !x.getKey().equals("BROUILLON")).mapToLong(Map.Entry::getValue).sum());
+        // Même total que « Offres par secteur », « Offres par ville » et l'Observatoire : publiées, clôturées comprises
+        kpis.put("offres", secteurs.stream().mapToLong(Libelle::value).sum());
         kpis.put("candidatures", compter("select count(c) from Candidature c where c.offre.anneeUniversitaire.id = :a"
                 + " and (:f = -1 or c.etudiant.filiere.id = :f)", p));
         kpis.put("conventions", conventions.values().stream().mapToLong(Long::longValue).sum());
         kpis.put("signees", totalSignees);
 
         List<Libelle> parMois = new ArrayList<>();
+        java.time.YearMonth[] suivant = {null};
         em.createQuery("""
                 select year(c.dateCandidature), month(c.dateCandidature), count(c) from Candidature c
                 where c.offre.anneeUniversitaire.id = :a and (:f = -1 or c.etudiant.filiere.id = :f)
                 group by year(c.dateCandidature), month(c.dateCandidature)
                 order by year(c.dateCandidature), month(c.dateCandidature)""", Object[].class)
                 .setParameter("a", a).setParameter("f", f).getResultList()
-                .forEach(r -> parMois.add(new Libelle(java.time.Month.of(((Number) r[1]).intValue())
-                        .getDisplayName(TextStyle.SHORT, Locale.FRENCH), ((Number) r[2]).longValue())));
+                .forEach(r -> {
+                    // Un mois sans candidature compte 0 : la courbe ne saute aucun mois
+                    java.time.YearMonth mois = java.time.YearMonth.of(((Number) r[0]).intValue(), ((Number) r[1]).intValue());
+                    while (suivant[0] != null && suivant[0].isBefore(mois)) {
+                        parMois.add(new Libelle(nomMois(suivant[0]), 0L));
+                        suivant[0] = suivant[0].plusMonths(1);
+                    }
+                    parMois.add(new Libelle(nomMois(mois), ((Number) r[2]).longValue()));
+                    suivant[0] = mois.plusMonths(1);
+                });
 
         return new TableauCoordinateur(annee == null ? null : annee.getId(), annee == null ? null : annee.getLibelle(),
                 annee != null && annee.isCloturee(), coord.getFiliere() == null ? "Toutes les filières" : coord.getFiliere().getNom(),
                 aTraiter, kpis, taux(totalSignees, totalEtudiants), placement, offres, secteurs, villes, conventions,
                 enAttente, chargeEncadrants, parMois, alertes(a, f), activite(annee));
+    }
+
+    private static String nomMois(java.time.YearMonth m) {
+        return m.getMonth().getDisplayName(TextStyle.SHORT, Locale.FRENCH);
     }
 
     /** RG28 et RG33 : conventions non signées proches du début, rapports d'avancement en retard. */

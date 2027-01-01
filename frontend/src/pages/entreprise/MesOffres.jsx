@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { api } from "../../services/api";
 import { confirmer } from "../espace/confirmer";
-import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
+import { BarreFiltres, parAnnee, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
 import { Bouton, Champ, Chargement, DUREES, EnTete, Fenetre, Fiche, Filtres, Maitre, Rebours, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 
 const FILTRES = [{ id: "ALL", label: "Toutes" }, { id: "BROUILLON", label: "Brouillons" }, { id: "EN_ATTENTE", label: "En attente" }, { id: "PUBLIEE", label: "Publiées" }, { id: "REFUSEE", label: "Refusées" }, { id: "CLOTUREE", label: "Clôturées" }];
@@ -32,7 +32,7 @@ export default function MesOffres() {
       { id: "annee", label: "Année universitaire", tous: "Toutes", valeur: (x) => x.anneeUniversitaire },
       { id: "limite", label: "Date limite", type: "periode", valeur: (x) => x.dateLimite },
     ],
-    tris: [{ id: "recent", label: "Plus récentes", compare: (a, b) => b.id - a.id }, { id: "limite", label: "Date limite proche", compare: parDate((x) => x.dateLimite) }, { id: "titre", label: "Titre de A à Z", compare: parTexte((x) => x.titre) }],
+    tris: [{ id: "recent", label: "Plus récentes", compare: parAnnee }, { id: "limite", label: "Date limite proche", compare: parDate((x) => x.dateLimite) }, { id: "titre", label: "Titre de A à Z", compare: parTexte((x) => x.titre) }],
   });
   const faire = async (fn, msg) => (await action(fn, msg)) && etat.recharger();
 

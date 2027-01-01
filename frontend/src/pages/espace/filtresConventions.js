@@ -1,6 +1,6 @@
 // Filtres communs aux listes de conventions (entreprise et coordinateur).
 import { TYPES_OFFRE } from "./ui";
-import { parDate, parTexte, useFiltrage } from "./Filtrage";
+import { parAnnee, parDate, parTexte, useFiltrage } from "./Filtrage";
 
 /** VALIDEE avec un fichier signé déposé : il reste au coordinateur à vérifier la signature. */
 export const etatConvention = (c) => (c.signatureAVerifier ? "SIGNATURE" : c.statut);
@@ -29,7 +29,7 @@ export function useFiltresConventions(liste, { entreprise = true, annee = true }
       { id: "debut", label: "Début du stage", type: "periode", valeur: (x) => x.dateDebut },
     ].filter(Boolean),
     tris: [
-      { id: "recent", label: "Plus récentes", compare: (a, b) => b.id - a.id },
+      { id: "recent", label: "Plus récentes", compare: parAnnee },
       { id: "debut", label: "Début le plus proche", compare: parDate((x) => x.dateDebut) },
       { id: "nom", label: "Étudiant de A à Z", compare: parTexte((x) => x.etudiant) },
     ],

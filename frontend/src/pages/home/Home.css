@@ -672,6 +672,7 @@
   margin: 0 auto;
   padding: 0 1.5rem 3.2rem;
 }
+.home .figures__note { margin: 0.9rem 0 0; text-align: center; font-size: 0.82rem; color: var(--muted, #7a5f63); }
 .home .stats {
   list-style: none;
   margin: 0;

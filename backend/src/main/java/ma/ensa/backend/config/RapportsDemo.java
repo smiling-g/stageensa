@@ -99,7 +99,7 @@ final class RapportsDemo {
 
     /** Rapport original : détection de fraude bancaire. */
     static byte[] original(String etudiant, String filiere, String annee) {
-        return pdf("Détection de fraude bancaire par apprentissage automatique", etudiant, filiere, annee, new String[][] {
+        return pdf("Détection de fraude bancaire par apprentissage automatique", etudiant, filiere, annee, BIBLIO, new String[][] {
                 {"1. Introduction générale", INTRO_1, INTRO_2},
                 {"2. Contexte et problématique", CONTEXTE_1, CONTEXTE_2},
                 {"3. Données et préparation", DONNEES_1, DONNEES_2},
@@ -110,7 +110,7 @@ final class RapportsDemo {
 
     /** Second rapport : il recopie la préparation des données et la modélisation du rapport original. */
     static byte[] copiePartielle(String etudiant, String filiere, String annee) {
-        return pdf("Modernisation d'une plateforme de paiement en ligne", etudiant, filiere, annee, new String[][] {
+        return pdf("Modernisation d'une plateforme de paiement en ligne", etudiant, filiere, annee, BIBLIO, new String[][] {
                 {"1. Introduction", H_INTRO_1, H_INTRO_2},
                 {"2. Architecture de la plateforme", H_ARCHI_1, H_ARCHI_2},
                 {"3. Module de détection des paiements à risque", DONNEES_2, MODELE_1, H_MODELE_2},
@@ -118,7 +118,7 @@ final class RapportsDemo {
                 {"5. Conclusion", H_CONCLUSION_1}});
     }
 
-    private static byte[] pdf(String titre, String etudiant, String filiere, String annee, String[][] sections) {
+    static byte[] pdf(String titre, String etudiant, String filiere, String annee, String biblio, String[][] sections) {
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
         Document doc = new Document(PageSize.A4, 70, 70, 70, 70);
         PdfWriter.getInstance(doc, sortie);
@@ -151,7 +151,7 @@ final class RapportsDemo {
         }
         doc.newPage();
         doc.add(new Paragraph("Bibliographie", section));
-        doc.add(new Paragraph(BIBLIO, normal));
+        doc.add(new Paragraph(biblio, normal));
         doc.close();
         return sortie.toByteArray();
     }

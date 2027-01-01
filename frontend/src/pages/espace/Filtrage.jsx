@@ -120,4 +120,6 @@ export function BarreFiltres({ q, onQ, placeholder = "Rechercher…", champs = [
 
 /* ---------- comparateurs courants ---------- */
 export const parDate = (f, sens = 1) => (a, b) => sens * String(f(a) || "9999").localeCompare(String(f(b) || "9999"));
+/** Plus récentes : d'abord l'année universitaire, puis l'ordre de création. */
+export const parAnnee = (a, b) => String(b.anneeUniversitaire || "").localeCompare(String(a.anneeUniversitaire || "")) || b.id - a.id;
 export const parTexte = (f) => (a, b) => String(f(a) || "").localeCompare(String(f(b) || ""), "fr");

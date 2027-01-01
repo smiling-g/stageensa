@@ -442,6 +442,7 @@ export default function Home() {
         {/* ===== Chiffres clés ===== */}
         <section className="figures">
           <Stats />
+          <p className="figures__note">Chiffres de la plateforme, toutes années universitaires confondues.</p>
         </section>
       </main>
 

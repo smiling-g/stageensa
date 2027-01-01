@@ -509,13 +509,13 @@ class NouvellesReglesTest {
     void lAnneeChoisieFiltreToutesLesListes() {
         Long ancienne = em.createQuery("select a.id from AnneeUniversitaire a where a.libelle = '2025-2026'", Long.class).getSingleResult();
         connecter(GENERAL);
-        assertEquals(5, suiviService.encadrement(ancienne).size());
+        assertEquals(14, suiviService.encadrement(ancienne).size());
         assertTrue(suiviService.encadrement(null).size() > 5);
-        assertEquals(5, suiviService.chargeEnseignants(ancienne).stream().mapToLong(c -> c.etudiantsEncadres()).sum());
-        assertTrue(soutenanceService.planning(ancienne).isEmpty());
+        assertEquals(14, suiviService.chargeEnseignants(ancienne).stream().mapToLong(c -> c.etudiantsEncadres()).sum());
+        assertEquals(10, soutenanceService.planning(ancienne).size());
         assertFalse(soutenanceService.planning(null).isEmpty());
         assertTrue(journal.journal(null, ancienne).stream().allMatch(j -> j.dateHeure().isBefore(java.time.LocalDate.of(2026, 9, 1).atStartOfDay())));
-        assertEquals(6, compteService.lister(Role.ETUDIANT, ancienne).size());
+        assertEquals(16, compteService.lister(Role.ETUDIANT, ancienne).size());
         assertTrue(compteService.lister(Role.ETUDIANT, null).size() > 30);
     }
 

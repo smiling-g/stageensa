@@ -40,11 +40,12 @@ public class ObservatoireService {
     /** Nombre minimal d'offres (avec compétences) l'année précédente pour parler d'évolution. */
     static final int TENDANCE_OFFRES_MIN = 3;
 
-    // Offres prises en compte : déposées par une entreprise et non refusées
+    // Offres prises en compte : publiées, clôturées comprises (même total que le tableau de bord)
     private static final String OFFRES = " o.anneeUniversitaire.id = :a"
-            + " and o.statut in (ma.ensa.backend.offre.StatutOffre.EN_ATTENTE, ma.ensa.backend.offre.StatutOffre.PUBLIEE,"
+            + " and o.statut in (ma.ensa.backend.offre.StatutOffre.PUBLIEE,"
             + " ma.ensa.backend.offre.StatutOffre.CLOTUREE)"
-            + " and (:f = -1 or exists (select 1 from Offre o2 join o2.filieres ff where o2 = o and ff.id = :f))";
+            + " and (:f = -1 or exists (select 1 from ValidationFiliere vf where vf.offre = o and vf.filiere.id = :f"
+            + " and vf.statut = ma.ensa.backend.offre.StatutValidationFiliere.VALIDEE))";
     private static final String ETUDIANTS = " e.anneeUniversitaire.id = :a and (:f = -1 or e.filiere.id = :f)";
 
     @PersistenceContext

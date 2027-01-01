@@ -76,6 +76,11 @@ public class OffreController {
         return offreService.enAttente();
     }
 
+    @GetMapping("/suivi")
+    public List<OffreResponse> suivi() {
+        return offreService.suivi();
+    }
+
     @PostMapping
     public ResponseEntity<OffreResponse> creer(@Valid @RequestBody OffreRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(offreService.creer(req));

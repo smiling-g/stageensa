@@ -23,7 +23,7 @@ const STATUTS = {
   EN_EXAMEN: ["En examen", "wait"], ENTRETIEN: ["Entretien", "info"], ACCEPTEE: ["Acceptée", "ok"],
   RETIREE: ["Retirée", "draft"], ANNULEE: ["Annulée", "draft"], EXPIREE: ["Expirée", "draft"],
   A_VALIDER: ["À valider", "wait"], VALIDEE: ["Validée", "ok"], SIGNEE: ["Signée", "ok"],
-  VALIDE: ["Validé", "ok"], REFUSE: ["Refusé", "ko"], ACTIF: ["Actif", "ok"], INACTIF: ["Désactivé", "ko"],
+  VALIDE: ["Validé", "ok"], REFUSE: ["Refusé", "ko"], ACTIF: ["Actif", "ok"], INACTIF: ["Non actif", "ko"],
   CONFIRMEE: ["Confirmée", "ok"], SIGNATURE: ["Signature à vérifier", "wait"],
 };
 export function Statut({ s, label }) {
@@ -334,8 +334,50 @@ export function Recherche({ valeur, onChange, placeholder = "Rechercher…" }) {
 }
 
 /** Tableau cliquable : colonnes [{label, cell}] */
-export function Tableau({ colonnes, lignes, selection, onSelect, vide = "Aucun élément.", compact = false }) {
+/** Sous une longue liste : combien de lignes sont affichées, et de quoi en voir plus. */
+export function VoirPlus({ affichees, total, parPage = 10, onPlus, onMoins }) {
+  if (total <= parPage) return null;
+  const reste = total - affichees;
+  return (
+    <div className="es-plus">
+      <span className="es-muted" role="status">1 à {affichees} sur {total}</span>
+      {reste > 0 && <Bouton onClick={onPlus}>Afficher {Math.min(parPage, reste)} de plus</Bouton>}
+      {affichees > parPage && <Bouton onClick={onMoins}>Revenir au début</Bouton>}
+    </div>
+  );
+}
+
+/**
+ * Longue liste affichée par étapes : 10 lignes, puis 10 de plus à chaque clic.
+ * La recherche, les filtres et les compteurs portent toujours sur la liste entière.
+ * children : (lignes affichées) => contenu. parPage = 0 : tout afficher.
+ */
+export function ParEtapes({ lignes, parPage = 10, children }) {
+  const [nombre, setNombre] = useState(parPage);
+  const [total, setTotal] = useState(lignes.length);
+  const debut = useRef(null);
+  // Nouvelle recherche ou nouvel onglet : on repart du début (pas après l'ajout ou la suppression d'une seule ligne)
+  if (lignes.length !== total) {
+    setTotal(lignes.length);
+    if (Math.abs(lignes.length - total) > 1) setNombre(parPage);
+  }
+  if (!parPage) return children(lignes);
+  return (
+    <>
+      <span ref={debut} className="es-debut" />
+      {children(lignes.slice(0, nombre))}
+      <VoirPlus affichees={Math.min(nombre, lignes.length)} total={lignes.length} parPage={parPage} onPlus={() => setNombre(nombre + parPage)}
+        onMoins={() => (setNombre(parPage), debut.current?.scrollIntoView({ block: "center" }))} />
+    </>
+  );
+}
+
+export function Tableau({ lignes, vide = "Aucun élément.", parPage = 10, ...reste }) {
   if (!lignes?.length) return <p className="co-empty co-empty--big">{vide}</p>;
+  return <ParEtapes lignes={lignes} parPage={parPage}>{(affichees) => <Grille lignes={affichees} {...reste} />}</ParEtapes>;
+}
+
+function Grille({ colonnes, lignes, selection, onSelect, compact = false }) {
   return (
     <div className="co-tablewrap">
       <table className={`co-table ${compact ? "co-table--compact" : ""}`}>
@@ -345,7 +387,7 @@ export function Tableau({ colonnes, lignes, selection, onSelect, vide = "Aucun �
         <tbody>
           {lignes.map((r, i) => (
             <tr
-              style={{ "--r": i, ...(onSelect ? {} : { cursor: "default" }) }}
+              style={{ "--r": i % 10, ...(onSelect ? {} : { cursor: "default" }) }}
               key={r.id ?? r.conventionId ?? r.cle}
               className={selection != null && (r.id ?? r.conventionId) === selection ? "is-selected" : ""}
               onClick={onSelect ? () => onSelect(r) : undefined}
@@ -398,7 +440,7 @@ export function Fiche({ statut, titre, onFermer, lignes, children }) {
           {lignes.filter(Boolean).map(([k, v]) => (
             <div key={k}>
               <dt>{k}</dt>
-              <dd>{v ?? "—"}</dd>
+              <dd>{v == null || v === "" ? "—" : v}</dd>
             </div>
           ))}
         </dl>
@@ -593,8 +635,8 @@ export function Tuile({ icone, valeur, label, sous, to, i = 0, Lien }) {
 export function Echeances({ items }) {
   if (!items?.length) return <Vide>Aucune échéance à venir.</Vide>;
   return (
-    <ul className="co-list">
-      {items.map((e, i) => (
+    <ParEtapes lignes={items}>{(affichees) => <ul className="co-list">
+      {affichees.map((e, i) => (
         <li key={i}>
           <span className={`co-list__icon ${e.libelle.includes("RETARD") ? "rapport" : "convention"}`}>
             {e.type === "SOUTENANCE" || e.type === "ENTRETIEN" ? CI.calendar : e.type === "RAPPORT" ? CI.clock : CI.file}
@@ -605,6 +647,6 @@ export function Echeances({ items }) {
           </div>
         </li>
       ))}
-    </ul>
+    </ul>}</ParEtapes>
   );
 }

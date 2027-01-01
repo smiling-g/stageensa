@@ -52,7 +52,7 @@
 /* blocs divers */
 .es-section { margin-top: 1rem; }
 .es-section h4 { margin: 0 0 0.5rem; font-size: 0.9rem; }
-.es-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.es-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-top: 1rem; }
 .es-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .es-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .es-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
@@ -85,7 +85,10 @@
 .es-step.is-done::before, .es-step.is-now::before { background: #1f7a45 !important; }
 .es-big { font-size: 2rem; font-weight: 800; margin: 0; }
 .es-muted { color: var(--muted); font-size: 0.86rem; }
-.es-pager { display: flex; justify-content: center; align-items: center; gap: 0.8rem; margin-top: 1rem; }
+/* Longues listes : affichées par étapes (10 lignes de plus à chaque clic) */
+.es-plus { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.6rem 0.8rem; padding: 1rem 0.8rem; }
+.es-debut { display: block; height: 0; scroll-margin: 90px; }
+.co-search + .es-debut + .co-list { margin-top: 0.8rem; }
 .es-note { width: 90px; }
 .es-inline { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 @media (max-width: 900px) {
@@ -317,7 +320,6 @@ small .es-rebours { margin-left: 0.3rem; }
 .ce-liste button.is-on { background: var(--tint-red); color: var(--red); font-weight: 600; }
 .ce-liste button:disabled { opacity: 0.5; cursor: not-allowed; }
 .ce-liste i { width: 16px; height: 16px; }
-.es-defile { max-height: 560px; overflow: auto; }
 .co-pagehead + .es-alert, .es-pagehead + .es-alert { margin-top: 0.9rem; }
 
 /* Signature et cachet électroniques (profil) */

@@ -7,7 +7,7 @@ import { CarteSoutenance } from "../etudiant/Suivi";
 import { ChoixEnseignant } from "../espace/ChoixEnseignant";
 import { RappelSignature } from "../espace/Signatures";
 import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
-import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Motif, Statut, Tableau, fmtDate, fmtNote, useApi, useToast } from "../espace/ui";
+import { ParEtapes, Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Motif, Statut, Tableau, fmtDate, fmtNote, useApi, useToast } from "../espace/ui";
 import { PastillePlagiat } from "../espace/Plagiat";
 
 const ONGLETS = [{ id: "ALL", label: "Toutes" }, { id: "AVENIR", label: "À venir" }, { id: "NOTES", label: "Notes en attente" }, { id: "PV", label: "PV à valider" }, { id: "VALIDE", label: "PV validé" }];
@@ -71,8 +71,8 @@ export default function Soutenances() {
         <Chargement etat={soutenances}>
           {() =>
             !f.lignes.length ? <Carte><p className="co-empty co-empty--big">{toutes.length ? "Aucune soutenance dans cette vue." : "Aucune soutenance planifiée."}</p></Carte> : (
-              <div className="es-cards">
-                {f.lignes.map((s) => {
+              <ParEtapes lignes={f.lignes} parPage={9}>{(affichees) => <div className="es-cards">
+                {affichees.map((s) => {
                   const manque = [s.jury.some((m) => m.note == null) && "les 3 notes du jury", !s.stageEvalue && "l'évaluation du tuteur"].filter(Boolean);
                   return (
                     <Carte key={s.id} titre={s.etudiant} extra={<Statut s={s.pvValide ? "VALIDEE" : "EN_ATTENTE"} label={LIBELLES[etatSoutenance(s)]} />}>
@@ -91,7 +91,7 @@ export default function Soutenances() {
                     </Carte>
                   );
                 })}
-              </div>
+              </div>}</ParEtapes>
             )
           }
         </Chargement>

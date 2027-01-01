@@ -64,7 +64,7 @@ public class AnneeController {
             throw new BusinessException("Ouvrez d'abord la nouvelle année universitaire avant de clôturer " + a.getLibelle());
         }
         a.setCloturee(true);
-        historiqueService.tracer(coord, "Clôture d'année (RG48)", a.getLibelle() + " archivée en lecture seule");
+        historiqueService.tracer(coord, "Clôture d'année", a.getLibelle() + " archivée en lecture seule");
         return AnneeDto.de(a);
     }
 }

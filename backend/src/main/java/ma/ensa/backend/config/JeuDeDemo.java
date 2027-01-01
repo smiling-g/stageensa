@@ -80,7 +80,7 @@ public class JeuDeDemo implements CommandLineRunner {
     private final Map<String, TuteurEntreprise> tuteurs = new HashMap<>();
     private final List<Enseignant> enseignants = new ArrayList<>();
     private final Map<String, Coordinateur> coordinateurs = new HashMap<>();
-    private int numeroConvention2026;
+    private final Map<Integer, Integer> numerosConvention = new HashMap<>(); // dernier numéro donné pour chaque année
     private int numeroEtudiant = 2400100;
 
     public JeuDeDemo(UtilisateurRepository utilisateurRepository, FiliereRepository filiereRepository,
@@ -110,7 +110,9 @@ public class JeuDeDemo implements CommandLineRunner {
             return;
         }
         AnneeUniversitaire annee = anneeRepository.enCours().orElseThrow();
-        numeroConvention2026 = (int) (long) em.createQuery("select count(c) from Convention c", Long.class).getSingleResult();
+        for (String n : em.createQuery("select c.numero from Convention c where c.numero is not null", String.class).getResultList()) {
+            numerosConvention.merge(Integer.valueOf(n.substring(5, 9)), Integer.valueOf(n.substring(10)), Math::max);
+        }
         referentiels();
         comptes();
         Map<String, Entreprise> ent = entreprises();
@@ -498,16 +500,18 @@ public class JeuDeDemo implements CommandLineRunner {
         }
         em.persist(c);
         if (statut == StatutConvention.VALIDEE || statut == StatutConvention.SIGNEE) {
-            c.setNumero(String.format("CONV-%d-%04d", AUJOURDHUI.getYear(), ++numeroConvention2026)); // RG30
+            // Validée avant le début du stage, même quand il est déjà commencé
+            LocalDate jour = c.getDateDebut().isBefore(AUJOURDHUI) ? c.getDateDebut().minusDays(12) : AUJOURDHUI;
+            c.setNumero(String.format("CONV-%d-%04d", jour.getYear(), numerosConvention.merge(jour.getYear(), 1, Integer::sum))); // RG30
             var verification = authenticiteService.nouvelleVerification();
             Enseignant choisi = encadrant < 0 ? null : enseignants.get(encadrant);
             Coordinateur coord = coordinateurs.get(cand.getEtudiant().getFiliere().getCode());
             c.setValidateur(coord);
-            c.setDateValidation(AUJOURDHUI);
-            byte[] pdf = pdfService.generer(c, choisi, ConventionPdfService.representant(signatureService.representantEcole()), verification, AUJOURDHUI, null,
-                    signatureService.entreprise("Pour l'entreprise", o.getEntreprise(), AUJOURDHUI),
-                    signatureService.filiere(coord, AUJOURDHUI), signatureService.ecole("Pour l'école", AUJOURDHUI));
-            byte[] vierge = pdfService.generer(c, choisi, ConventionPdfService.representant(signatureService.representantEcole()), verification, AUJOURDHUI, null, null,
+            c.setDateValidation(jour);
+            byte[] pdf = pdfService.generer(c, choisi, ConventionPdfService.representant(signatureService.representantEcole()), verification, jour, null,
+                    signatureService.entreprise("Pour l'entreprise", o.getEntreprise(), jour),
+                    signatureService.filiere(coord, jour), signatureService.ecole("Pour l'école", jour));
+            byte[] vierge = pdfService.generer(c, choisi, ConventionPdfService.representant(signatureService.representantEcole()), verification, jour, null, null,
                     signatureService.filiereALaMain(coord), null);
             c.setPdfVierge(Fichiers.vierge(c.getNumero(), vierge));
             c.setPdf(new Fichier(c.getNumero() + ".pdf", "application/pdf", pdf));

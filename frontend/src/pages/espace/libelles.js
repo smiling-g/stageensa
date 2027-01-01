@@ -16,7 +16,7 @@ export function libelle(code) {
     .join(" ");
 }
 
-const RANGS = ["Première", "Deuxième", "Troisième"];
+const RANGS = ["1ère", "2ème", "3ème"];
 
-/** Année du cycle ingénieur (1 à 3) : « Troisième année, cycle ingénieur ». */
-export const anneeCycle = (n) => (RANGS[n - 1] ? `${RANGS[n - 1]} année, cycle ingénieur` : "—");
+/** Année du cycle ingénieur (1 à 3) : « 3ème année ». */
+export const anneeCycle = (n) => (RANGS[n - 1] ? `${RANGS[n - 1]} année` : "—");

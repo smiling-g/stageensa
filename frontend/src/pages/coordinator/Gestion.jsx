@@ -13,7 +13,7 @@ import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Statut, Tab
 const ROLES = [{ id: "ETUDIANT", label: "Étudiants" }, { id: "ENSEIGNANT", label: "Enseignants" }, { id: "ENTREPRISE", label: "Entreprises" }, { id: "COORDINATEUR", label: "Coordinateurs" }];
 
 export function Utilisateurs() {
-  const { moi, anneeId } = useOutletContext();
+  const { moi, anneeId, lectureSeule } = useOutletContext();
   const [role, setRole] = useState("ETUDIANT");
   // Le coordinateur général gère tous les comptes ; un coordinateur de filière, ceux de ses étudiants
   const general = !!moi && !moi.filiere;
@@ -29,10 +29,10 @@ export function Utilisateurs() {
       role === "ETUDIANT" && { id: "annee", label: "Année d'étude", tous: "Toutes", valeur: (u) => u.anneeEtude, libelle: anneeCycle },
       role === "ENTREPRISE" && { id: "secteur", label: "Secteur", valeur: (u) => u.secteur },
       role === "ENTREPRISE" && { id: "ville", label: "Ville", tous: "Toutes", valeur: (u) => u.ville },
-      { id: "etat", label: "État du compte", valeur: (u) => (u.actif ? "ACTIF" : "INACTIF"), libelle: (v) => (v === "ACTIF" ? "Actif" : "Désactivé") },
+      { id: "etat", label: "État du compte", valeur: (u) => (u.actif ? "ACTIF" : "INACTIF"), options: [["ACTIF", "Actif"], ["INACTIF", "Non actif"]] },
       { id: "date", label: "Date de création", type: "periode", valeur: (u) => u.dateCreation },
     ].filter(Boolean),
-    tris: [{ id: "nom", label: "Nom de A à Z", compare: parTexte((u) => u.nomComplet) }, { id: "recent", label: "Plus récents", compare: parDate((u) => u.dateCreation, -1) }],
+    tris: [{ id: "nom", label: "Nom de A à Z", compare: parTexte((u) => (u.nom ? `${u.nom} ${u.prenom}` : u.nomComplet)) }, { id: "recent", label: "Plus récents", compare: parDate((u) => u.dateCreation, -1) }],
   });
   const faire = async (fn, msg) => (await action(fn, msg)) && etat.recharger();
   return (
@@ -62,7 +62,7 @@ export function Utilisateurs() {
                       <div className="es-inline">
                         {u.actif ? <Bouton onClick={() => faire(() => api.post(`/api/comptes/${u.id}/desactiver`), "Compte désactivé.")}>Désactiver</Bouton>
                           : <Bouton onClick={() => faire(() => api.post(`/api/comptes/${u.id}/activer`), "Compte réactivé.")}>Activer</Bouton>}
-                        <Bouton variante="danger" onClick={() => confirmer(`Supprimer définitivement le compte de ${u.nomComplet} ?`, { titre: "Supprimer le compte ?", libelle: "Supprimer", danger: true }).then((ok) => ok && faire(() => api.del(`/api/comptes/${u.id}`), "Compte supprimé."))}>Supprimer</Bouton>
+                        {!(lectureSeule && role === "ETUDIANT") && <Bouton variante="danger" onClick={() => confirmer(`Supprimer définitivement le compte de ${u.nomComplet} ?`, { titre: "Supprimer le compte ?", libelle: "Supprimer", danger: true }).then((ok) => ok && faire(() => api.del(`/api/comptes/${u.id}`), "Compte supprimé."))}>Supprimer</Bouton>}
                       </div>
                     ),
                 },
@@ -139,7 +139,7 @@ export function ListeEcole() {
   });
   return (
     <>
-      <EnTete titre="Liste de l'école" sous={`Seuls ces étudiants peuvent créer leur compte. Fichier CSV (${LIMITE_MO} Mo maximum) : numero;nom;prenom;email;filiere;annee (1, 2 ou 3, cycle ingénieur)`}>
+      <EnTete titre="Liste de l'école" sous={`Seuls ces étudiants peuvent créer leur compte. Fichier CSV (${LIMITE_MO} Mo maximum) : numero;nom;prenom;email;filiere;annee (1, 2 ou 3)`}>
         {!lectureSeule && <div className="es-inline">
           <Bouton icone="student" onClick={() => setEdition({})}>Ajouter un étudiant</Bouton>
           <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>Importer un CSV<input type="file" accept=".csv,text/csv" hidden onChange={importer} /></label>
@@ -231,7 +231,7 @@ export function Parametres() {
           {(liste) => (
             <Tableau
               colonnes={[
-                { label: "Paramètre", cell: (p) => <><strong>{p.description}</strong><small>{p.cle}</small></> },
+                { label: "Paramètre", cell: (p) => <><strong>{p.description}</strong><small>{p.cle}{p.cle === "soutenance.taille_max_rapport_mo" ? ` · l'hébergement limite chaque fichier à ${LIMITE_MO} Mo` : ""}</small></> },
                 { label: "Valeur", cell: (p) => !general ? <strong>{p.valeur}</strong> : <input className="es-input es-note" type="number" aria-label={p.description} value={valeurs[p.cle] ?? p.valeur} onChange={(e) => setValeurs({ ...valeurs, [p.cle]: e.target.value })} /> },
                 general && {
                   label: "",
@@ -243,6 +243,7 @@ export function Parametres() {
                   ),
                 },
               ].filter(Boolean)}
+              parPage={0}
               lignes={liste.map((p) => ({ ...p, id: p.cle }))}
             />
           )}
@@ -310,7 +311,7 @@ export function Journal() {
   return (
     <>
       <EnTete titre="Journal des actions" sous="Les actions importantes, avec leur auteur et leur date." />
-      <BarreFiltres {...f.barre} placeholder="Auteur, action, détail…"><span className="es-muted">300 dernières actions de l'année</span></BarreFiltres>
+      <BarreFiltres {...f.barre} placeholder="Auteur, action, détail…"><span className="es-muted">{(etat.data || []).length >= 300 ? "300 dernières actions de l'année" : `${f.lignes.length} action${f.lignes.length > 1 ? "s" : ""} cette année`}</span></BarreFiltres>
       <Carte className="co-tablecard">
         <Chargement etat={etat}>
           {() => (

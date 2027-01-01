@@ -156,7 +156,7 @@ class ValidationParFiliereTest {
         var corrige = compteService.modifierDansLaListe(ajoute.id(), new ReferenceRequest("D999001", "Retard", "Inscrite", "inscrite.retard@example.com", "IID", 2));
         assertEquals("Inscrite", corrige.prenom());
         assertEquals(2, corrige.anneeEtude());
-        assertEquals("deuxième année du cycle ingénieur", corrige.derniereAnnee() ? "" : referenceRepository.findByNumeroEtudiant("D999001")
+        assertEquals("2ème année", corrige.derniereAnnee() ? "" : referenceRepository.findByNumeroEtudiant("D999001")
                 .map(r -> r.getFiliere().libelleAnnee(r.getAnneeEtude())).orElseThrow());
         assertThrows(BusinessException.class, () -> compteService.modifierDansLaListe(ajoute.id(),
                 new ReferenceRequest("D999001", "Retard", "Inscrite", "inscrite.retard@example.com", "IID", 4)), "le cycle ingénieur dure 3 ans");

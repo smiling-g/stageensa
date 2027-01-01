@@ -102,18 +102,23 @@ export default function Suivi() {
           return signees.map((c) => {
             const s = (soutenances.data || []).find((x) => x.conventionId === c.id);
             const soutenu = !!s && new Date(s.dateHeure) <= new Date(); // RG38 : plus de dépôt une fois la soutenance commencée
+            // RG34 : dépôt du début du stage jusqu'à 15 jours après la fin
+            const jour = new Date().toLocaleDateString("sv");
+            const limite = new Date(`${c.dateFin}T12:00:00`);
+            limite.setDate(limite.getDate() + 15);
+            const depotOuvert = jour >= c.dateDebut && jour <= limite.toLocaleDateString("sv");
             return (
               <div key={c.id} className="es-section">
                 <div className="es-grid2">
                   <Carte titre={`Rapports d'avancement · ${c.offre}`} extra={<Statut s="SIGNEE" />}>
-                    <div className="es-inline" style={{ marginBottom: "0.8rem" }}>
+                    {depotOuvert ? <div className="es-inline" style={{ marginBottom: "0.8rem" }}>
                       <input className="es-input" style={{ flex: 1, minWidth: 180 }} placeholder="Titre du rapport" value={titre} onChange={(e) => setTitre(e.target.value)} />
                       <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
                         Déposer un rapport (PDF)
                         <input type="file" accept="application/pdf" hidden onChange={(e) => deposerRapport(c, e)} />
                       </label>
-                    </div>
-                    <p className="es-muted">PDF, {LIMITE_MO} Mo maximum. Dépôt possible du {fmtDate(c.dateDebut)} jusqu'à 15 jours après le {fmtDate(c.dateFin)}.</p>
+                    </div> : null}
+                    <p className="es-muted">{depotOuvert ? `PDF, ${LIMITE_MO} Mo maximum. ` : jour < c.dateDebut ? "Le dépôt ouvrira au début du stage. " : "Le dépôt est terminé. "}Dépôt possible du {fmtDate(c.dateDebut)} jusqu'à 15 jours après le {fmtDate(c.dateFin)}.</p>
                     <Rapports key={cle} conventionId={c.id} montrer={montrer} action={action} />
                   </Carte>
                   <Carte titre={c.type === "PFE" ? "Rapport final et soutenance" : "Validation du stage"}>

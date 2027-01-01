@@ -1,8 +1,8 @@
 // F7.3 : tableau de bord du coordinateur. Chiffres calculés par des requêtes d'agrégation SQL (GROUP BY).
 import { Link, useOutletContext } from "react-router-dom";
 import { CI } from "./coordIcons";
-import { BarList, Donut, LineChart } from "./Charts";
-import { Chargement, Compteur, pluriel, useApi, useToast } from "../espace/ui";
+import { BarList, Donut, LineChart, regrouper } from "./Charts";
+import { Chargement, Compteur, ParEtapes, pluriel, useApi, useToast } from "../espace/ui";
 import { api } from "../../services/api";
 
 // F7.4 : exports CSV (ouverts directement par Excel)
@@ -42,7 +42,7 @@ export default function Dashboard() {
         const secteurs = (
           <article className="co-card">
             <header className="co-card__head"><h3>Offres par secteur</h3></header>
-            {d.repartitionSecteur.length ? <Donut items={d.repartitionSecteur.slice(0, 6)} cap="offres" /> : <p className="co-empty">Aucune offre publiée.</p>}
+            {d.repartitionSecteur.length ? <Donut items={regrouper(d.repartitionSecteur, 6, "Autres secteurs")} cap="offres" /> : <p className="co-empty">Aucune offre publiée.</p>}
           </article>
         );
         return (
@@ -63,7 +63,7 @@ export default function Dashboard() {
                   <span className="co-tile__icon">{CI[x.icon]}</span>
                   <strong>{x.value}</strong>
                   <span className="co-tile__label">{x.label} <em>{x.sub}</em></span>
-                  <span className="co-tile__go">{!general || x.aFaire ? "Traiter" : "Consulter"} <i>{CI.arrow}</i></span>
+                  <span className="co-tile__go">{!d.anneeCloturee && (!general || x.aFaire) ? "Traiter" : "Consulter"} <i>{CI.arrow}</i></span>
                 </Link>
               ))}
             </section>
@@ -86,12 +86,12 @@ export default function Dashboard() {
                     <LineChart labels={mois.map((m) => m.label)} values={mois.map((m) => m.value)} unit="" max={maxMois} id={`lc-${d.anneeId}`} />
                   </>
                 ) : (
-                  <p className="co-empty" style={{ color: "#f3d6d6" }}>Pas encore assez de candidatures pour tracer leur évolution.</p>
+                  <p className="co-empty" style={{ color: "#f3d6d6" }}>{d.anneeCloturee ? "Trop peu de candidatures cette année-là pour tracer leur évolution." : "Pas encore assez de candidatures pour tracer leur évolution."}</p>
                 )}
                 <ul className="co-kpis">
                   <li><strong><Compteur valeur={d.kpis.etudiants} /></strong><span>Étudiants</span></li>
                   <li><strong><Compteur valeur={d.kpis.entreprises} /></strong><span>Entreprises validées</span></li>
-                  <li><strong><Compteur valeur={d.kpis.offres} /></strong><span>Offres</span></li>
+                  <li><strong><Compteur valeur={d.kpis.offres} /></strong><span>Offres publiées</span></li>
                   <li><strong><Compteur valeur={d.kpis.candidatures} /></strong><span>Candidatures</span></li>
                   <li><strong><Compteur valeur={d.kpis.conventions} /></strong><span>Conventions</span></li>
                 </ul>
@@ -103,8 +103,8 @@ export default function Dashboard() {
                 <BarList
                   items={d.placementParFiliere.map((f) => ({ label: f.nom, value: f.taux, signees: f.signees, total: f.total }))}
                   max={100}
-                  format={(v) => `${v.toLocaleString("fr-FR")} %`}
-                  sub={(it) => `${it.signees} / ${it.total} étudiants avec convention signée`}
+                  format={(v, it) => (it.total ? `${v.toLocaleString("fr-FR")} %` : "—")}
+                  sub={(it) => (it.total ? `${it.signees} / ${it.total} étudiants avec convention signée` : "aucun étudiant inscrit cette année")}
                 />
               </article>}
             </section>
@@ -113,7 +113,7 @@ export default function Dashboard() {
               {!moi?.filiere && secteurs}
               <article className="co-card">
                 <header className="co-card__head"><h3>Offres par ville</h3></header>
-                {d.repartitionVille.length ? <BarList items={d.repartitionVille.slice(0, 6)} /> : <p className="co-empty">Aucune offre publiée.</p>}
+                {d.repartitionVille.length ? <BarList items={regrouper(d.repartitionVille, 6, "Autres villes")} /> : <p className="co-empty">Aucune offre publiée.</p>}
               </article>
               <article className="co-card">
                 <header className="co-card__head"><h3>Charge des encadrants</h3><small>maximum {d.chargeEncadrants[0]?.max ?? 8}</small></header>
@@ -144,14 +144,14 @@ export default function Dashboard() {
                 {d.alertes.length === 0 ? (
                   <p className="co-empty">Aucune alerte.</p>
                 ) : (
-                  <ul className="co-list">
-                    {d.alertes.map((a) => (
+                  <ParEtapes lignes={d.alertes} parPage={5}>{(affichees) => <ul className="co-list">
+                    {affichees.map((a) => (
                       <li key={a.texte}>
                         <span className={`co-list__icon ${a.type}`}>{a.type === "convention" ? CI.file : CI.clock}</span>
                         <div><p>{a.texte}</p><small>{a.detail}</small></div>
                       </li>
                     ))}
-                  </ul>
+                  </ul>}</ParEtapes>
                 )}
               </article>
             </section>
