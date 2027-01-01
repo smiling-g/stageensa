@@ -258,5 +258,10 @@
   .es-form, .es-grid2, .es-grid3, .es-grid3.es-grid--2-1 { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* ---- Espace sous le titre d'une page et entre deux blocs : aucun cadre ne touche le texte au-dessus ---- */
+.es-page > .co-pagehead + :not(.co-toolbar, .es-alert) { margin-top: 1.2rem; }
+.es-page > .co-grid + .co-card { margin-top: 1rem; }
+.co-card > .co-search + .co-list { margin-top: 0.8rem; }
+
 /* ---- Le message (réussite ou erreur) passe devant les fenêtres ouvertes ---- */
 .co-toast { z-index: 90; }

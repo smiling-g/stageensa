@@ -10,7 +10,7 @@ import { controleTaille, LIMITE_MO, tailleLisible } from "../../services/fichier
 import "../home/Home.css";
 import "../login/Login.css";
 import "./Verifier.css";
-import imgEntreprise from "../login/images/entreprise.jpg";
+import imgEntreprise from "../login/images/entreprise.webp";
 
 const fmtJour = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : null);
 

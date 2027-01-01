@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CI } from "../coordinator/coordIcons";
-import { api } from "../../services/api";
+import { api, getSession } from "../../services/api";
 import { direNis } from "../../components/nis";
 import { ecouterConfirmations } from "./confirmer";
 
@@ -174,20 +174,32 @@ export function Coeur({ actif, onClick }) {
 // Référentiels et analyses lourdes : pas besoin de les redemander toutes les minutes
 const FIXES = /^\/api\/(referentiel|plagiat|observatoire|parametres|suivi\/criteres)/;
 const INTERVALLE = 60000;
+// Dernières données reçues, pour réafficher aussitôt une page déjà visitée pendant que l'API répond.
+// La clé contient le jeton : un autre compte ne voit jamais les données du précédent.
+const memoire = new Map();
+const cleMemoire = (chemin) => `${getSession()?.token} ${chemin}`;
+function retenir(chemin, data) {
+  const cle = cleMemoire(chemin);
+  memoire.delete(cle);
+  memoire.set(cle, data);
+  if (memoire.size > 60) memoire.delete(memoire.keys().next().value);
+}
 
 /**
  * Charge une adresse de l'API. Les données restent à jour toutes seules : elles sont redemandées, sans
  * clignotement, quand on revient sur l'onglet et chaque minute (exemple : une offre qui vient d'être validée).
  */
 export function useApi(chemin, deps = []) {
-  const [etat, setEtat] = useState({ data: null, erreur: "", charge: true });
+  const [etat, setEtat] = useState(() => ({ data: (chemin && memoire.get(cleMemoire(chemin))) ?? null, erreur: "", charge: true }));
   const demande = useRef(0); // une réponse en retard ne remplace jamais une plus récente
   const recharger = useCallback(async () => {
     const n = ++demande.current;
     if (!chemin) return setEtat({ data: null, erreur: "", charge: false });
-    setEtat((e) => ({ ...e, charge: true }));
+    const connu = memoire.get(cleMemoire(chemin));
+    setEtat((e) => ({ ...e, data: connu ?? e.data, charge: true }));
     try {
       const data = await api.get(chemin);
+      retenir(chemin, data);
       if (n === demande.current) setEtat({ data, erreur: "", charge: false });
     } catch (err) {
       if (n === demande.current) setEtat({ data: null, erreur: err.message, charge: false });
@@ -206,6 +218,7 @@ export function useApi(chemin, deps = []) {
       const n = demande.current;
       try {
         const data = await api.get(chemin);
+        retenir(chemin, data);
         // Rien de nouveau : on garde le même objet, la page ne se redessine pas
         if (n === demande.current) setEtat((e) => (JSON.stringify(e.data) === JSON.stringify(data) ? e : { data, erreur: "", charge: false }));
       } catch {

@@ -73,7 +73,7 @@ export default function Soutenances() {
             !f.lignes.length ? <Carte><p className="co-empty co-empty--big">{toutes.length ? "Aucune soutenance dans cette vue." : "Aucune soutenance planifiée."}</p></Carte> : (
               <div className="es-cards">
                 {f.lignes.map((s) => {
-                  const complet = s.jury.every((m) => m.note != null);
+                  const manque = [s.jury.some((m) => m.note == null) && "les 3 notes du jury", !s.stageEvalue && "l'évaluation du tuteur"].filter(Boolean);
                   return (
                     <Carte key={s.id} titre={s.etudiant} extra={<Statut s={s.pvValide ? "VALIDEE" : "EN_ATTENTE"} label={LIBELLES[etatSoutenance(s)]} />}>
                       <p className="es-muted">{s.sujet} · {s.entreprise} · {s.filiere}</p>
@@ -82,8 +82,9 @@ export default function Soutenances() {
                       <div className="es-inline" style={{ marginTop: "0.6rem" }}><PastillePlagiat conventionId={s.conventionId} etudiant={s.etudiant} /></div>
                       {!lectureSeule && !general && (
                         <div className="es-actions">
-                          {!s.pvValide && <Bouton variante="primary" icone="check" disabled={!complet} title={complet ? "" : "Les 3 notes et l'évaluation du tuteur sont nécessaires"}
+                          {!s.pvValide && <Bouton variante="primary" icone="check" disabled={manque.length > 0}
                             onClick={async () => (await action(() => api.post(`/api/soutenances/${s.id}/pv/valider`), "PV validé : notes verrouillées, note finale calculée.", true)) && recharger()}>Valider le PV</Bouton>}
+                          {!s.pvValide && manque.length > 0 && <small className="es-muted">Il manque {manque.join(" et ")}.</small>}
                           {s.pvValide && <Bouton onClick={() => setDeverrou(s)}>Déverrouiller les notes</Bouton>}
                         </div>
                       )}

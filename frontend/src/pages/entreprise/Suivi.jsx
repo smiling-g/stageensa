@@ -113,7 +113,7 @@ function Attestation({ c, action, montrer, onDelivree }) {
 }
 
 export function Evaluation({ c, action, lectureSeule, onEvaluee }) {
-  const existante = useApi(`/api/suivi/conventions/${c.id}/evaluation`);
+  const existante = useApi(c.evaluee ? `/api/suivi/conventions/${c.id}/evaluation` : null); // rien à demander tant que le tuteur n'a pas noté
   const criteres = useApi("/api/suivi/criteres");
   const [notes, setNotes] = useState({});
   const [appreciation, setAppreciation] = useState("");

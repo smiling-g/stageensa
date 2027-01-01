@@ -40,12 +40,13 @@ public final class SoutenanceDtos {
         }
     }
 
+    /** stageEvalue : le tuteur a noté le stage, le PV peut être validé dès que le jury a noté aussi. */
     public record SoutenanceResponse(Long id, Long conventionId, String etudiant, String filiere, String sujet,
             String entreprise, LocalDateTime dateHeure, LocalDateTime dateFin, Long salleId, String salle,
             List<MembreResponse> jury, Double moyenneJury, boolean pvValide, boolean pvDisponible,
-            Double noteFinale, Boolean admis, Mention mention, Long anneeId) {
+            Double noteFinale, Boolean admis, Mention mention, Long anneeId, boolean stageEvalue) {
 
-        public static SoutenanceResponse de(Soutenance s, Double moyenneJury, boolean pvValide, boolean pvDisponible,
+        public static SoutenanceResponse de(Soutenance s, Double moyenneJury, boolean pvValide, boolean pvDisponible, boolean stageEvalue,
                 java.util.function.Predicate<MembreJury> noteVisible) {
             var c = s.getConvention();
             var et = c.getCandidature().getEtudiant();
@@ -53,7 +54,7 @@ public final class SoutenanceDtos {
                     c.getCandidature().getOffre().getEntreprise().getRaisonSociale(), s.getDateHeure(), s.getDateFin(),
                     s.getSalle().getId(), s.getSalle().getNom(),
                     s.getJury().getMembres().stream().map(m -> MembreResponse.de(m, noteVisible)).toList(), moyenneJury, pvValide, pvDisponible,
-                    c.getNoteFinale(), c.getAdmis(), c.getMention(), c.getAnneeUniversitaire().getId());
+                    c.getNoteFinale(), c.getAdmis(), c.getMention(), c.getAnneeUniversitaire().getId(), stageEvalue);
         }
     }
 

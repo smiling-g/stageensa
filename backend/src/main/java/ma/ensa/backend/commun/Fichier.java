@@ -13,6 +13,7 @@ import lombok.Setter;
  * Remplace les attributs "chemin..." du diagramme de classes.
  */
 @Entity
+@org.hibernate.annotations.BatchSize(size = 1) // jamais par lots : chaque ligne contient un fichier entier
 @Getter @Setter @NoArgsConstructor
 public class Fichier {
 

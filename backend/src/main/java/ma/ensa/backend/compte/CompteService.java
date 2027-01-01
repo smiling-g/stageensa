@@ -205,10 +205,11 @@ public class CompteService {
     @Transactional(readOnly = true)
     public List<ReferenceResponse> listeEcole(Long anneeId) {
         Coordinateur coord = utilisateurCourant.coordinateur();
+        java.util.Set<String> inscrits = utilisateurRepository.numerosEtudiants();
         return referenceRepository.findAllByOrderByNomAscPrenomAsc().stream()
                 .filter(r -> coord.getFiliere() == null || coord.getFiliere().getId().equals(r.getFiliere().getId()))
                 .filter(r -> anneeId == null || r.getAnneeUniversitaire() == null || r.getAnneeUniversitaire().getId().equals(anneeId))
-                .map(r -> ReferenceResponse.de(r, utilisateurRepository.numeroEtudiantExiste(r.getNumeroEtudiant())))
+                .map(r -> ReferenceResponse.de(r, inscrits.contains(r.getNumeroEtudiant())))
                 .toList();
     }
 

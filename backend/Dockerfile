@@ -10,4 +10,5 @@ FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 80
-ENTRYPOINT ["sh", "-c", "java -XX:MaxRAMPercentage=70 -Dserver.port=${PORT:-80} -jar app.jar"]
+# TieredStopAtLevel=1 et SerialGC : demarrage plus rapide quand le serveur se reveille
+ENTRYPOINT ["sh", "-c", "java -XX:MaxRAMPercentage=70 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Dserver.port=${PORT:-80} -jar app.jar"]

@@ -16,9 +16,9 @@ export default function Notifications() {
   return (
     <>
       <EnTete titre="Notifications" sous="Chaque changement d'état important vous est signalé ici.">
-        <Bouton variante="primary" icone="check" onClick={async () => (await action(() => api.post("/api/notifications/tout-lire"), "Tout est marqué comme lu."), etat.recharger(), rafraichir())}>
+        {(etat.data || []).some((n) => !n.lue) && <Bouton variante="primary" icone="check" onClick={async () => (await action(() => api.post("/api/notifications/tout-lire"), "Tout est marqué comme lu."), etat.recharger(), rafraichir())}>
           Tout marquer comme lu
-        </Bouton>
+        </Bouton>}
       </EnTete>
       <Carte>
         <Chargement etat={etat}>

@@ -1,4 +1,5 @@
 /* Nis, le guide 3D : bulle et place dans la page */
+.nis3d img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .nis3d canvas { display: block; width: 100% !important; height: 100% !important; }
 
 .nis-bulle {

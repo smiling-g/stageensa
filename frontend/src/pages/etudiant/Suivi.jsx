@@ -101,6 +101,7 @@ export default function Suivi() {
           if (!signees.length) return <Carte><p className="co-empty co-empty--big">Le suivi commence quand votre convention est signée.</p></Carte>;
           return signees.map((c) => {
             const s = (soutenances.data || []).find((x) => x.conventionId === c.id);
+            const soutenu = !!s && new Date(s.dateHeure) <= new Date(); // RG38 : plus de dépôt une fois la soutenance commencée
             return (
               <div key={c.id} className="es-section">
                 <div className="es-grid2">
@@ -121,12 +122,12 @@ export default function Suivi() {
                         {c.noteFinale != null && <><br /><strong>Note finale : {fmtNote(c.noteFinale)} / 20</strong></>}</p>
                     ) : (
                       <>
-                        <Champ label={`Rapport final (PDF, ${LIMITE_MO} Mo maximum)`} aide="À déposer avant la soutenance ; il passe à l'anti-plagiat.">
+                        <Champ label={`Rapport final (PDF, ${LIMITE_MO} Mo maximum)`} aide={soutenu ? "La soutenance a eu lieu : le rapport final ne se remplace plus." : "À déposer avant la soutenance ; il passe à l'anti-plagiat."}>
                           <div className="es-inline">
-                            <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
+                            {!soutenu && <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
                               Déposer le rapport final
                               <input type="file" accept="application/pdf" hidden onChange={(e) => deposerFinal(c, e)} />
-                            </label>
+                            </label>}
                             <BoutonPdf chemin={`/api/soutenances/conventions/${c.id}/rapport-final`} onErreur={() => montrer("Aucun rapport final déposé pour l'instant.", true)}>Voir le rapport déposé</BoutonPdf>
                           </div>
                         </Champ>

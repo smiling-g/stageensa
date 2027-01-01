@@ -261,8 +261,8 @@ public class ConventionService {
     @Transactional(readOnly = true)
     public List<ConventionResponse> aValider() {
         Coordinateur coord = utilisateurCourant.coordinateur();
-        return conventionRepository.findByStatutOrderByIdAsc(StatutConvention.A_VALIDER).stream()
-                .filter(c -> concerneFiliere(coord, c)).map(this::reponse).toList();
+        return reponses(conventionRepository.findByStatutOrderByIdAsc(StatutConvention.A_VALIDER).stream()
+                .filter(c -> concerneFiliere(coord, c)).toList());
     }
 
     /** RG27, RG31 : le coordinateur a ouvert le fichier déposé et confirme qu'il est signé. VALIDEE -> SIGNEE. */
@@ -500,9 +500,10 @@ public class ConventionService {
         Set<Long> evaluees = new HashSet<>(evaluationRepository.conventionsEvaluees(ids));
         Map<Long, String> attestations = new HashMap<>();
         attestationRepository.numerosParConvention(ids).forEach(l -> attestations.put((Long) l[0], (String) l[1]));
+        Coordinateur ecole = liste.stream().anyMatch(c -> c.getStatut() == StatutConvention.VALIDEE) ? signatureService.representantEcole() : null;
         return liste.stream().map(c -> ConventionResponse.de(c, encadrants.get(c.getId()), evaluees.contains(c.getId()),
                 attestations.get(c.getId()), c.getStatut() != StatutConvention.VALIDEE ? List.of()
-                        : signatureService.manquePourLaConvention(c.getCandidature().getOffre().getEntreprise(), coordinateurDe(c)))).toList();
+                        : signatureService.manquePourLaConvention(c.getCandidature().getOffre().getEntreprise(), coordinateurDe(c), ecole))).toList();
     }
 
     private ConventionResponse reponse(Convention c) {

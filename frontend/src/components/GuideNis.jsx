@@ -1,15 +1,13 @@
 // Nis accompagne l'utilisateur sur tout le site : il parle à chaque page, dit bonjour après la connexion,
 // au revoir à la déconnexion, et réagit aux erreurs et aux réussites. On peut le ranger dans une pastille.
 // Dans les espaces, on peut aussi lui poser une question (voir ChatNis).
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api, getSession } from "../services/api";
 import ChatNis from "./ChatNis";
+import Nis3D from "./Nis3D";
 import { messagePour } from "./messagesNis";
 import "./Nis.css";
-
-// three.js n'est chargé qu'après l'affichage de la page
-const Avatar3D = lazy(() => import("./Avatar3D"));
 
 const CLE_RANGE = "nistage.nis.range";
 const DUREE_BULLE = 11000;
@@ -133,14 +131,12 @@ export default function GuideNis() {
           <button className="nis-guide__fermer" onClick={() => setVisible(false)} aria-label="Fermer la bulle">×</button>
         </p>
       )}
-      <Suspense fallback={<div className="nis-guide__avatar" />}>
-        <Avatar3D
-          ref={nis}
-          className="nis-guide__avatar"
-          gesteInitial={bulle?.geste}
-          onClick={() => (visible && !chatOuvert ? setVisible(false) : parler(messagePour(pathname, getSession()) || { geste: "joie", texte: "Coucou ! Je suis Nis, ton guide sur NIStage." }))}
-        />
-      </Suspense>
+      <Nis3D
+        ref={nis}
+        className="nis-guide__avatar"
+        gesteInitial={bulle?.geste}
+        onClick={() => (visible && !chatOuvert ? setVisible(false) : parler(messagePour(pathname, getSession()) || { geste: "joie", texte: "Coucou ! Je suis Nis, ton guide sur NIStage." }))}
+      />
       {chat.disponible && !chatOuvert && (
         <button className="nis-guide__question" onClick={() => chat.setOuvert(true)}>
           {chat.role === "etudiant" ? "Pose-moi une question" : "Posez-moi une question"}

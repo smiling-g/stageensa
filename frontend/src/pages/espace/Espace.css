@@ -256,6 +256,7 @@ small .es-rebours { margin-left: 0.3rem; }
   color: inherit; font: inherit; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
 .es-reco__item:hover { transform: translateY(-2px); border-color: var(--red, #b91f1f); box-shadow: 0 6px 18px rgba(185, 31, 31, 0.12); }
 .es-reco__texte { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.es-reco__texte .co-type { align-self: flex-start; }
 .es-reco__texte strong { font-size: 0.95rem; }
 .es-reco__texte small { color: var(--muted); font-size: 0.8rem; }
 /* Limite de taille des fichiers sous un formulaire de dépôt (services/fichiers.js) */
@@ -306,6 +307,8 @@ small .es-rebours { margin-left: 0.3rem; }
 
 /* ---------- choix d'un enseignant ---------- */
 .ce .co-search { width: 100%; }
+.es-field .co-search input { padding: 0.65rem 0; border: 0; border-radius: 0; background: none; box-shadow: none; } /* un seul cadre : celui de la recherche */
+.es-insecable { white-space: nowrap; }
 .ce-liste { max-height: 260px; overflow: auto; margin: 0.6rem 0; padding: 0.3rem; list-style: none; border: 1px solid var(--line); border-radius: 12px; }
 .ce-liste button { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.55rem 0.7rem; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
 .ce-liste button span { flex: 1; }

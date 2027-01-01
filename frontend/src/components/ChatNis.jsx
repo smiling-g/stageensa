@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../services/api";
 
+const typo = (t) => t.replace(/« /g, "«\u00a0").replace(/ ([»:;?!])/g, "\u00a0$1"); // pas de guillemet ni de ponctuation seuls en début de ligne
+
 const QUESTION_MAX = 500;
 const ECHANGES_ENVOYES = 4;
 
@@ -90,7 +92,7 @@ export default function ChatNis({ role, service, messages, setMessages, jouer, o
         {messages.map((m) => (
           <div key={m.id} className="nis-chat__echange">
             <p className="nis-chat__moi">{m.question}</p>
-            {m.reponse && <p className="nis-chat__nis">{m.reponse}</p>}
+            {m.reponse && <p className="nis-chat__nis">{typo(m.reponse)}</p>}
             {m.reponse && m.ia === false && <small className="nis-chat__secours">Réponse directe, sans IA</small>}
             {m.erreur && <p className="nis-chat__nis is-ko">{m.erreur}</p>}
             {m.reponse && m.sources?.length > 0 && (
