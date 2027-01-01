@@ -15,8 +15,9 @@ const ROLES = [{ id: "ETUDIANT", label: "Étudiants" }, { id: "ENSEIGNANT", labe
 export function Utilisateurs() {
   const { moi, anneeId } = useOutletContext();
   const [role, setRole] = useState("ETUDIANT");
-  // Les comptes des coordinateurs sont gérés par le coordinateur général seulement
-  const roles = ROLES.filter((r) => r.id !== "COORDINATEUR" || (moi && !moi.filiere));
+  // Le coordinateur général gère tous les comptes ; un coordinateur de filière, ceux de ses étudiants
+  const general = !!moi && !moi.filiere;
+  const roles = ROLES.filter((r) => r.id !== "COORDINATEUR" || general);
   const [creation, setCreation] = useState(null);
   const etat = useApi(`/api/comptes?role=${role}${anneeId ? `&anneeId=${anneeId}` : ""}`);
   const { action, element } = useToast();
@@ -37,8 +38,8 @@ export function Utilisateurs() {
   return (
     <>
       <EnTete titre="Utilisateurs" sous="Un compte désactivé ne peut plus se connecter.">
-        <Bouton variante="primary" onClick={() => setCreation("ENSEIGNANT")}>Créer un enseignant</Bouton>
-        {!moi?.filiere && <Bouton onClick={() => setCreation("COORDINATEUR")}>Créer un coordinateur</Bouton>}
+        {general && <Bouton variante="primary" onClick={() => setCreation("ENSEIGNANT")}>Créer un enseignant</Bouton>}
+        {general && <Bouton onClick={() => setCreation("COORDINATEUR")}>Créer un coordinateur</Bouton>}
       </EnTete>
       <BarreFiltres {...f.barre} placeholder="Nom, e-mail, numéro…">
         <Filtres options={roles} valeur={role} onChange={(r) => (setRole(r), f.barre.onEffacer())} />
@@ -56,8 +57,8 @@ export function Utilisateurs() {
                   label: "Actions",
                   cell: (u) =>
                     u.id === moi?.id ? <small>vous</small>
-                      // Comptes coordinateurs : gérés par le coordinateur général seulement ; le principal est protégé
-                      : role === "COORDINATEUR" && (moi?.filiere || (!u.filiere && u.id === principal)) ? <small>{moi?.filiere ? "géré par le coordinateur général" : "coordinateur principal (protégé)"}</small> : (
+                      : !general && role !== "ETUDIANT" ? <small>géré par le coordinateur général</small>
+                      : role === "COORDINATEUR" && !u.filiere && u.id === principal ? <small>coordinateur principal (protégé)</small> : (
                       <div className="es-inline">
                         {u.actif ? <Bouton onClick={() => faire(() => api.post(`/api/comptes/${u.id}/desactiver`), "Compte désactivé.")}>Désactiver</Bouton>
                           : <Bouton onClick={() => faire(() => api.post(`/api/comptes/${u.id}/activer`), "Compte réactivé.")}>Activer</Bouton>}
@@ -217,20 +218,22 @@ function FormEtudiantListe({ ligne, filiereImposee, onFermer, onValider }) {
 
 /* ---------------- Paramètres (RG46) ---------------- */
 export function Parametres() {
+  const { moi } = useOutletContext();
+  const general = !!moi && !moi.filiere;
   const etat = useApi("/api/parametres");
   const [valeurs, setValeurs] = useState({});
   const { action, element } = useToast();
   return (
     <>
-      <EnTete titre="Paramètres des règles" sous="Délais, nombres maximum et pondérations des règles." />
+      <EnTete titre="Paramètres des règles" sous={`Délais, nombres maximum et pondérations des règles.${moi && !general ? " Seul le coordinateur général peut les modifier." : ""}`} />
       <Carte className="co-tablecard">
         <Chargement etat={etat}>
           {(liste) => (
             <Tableau
               colonnes={[
                 { label: "Paramètre", cell: (p) => <><strong>{p.description}</strong><small>{p.cle}</small></> },
-                { label: "Valeur", cell: (p) => <input className="es-input es-note" type="number" aria-label={p.description} value={valeurs[p.cle] ?? p.valeur} onChange={(e) => setValeurs({ ...valeurs, [p.cle]: e.target.value })} /> },
-                {
+                { label: "Valeur", cell: (p) => !general ? <strong>{p.valeur}</strong> : <input className="es-input es-note" type="number" aria-label={p.description} value={valeurs[p.cle] ?? p.valeur} onChange={(e) => setValeurs({ ...valeurs, [p.cle]: e.target.value })} /> },
+                general && {
                   label: "",
                   cell: (p) => (
                     <Bouton variante="primary" disabled={valeurs[p.cle] === undefined || String(valeurs[p.cle]) === String(p.valeur)}
@@ -239,7 +242,7 @@ export function Parametres() {
                     </Bouton>
                   ),
                 },
-              ]}
+              ].filter(Boolean)}
               lignes={liste.map((p) => ({ ...p, id: p.cle }))}
             />
           )}
@@ -256,11 +259,11 @@ export function Annees() {
   const etat = useApi("/api/referentiel/annees");
   const [f, setF] = useState({ libelle: "", dateDebut: "", dateFin: "" });
   const { action, element } = useToast();
-  const general = !moi?.filiere;
+  const general = !!moi && !moi.filiere;
   return (
     <>
       <EnTete titre="Années universitaires" sous="À la clôture, les données de l'année sont archivées et restent consultables en lecture seule." />
-      <div className="es-grid2">
+      <div className={general ? "es-grid2" : ""}>
         <Carte titre="Années" className="co-tablecard">
           <Chargement etat={etat}>
             {(liste) => (
@@ -275,16 +278,16 @@ export function Annees() {
               />
             )}
           </Chargement>
-          {!general && <p className="es-muted">Seul le coordinateur général peut clôturer une année.</p>}
+          {!general && <p className="es-muted">Seul le coordinateur général peut ouvrir ou clôturer une année.</p>}
         </Carte>
-        <Carte titre="Ouvrir une nouvelle année">
+        {general && <Carte titre="Ouvrir une nouvelle année">
           <div className="es-form">
             <Champ label="Libellé" aide="Exemple : 2027-2028" large><input value={f.libelle} onChange={(e) => setF({ ...f, libelle: e.target.value })} /></Champ>
             <Champ label="Début"><input type="date" value={f.dateDebut} onChange={(e) => setF({ ...f, dateDebut: e.target.value })} /></Champ>
             <Champ label="Fin"><input type="date" value={f.dateFin} onChange={(e) => setF({ ...f, dateFin: e.target.value })} /></Champ>
           </div>
           <div className="es-actions"><Bouton variante="primary" onClick={async () => (await action(() => api.post("/api/annees", f), "Année ouverte.")) && (setF({ libelle: "", dateDebut: "", dateFin: "" }), etat.recharger())}>Ouvrir l'année</Bouton></div>
-        </Carte>
+        </Carte>}
       </div>
       {element}
     </>

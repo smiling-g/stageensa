@@ -70,6 +70,9 @@ public class DonneesLocales implements CommandLineRunner {
     @org.springframework.beans.factory.annotation.Autowired
     private AdressesDemo adresses;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private CachetsDemo cachets;
+
     public DonneesLocales(FiliereRepository filiereRepository, CompetenceRepository competenceRepository,
             AnneeUniversitaireRepository anneeRepository, UtilisateurRepository utilisateurRepository) {
         this.filiereRepository = filiereRepository;
@@ -96,10 +99,12 @@ public class DonneesLocales implements CommandLineRunner {
         // id 2
         Entreprise ocp = new Entreprise(adresses.de("rh@ocp-demo.ma"), "OCP Demo", "Mines & Phosphates", "Khouribga", "M. Responsable");
         ocp.setStatutCompte(StatutCompteEntreprise.VALIDE);
-        CachetsDemo.ajouter(ocp);
+        cachets.ajouter(ocp);
         utilisateurRepository.save(ocp);
         // id 3 : entreprise pas encore validée (RG3)
-        utilisateurRepository.save(new Entreprise(adresses.de("contact@attente-demo.ma"), "Attente Demo", "Conseil & Services", "Rabat", "Mme Attente"));
+        Entreprise attente = new Entreprise(adresses.de("contact@attente-demo.ma"), "Attente Demo", "Conseil & Services", "Rabat", "Mme Attente");
+        cachets.ajouter(attente);
+        utilisateurRepository.save(attente);
         // id 4
         utilisateurRepository.save(enseignant("enseignant@ensa.ma", "Alami", "Karim"));
         // id 5, 6

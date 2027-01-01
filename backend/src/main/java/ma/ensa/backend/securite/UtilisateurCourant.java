@@ -62,6 +62,20 @@ public class UtilisateurCourant {
         throw new AccesRefuseException("Action réservée au coordinateur");
     }
 
+    /** Réglages et comptes communs à toute l'école : coordinateur général (sans filière) seulement. */
+    public Coordinateur coordinateurGeneral() {
+        Coordinateur c = coordinateur();
+        if (c.getFiliere() == null) return c;
+        throw new AccesRefuseException("Cette action est réservée au coordinateur général");
+    }
+
+    /** Décisions sur un stage : coordinateur d'une filière seulement, le coordinateur général consulte (RG6). */
+    public Coordinateur coordinateurDeFiliere() {
+        Coordinateur c = coordinateur();
+        if (c.getFiliere() != null) return c;
+        throw new AccesRefuseException("Cette décision revient au coordinateur de la filière : le coordinateur général consulte");
+    }
+
     /** F1.4 : l'id vient du jeton JWT vérifié par Spring Security (sujet du jeton). */
     private Long idCourant() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();

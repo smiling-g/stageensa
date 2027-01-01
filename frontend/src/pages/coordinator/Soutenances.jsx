@@ -15,7 +15,8 @@ const LIBELLES = { AVENIR: "À venir", NOTES: "Notes en attente", PV: "PV à val
 const etatSoutenance = (s) => (s.pvValide ? "VALIDE" : s.jury.every((m) => m.note != null) ? "PV" : new Date(s.dateHeure) > new Date() ? "AVENIR" : "NOTES");
 
 export default function Soutenances() {
-  const { lectureSeule, rafraichir, anneeId } = useOutletContext();
+  const { lectureSeule, rafraichir, anneeId, moi } = useOutletContext();
+  const general = !moi?.filiere; // le coordinateur général consulte, chaque filière décide
   const suffixe = anneeId ? `?anneeId=${anneeId}` : "";
   const soutenances = useApi(`/api/soutenances${suffixe}`);
   const stages = useApi(`/api/suivi/encadrement${suffixe}`);
@@ -43,7 +44,7 @@ export default function Soutenances() {
 
   return (
     <>
-      <EnTete titre="Soutenances" sous="Seuls les PFE sont soutenus, après la fin du stage.">
+      <EnTete titre="Soutenances" sous={moi && general ? "Vous consultez toutes les filières. Chaque coordinateur de filière planifie les soutenances de ses étudiants." : "Seuls les PFE sont soutenus, après la fin du stage."}>
         {!lectureSeule && <Bouton onClick={() => setSalle(true)}>Ajouter une salle</Bouton>}
       </EnTete>
       {!lectureSeule && <RappelSignature document="les procès-verbaux" />}
@@ -55,7 +56,7 @@ export default function Soutenances() {
             { label: "Fin du stage", cell: (s) => <>{fmtDate(s.dateFin)}<small>{s.rapportFinalDepose ? "rapport final déposé" : "rapport final manquant"}</small></> },
             { label: "Anti-plagiat", cell: (s) => (s.rapportFinalDepose ? <PastillePlagiat conventionId={s.conventionId} etudiant={s.etudiant} /> : <small>—</small>) },
             { label: "Encadrant", cell: (s) => s.enseignant || <em>à affecter</em> },
-            { label: "", cell: (s) => !lectureSeule && <Bouton variante="primary" icone="calendar" onClick={() => setPlanif(s)}>Planifier</Bouton> },
+            { label: "", cell: (s) => !general && <Bouton variante="primary" icone="calendar" onClick={() => setPlanif(s)}>Planifier</Bouton> },
           ]}
           lignes={aPlanifier.map((s) => ({ ...s, id: s.conventionId }))}
           vide="Aucun PFE signé en attente de soutenance."
@@ -77,7 +78,7 @@ export default function Soutenances() {
                       <CarteSoutenance s={s} montrer={montrer} />
                       <div className="es-muted">Notes : {s.jury.map((m) => `${m.enseignant} ${fmtNote(m.note)}`).join(" · ")}</div>
                       <div className="es-inline" style={{ marginTop: "0.6rem" }}><PastillePlagiat conventionId={s.conventionId} etudiant={s.etudiant} /></div>
-                      {!lectureSeule && (
+                      {!lectureSeule && !general && (
                         <div className="es-actions">
                           {!s.pvValide && <Bouton variante="primary" icone="check" disabled={!complet} title={complet ? "" : "Les 3 notes et l'évaluation du tuteur sont nécessaires"}
                             onClick={async () => (await action(() => api.post(`/api/soutenances/${s.id}/pv/valider`), "PV validé : notes verrouillées, note finale calculée.", true)) && recharger()}>Valider le PV</Bouton>}

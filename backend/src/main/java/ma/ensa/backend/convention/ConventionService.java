@@ -187,7 +187,7 @@ public class ConventionService {
     /** F4.3, F4.4, F5.1, RG27, RG30, RG31 : A_VALIDER -> VALIDEE, encadrant désigné, numéro CONV-ANNEE-NNNN et PDF. */
     @Transactional
     public ConventionResponse valider(Long id, Long enseignantId) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = utilisateurCourant.coordinateurDeFiliere();
         Convention c = conventionDuCoordinateur(id, coord);
         c.getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierStatut(c, StatutConvention.A_VALIDER, "validée");
@@ -222,7 +222,7 @@ public class ConventionService {
     /** F4.3, RG26 : A_VALIDER -> REFUSEE, motif obligatoire. */
     @Transactional
     public ConventionResponse refuser(Long id, String motif) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = utilisateurCourant.coordinateurDeFiliere();
         Convention c = conventionDuCoordinateur(id, coord);
         c.getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierStatut(c, StatutConvention.A_VALIDER, "refusée");
@@ -241,7 +241,7 @@ public class ConventionService {
     /** RG26 : annulation par le coordinateur, seulement avant la signature. L'étudiant peut de nouveau postuler. */
     @Transactional
     public ConventionResponse annuler(Long id, String motif) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = utilisateurCourant.coordinateurDeFiliere();
         Convention c = conventionDuCoordinateur(id, coord);
         c.getAnneeUniversitaire().verifierOuverte(); // RG48
         if (c.getStatut() == StatutConvention.SIGNEE || c.getStatut() == StatutConvention.ANNULEE) {
@@ -271,7 +271,7 @@ public class ConventionService {
     /** RG27, RG31 : le coordinateur a ouvert le fichier déposé et confirme qu'il est signé. VALIDEE -> SIGNEE. */
     @Transactional
     public ConventionResponse confirmerSignature(Long id) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = utilisateurCourant.coordinateurDeFiliere();
         Convention c = conventionAvecSignature(id, coord);
         c.setStatut(StatutConvention.SIGNEE);
         c.setMotifRejetSignature(null);
@@ -286,7 +286,7 @@ public class ConventionService {
     /** Le fichier déposé n'est pas bon (signature manquante, illisible...) : l'étudiant en dépose un autre. */
     @Transactional
     public ConventionResponse rejeterSignature(Long id, String motif) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = utilisateurCourant.coordinateurDeFiliere();
         Convention c = conventionAvecSignature(id, coord);
         if (vide(motif)) throw new BusinessException("Le motif du rejet est obligatoire");
         c.setVersionSignee(null);
@@ -310,7 +310,7 @@ public class ConventionService {
      */
     @Transactional
     public Affectation changerEncadrant(Long id, Long enseignantId) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = utilisateurCourant.coordinateurDeFiliere();
         Convention c = conventionDuCoordinateur(id, coord);
         c.getAnneeUniversitaire().verifierOuverte(); // RG48
         if (c.getStatut() != StatutConvention.VALIDEE && c.getStatut() != StatutConvention.SIGNEE) {

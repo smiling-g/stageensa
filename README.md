@@ -30,7 +30,7 @@ Réalisé par **Ichraq ALOUANI** et **Nouhaila ABOUTALEB**, encadrées par le **
 | **Étudiant** | Chercher une offre, postuler, confirmer son choix, suivre sa convention, déposer ses rapports |
 | **Entreprise** | Publier des offres, traiter les candidatures, planifier les entretiens, compléter la convention, évaluer le stagiaire |
 | **Enseignant** | Encadrer des étudiants, commenter leurs rapports, participer aux jurys, saisir ses notes |
-| **Coordinateur** | Valider les entreprises, les offres et les conventions, affecter les encadrants, planifier les soutenances, suivre les statistiques |
+| **Coordinateur** | De filière : valider les offres et les conventions, affecter les encadrants, planifier les soutenances. Général : valider les entreprises, gérer les comptes, les paramètres et les années. Suivre les statistiques |
 
 Des tâches automatiques clôturent les offres, font expirer les acceptations non confirmées et envoient les rappels, chaque nuit à 2 h.
 
@@ -115,7 +115,7 @@ Sur la page de connexion, choisir d'abord le bon profil.
 
 | Profil | Adresse | À voir |
 |---|---|---|
-| Coordinateur général | `coordinateur@ensa.ma` | Vue de toute l'école, entreprises à valider |
+| Coordinateur général | `coordinateur@ensa.ma` | Vue de toute l'école, entreprises à valider, comptes, paramètres et années |
 | Coordinateur de filière | `coord.iid@ensa.ma` | Offres, conventions et soutenances de la filière IID |
 | Étudiante, troisième année | `sara.alaoui@usms.ac.ma` | Un entretien prévu et une offre acceptée à confirmer |
 | Étudiante, deuxième année | `lina.cherkaoui@usms.ac.ma` | Aucune candidature : idéal pour postuler |

@@ -17,12 +17,13 @@ export function CarteSignatures({ moi, setMoi, role, action }) {
   const cachet = role === "entreprise" || role === "coordinateur";
   const general = role === "coordinateur" && !moi?.filiere;
   return (
-    <Carte titre={cachet ? "Signature et cachet électroniques" : "Signature électronique"}>
-      <p className="es-muted">{TEXTES[role]} Images PNG ou JPG, 1 Mo maximum, visibles par vous seul dans ce profil.</p>
+    <Carte titre={general ? "Cachet électronique de l'école" : cachet ? "Signature et cachet électroniques" : "Signature électronique"}>
+      <p className="es-muted">{general ? "Il figure sur les conventions et les procès-verbaux des filières dont le coordinateur n'a pas ajouté de cachet." : TEXTES[role]} Images PNG ou JPG, 1 Mo maximum, visibles par vous seul dans ce profil.</p>
       <div className="es-signatures">
-        <ImageSignature type="signature" titre="Ma signature" present={moi?.signatureDisponible} moi={moi} setMoi={setMoi} action={action} dessin />
+        {/* Le coordinateur général ne valide ni convention ni procès-verbal : il n'a rien à signer */}
+        {!general && <ImageSignature type="signature" titre="Ma signature" present={moi?.signatureDisponible} moi={moi} setMoi={setMoi} action={action} dessin />}
         {cachet && <ImageSignature type="cachet" titre={role === "entreprise" ? "Cachet de l'entreprise" : "Cachet de l'école"} present={moi?.cachetDisponible} moi={moi} setMoi={setMoi} action={action}
-          aide={role === "coordinateur" ? (general ? "Utilisé pour toutes les filières." : "Sans cachet ici, celui du coordinateur général est utilisé.") : null} />}
+          aide={role === "coordinateur" ? (general ? "Il sert à toutes les filières." : "Sans cachet ici, celui du coordinateur général est utilisé.") : null} />}
       </div>
     </Carte>
   );
@@ -123,8 +124,10 @@ export function DessinSignature({ onFermer, onValider }) {
 export function RappelSignature({ document }) {
   const { moi, role } = useOutletContext();
   if (!moi) return null;
-  const sansCachet = (role === "entreprise" || (role === "coordinateur" && !moi.filiere)) && !moi.cachetDisponible;
-  if (moi.signatureDisponible && !sansCachet) return null;
-  const manque = [!moi.signatureDisponible && "votre signature", sansCachet && (role === "entreprise" ? "votre cachet" : "le cachet de l'école")].filter(Boolean).join(" et ");
-  return <p className="es-alert">Ajoutez {manque} dans <Link to={`/espace/${role}/profil`}>votre profil</Link> : le site les placera sur {document}.</p>;
+  const general = role === "coordinateur" && !moi.filiere;
+  const sansSignature = !general && !moi.signatureDisponible;
+  const sansCachet = (role === "entreprise" || general) && !moi.cachetDisponible;
+  if (!sansSignature && !sansCachet) return null;
+  const manque = [sansSignature && "votre signature", sansCachet && (role === "entreprise" ? "votre cachet" : "le cachet de l'école")].filter(Boolean).join(" et ");
+  return <p className="es-alert">Ajoutez {manque} dans <Link to={`/espace/${role}/profil`}>votre profil</Link> : le site {sansSignature && sansCachet ? "les" : sansSignature ? "la" : "le"} placera sur {document}.</p>;
 }

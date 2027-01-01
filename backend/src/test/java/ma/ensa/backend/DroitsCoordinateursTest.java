@@ -1,0 +1,175 @@
+package ma.ensa.backend;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.persistence.EntityManager;
+import ma.ensa.backend.commun.AccesRefuseException;
+import ma.ensa.backend.compte.CompteService;
+import ma.ensa.backend.compte.dto.CompteDtos.CompteRequest;
+import ma.ensa.backend.convention.Convention;
+import ma.ensa.backend.convention.ConventionService;
+import ma.ensa.backend.convention.StatutConvention;
+import ma.ensa.backend.referentiel.AnneeController;
+import ma.ensa.backend.securite.JwtService;
+import ma.ensa.backend.soutenance.SoutenanceService;
+import ma.ensa.backend.soutenance.dto.SoutenanceDtos.SoutenanceRequest;
+import ma.ensa.backend.suivi.SuiviService;
+import ma.ensa.backend.tableaudebord.TableauDeBordService;
+import ma.ensa.backend.transversal.NotificationService;
+import ma.ensa.backend.transversal.ParametreController;
+import ma.ensa.backend.utilisateur.Utilisateur;
+import ma.ensa.backend.utilisateur.UtilisateurRepository;
+
+/** Partage des droits : chaque filière décide pour ses étudiants, le coordinateur général gère ce qui est commun à l'école. */
+@SpringBootTest
+@ActiveProfiles("local")
+@Transactional
+class DroitsCoordinateursTest {
+
+    private static final String GENERAL = "coordinateur@ensa.ma";
+    private static final String IID = "coord.iid@ensa.ma";
+    private static final String GIND = "coord.gind@ensa.ma";
+
+    @Autowired private ConventionService conventionService;
+    @Autowired private SuiviService suiviService;
+    @Autowired private SoutenanceService soutenanceService;
+    @Autowired private CompteService compteService;
+    @Autowired private ParametreController parametres;
+    @Autowired private AnneeController annees;
+    @Autowired private NotificationService notificationService;
+    @Autowired private TableauDeBordService tableauDeBordService;
+    @Autowired private UtilisateurRepository utilisateurRepository;
+    @Autowired private JwtService jwtService;
+    @Autowired private EntityManager em;
+
+    private void connecter(String email) {
+        var jwt = jwtService.decoder().decode(jwtService.creer(utilisateur(email)));
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
+    }
+
+    @AfterEach
+    void deconnecter() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private Utilisateur utilisateur(String email) {
+        return utilisateurRepository.findByEmailIgnoreCase(email).orElseThrow();
+    }
+
+    private Convention convention(String email) {
+        return em.createQuery("select c from Convention c where c.candidature.etudiant.email = :e order by c.id desc", Convention.class)
+                .setParameter("e", email).setMaxResults(1).getSingleResult();
+    }
+
+    private static void interdit(String extrait, Executable action) {
+        AccesRefuseException e = assertThrows(AccesRefuseException.class, action);
+        assertTrue(e.getMessage().contains(extrait), e.getMessage());
+    }
+
+    private long recues(String email, String type) {
+        return em.createQuery("select count(n) from Notification n where n.destinataire.email = :e and n.type = :t", Long.class)
+                .setParameter("e", email).setParameter("t", type).getSingleResult();
+    }
+
+    @Test
+    void leGeneralConsulteLesConventionsSansDecider() {
+        connecter(GENERAL);
+        Long id = convention("imad.naji@usms.ac.ma").getId();
+        Long tazi = utilisateur("youssef.tazi@ensa.ma").getId();
+        assertEquals(StatutConvention.A_VALIDER, conventionService.detail(id).statut(), "il la voit");
+        interdit("coordinateur de la filière", () -> conventionService.valider(id, tazi));
+        interdit("coordinateur de la filière", () -> conventionService.refuser(id, "Motif"));
+        interdit("coordinateur de la filière", () -> conventionService.annuler(id, "Motif"));
+        interdit("coordinateur de la filière", () -> conventionService.confirmerSignature(id));
+        interdit("coordinateur de la filière", () -> conventionService.rejeterSignature(id, "Motif"));
+        interdit("coordinateur de la filière", () -> suiviService.affecter(convention("ilyas.ziani@usms.ac.ma").getId(), tazi));
+        assertFalse(suiviService.encadrement(null).isEmpty(), "il suit l'encadrement de toutes les filières");
+
+        connecter(GIND); // le coordinateur de la filière, lui, peut décider
+        assertEquals(StatutConvention.VALIDEE, conventionService.valider(id, tazi).statut());
+    }
+
+    @Test
+    void leGeneralSuitLesSoutenancesSansLesPlanifier() {
+        connecter(GENERAL);
+        Long hamza = convention("hamza.rami@usms.ac.ma").getId();
+        Long salle = em.createQuery("select min(s.id) from Salle s", Long.class).getSingleResult();
+        var demande = new SoutenanceRequest(hamza, LocalDateTime.now().plusDays(10), salle,
+                utilisateur("nadia.bennani@ensa.ma").getId(), utilisateur("leila.lahlou@ensa.ma").getId());
+        Long imane = em.createQuery("select s.id from Soutenance s where s.convention.candidature.etudiant.email = 'imane.chraibi@usms.ac.ma'", Long.class)
+                .getSingleResult();
+        interdit("coordinateur de la filière", () -> soutenanceService.planifier(demande));
+        interdit("coordinateur de la filière", () -> soutenanceService.validerPv(imane));
+        interdit("coordinateur de la filière", () -> soutenanceService.deverrouiller(imane, "Motif"));
+        assertNotNull(soutenanceService.detail(imane));
+        connecter(IID);
+        assertNotNull(soutenanceService.planifier(demande));
+    }
+
+    @Test
+    void lesReglagesDeLEcoleReviennentAuGeneral() {
+        var annee = new AnneeController.AnneeRequest("2098-2099", LocalDate.of(2098, 9, 1), LocalDate.of(2099, 7, 31));
+        connecter(IID);
+        var p = parametres.lister().getFirst();
+        var meme = new ma.ensa.backend.compte.dto.CompteDtos.ParametreRequest(p.valeur());
+        interdit("coordinateur général", () -> parametres.modifier(p.cle(), meme));
+        interdit("coordinateur général", () -> annees.creer(annee));
+        connecter(GENERAL);
+        assertEquals(p.valeur(), parametres.modifier(p.cle(), meme).valeur());
+        assertEquals("2098-2099", annees.creer(annee).libelle());
+    }
+
+    @Test
+    void chaqueFiliereGereSeulementLesComptesDeSesEtudiants() {
+        var nouveau = new CompteRequest("nouvel.enseignant@ensa.ma", "Essai", "Prof", java.util.UUID.randomUUID().toString(), null);
+        Long prof = utilisateur("nadia.bennani@ensa.ma").getId();
+        Long ocp = utilisateur("rh@ocp-demo.ma").getId();
+        connecter(IID);
+        interdit("coordinateur général", () -> compteService.creerEnseignant(nouveau));
+        interdit("coordinateur général", () -> compteService.changerActivation(prof, false));
+        interdit("coordinateur général", () -> compteService.changerActivation(ocp, false));
+        interdit("coordinateur général", () -> compteService.supprimer(ocp));
+        assertFalse(compteService.changerActivation(utilisateur("sara.alaoui@usms.ac.ma").getId(), false).actif(), "étudiante de sa filière");
+        connecter(GENERAL);
+        assertNotNull(compteService.creerEnseignant(nouveau));
+        assertFalse(compteService.changerActivation(prof, false).actif());
+    }
+
+    @Test
+    void lesNotificationsVontACeluiQuiDecide() {
+        var gind = ((ma.ensa.backend.utilisateur.Coordinateur) utilisateur(GIND)).getFiliere();
+        long general = recues(GENERAL, "CONVENTION_A_VALIDER");
+        long filiere = recues(GIND, "CONVENTION_A_VALIDER");
+        notificationService.notifierCoordinateurs(gind, "CONVENTION_A_VALIDER", "Essai.");
+        assertEquals(filiere + 1, recues(GIND, "CONVENTION_A_VALIDER"));
+        assertEquals(general, recues(GENERAL, "CONVENTION_A_VALIDER"), "le général n'a rien à faire");
+        // Filière sans coordinateur actif : le général est prévenu, rien ne se perd
+        utilisateur(GIND).setActif(false);
+        notificationService.notifierCoordinateurs(gind, "CONVENTION_A_VALIDER", "Essai.");
+        assertEquals(general + 1, recues(GENERAL, "CONVENTION_A_VALIDER"));
+    }
+
+    @Test
+    void leTableauDeBordDuGeneralCouvreToutesLesFilieres() {
+        connecter(GENERAL);
+        var ecole = tableauDeBordService.coordinateur(null);
+        connecter(GIND);
+        var filiere = tableauDeBordService.coordinateur(null);
+        assertTrue(ecole.aTraiter().get("comptes") > 0);
+        assertEquals(0L, filiere.aTraiter().get("comptes"));
+        assertTrue(ecole.aTraiter().get("conventions") >= filiere.aTraiter().get("conventions"));
+    }
+}

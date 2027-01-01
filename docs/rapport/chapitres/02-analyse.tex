@@ -9,7 +9,7 @@
 Étudiant & Étudiant d'une filière, pour une année donnée & Consulte les offres, postule, suit ses candidatures, confirme son choix, dépose ses rapports et son rapport final \\
 Entreprise & Entreprise d'accueil, représentée par un responsable et des tuteurs & Publie des offres, traite les candidatures, organise les entretiens, complète la convention, évalue le stagiaire \\
 Enseignant & Enseignant de l'école & Encadre des étudiants, commente les rapports, participe aux jurys et saisit ses notes \\
-Coordinateur & Responsable d'une filière, ou coordinateur général de l'école & Valide les comptes entreprises, les offres et les conventions, affecte les encadrants, constitue les jurys, planifie les soutenances, consulte les statistiques \\
+Coordinateur & Responsable d'une filière, ou coordinateur général de l'école & De filière : valide les offres et les conventions, affecte les encadrants, constitue les jurys, planifie les soutenances. Général : valide les comptes entreprises, gère les comptes, les paramètres et les années. Les deux consultent les statistiques \\
 Système & Acteur technique & Clôture des offres, envoi des notifications et des rappels, expiration des acceptations non confirmées \\
 \bottomrule
 \end{tabularx}
@@ -21,7 +21,9 @@ responsable d'une filière. Nous avons ajouté un \textbf{coordinateur général
 premier démarrage, qui voit toutes les filières. Les coordinateurs de filière ne voient que les données de
 leur filière (\rg{6}). Une entreprise n'appartenant à aucune filière (une offre peut en viser plusieurs,
 \rg{7}), la validation des comptes entreprises (\F{1.6}) revient au coordinateur général ; il est aussi le
-seul à créer ou retirer des comptes coordinateurs.
+seul à gérer les comptes des enseignants, des entreprises et des coordinateurs, les paramètres et les années
+universitaires. Il consulte les offres, les conventions, l'encadrement et les soutenances de toutes les filières, mais la décision
+revient toujours au coordinateur de la filière concernée.
 
 \section{Fonctionnalités réalisées}
 Toutes les fonctionnalités du cahier des charges sont réalisées, côté serveur et côté interface.

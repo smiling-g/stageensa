@@ -39,7 +39,7 @@ public class AnneeController {
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public AnneeDto creer(@Valid @RequestBody AnneeRequest req) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = utilisateurCourant.coordinateurGeneral();
         if (!req.dateFin().isAfter(req.dateDebut())) {
             throw new BusinessException("La date de fin doit être après la date de début");
         }
@@ -55,10 +55,7 @@ public class AnneeController {
     @PostMapping("/{id}/cloturer")
     @Transactional
     public AnneeDto cloturer(@PathVariable Long id) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
-        if (coord.getFiliere() != null) {
-            throw new BusinessException("Seul le coordinateur général (sans filière) peut clôturer une année : elle concerne toutes les filières");
-        }
+        Coordinateur coord = utilisateurCourant.coordinateurGeneral();
         AnneeUniversitaire a = anneeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Année " + id + " introuvable"));
         a.verifierOuverte();

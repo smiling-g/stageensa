@@ -53,9 +53,9 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | RG43 | Notes verrouillées après PV validé ; modification sur demande motivée | `ProcesVerbal.valide` ; déverrouillage motivé par le coordinateur (historisé) | ✅ |
 | RG44 | Changement d'état important : notification + e-mail | `NotificationService.notifier()` (dans l'application) + `EmailService` (e-mail, événements importants) | ✅ |
 | RG45 | Validation/refus historisés (qui, quand, motif) | `HistoriqueService.enregistrer()` (offres, candidatures, conventions, PV, comptes entreprises, activation) | ✅ |
-| RG46 | Valeurs chiffrées dans une table de paramètres | `Parametre`, `ParametreService` (valeurs par défaut au démarrage) ; `PUT /api/parametres/{cle}` réservé au coordinateur | ✅ |
+| RG46 | Valeurs chiffrées dans une table de paramètres | `Parametre`, `ParametreService` (valeurs par défaut au démarrage) ; `PUT /api/parametres/{cle}` réservé au coordinateur général | ✅ |
 | RG47 | Taux de placement = conventions SIGNEE / étudiants de la filière, par année | requête JPQL `COUNT … GROUP BY` dans `TableauDeBordService` ; test `ReglesMetierTest` | ✅ |
-| RG48 | Année clôturée : archivée, lecture seule | `AnneeUniversitaire.cloturee` ; contrôle dans les services ; `verifierOuverte()` dans toutes les méthodes qui modifient ; clôture par le coordinateur général (`POST /api/annees/{id}/cloturer`) ; sélecteur d'année en lecture seule dans l'interface ; test | ✅ |
+| RG48 | Année clôturée : archivée, lecture seule | `AnneeUniversitaire.cloturee` ; contrôle dans les services ; `verifierOuverte()` dans toutes les méthodes qui modifient ; ouverture et clôture par le coordinateur général (`POST /api/annees/{id}/cloturer`) ; sélecteur d'année en lecture seule dans l'interface ; test | ✅ |
 
 ## Fonctionnalités
 
@@ -63,7 +63,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 |---|---|---|
 | F1.1 | Inscription étudiant (vérifiée contre la liste de l'école, importée en CSV) | ✅ J4 (back) |
 | F1.2 | Inscription entreprise (en attente) | ✅ J4 (back) |
-| F1.3 | Comptes enseignants créés par le coordinateur (+ coordinateurs, choix de conception) | ✅ J4 (back) |
+| F1.3 | Comptes enseignants créés par le coordinateur général (+ coordinateurs, choix de conception) | ✅ J4 (back) |
 | F1.4 | Authentification JWT, 4 rôles | ✅ J4 (back) |
 | F1.5 | Profil ; étudiant : CV PDF, compétences, liens | ✅ J4 (back) |
 | F1.6 | Validation / refus des comptes entreprise | ✅ J4 (back) |
@@ -101,7 +101,7 @@ Mis à jour le 22/12/2026, après le Jour 4.
 ## Choix de conception à justifier dans le rapport
 
 - Fichiers stockés en base (`Fichier`, colonne bytea) : Vercel n'a pas de disque permanent. Remplace les attributs `chemin...` du D2.
-- Premier coordinateur créé au démarrage à partir de variables d'environnement ; les coordinateurs créent ensuite les comptes enseignants (F1.3) et coordinateurs.
+- Premier coordinateur créé au démarrage à partir de variables d'environnement ; ce coordinateur général crée ensuite les comptes enseignants (F1.3) et coordinateurs.
 - Inscription étudiant vérifiée contre la liste de l'école (numéro + e-mail), comme prévu dans le front.
 - Pas de statut CONFIRMEE (RG18) : `Candidature.dateConfirmation`. Statut EXPIREE ajouté pour RG22.
 - Note finale portée par `Convention` (tous les stages ont une note, RG37, RG41).
@@ -131,9 +131,11 @@ Mis à jour le 22/12/2026, après le Jour 4.
 | Filières réelles de l'ENSA Khouribga et départements | `ReferentielInitial` (tous environnements) | `ReglesMetierTest` |
 | Mot de passe oublié (lien par e-mail, 30 min, usage unique, empreinte SHA-256) | `MotDePasseOublieService`, pages `/mot-de-passe-oublie` et `/reinitialiser-mot-de-passe` | `MotDePasseEtFiltreTest` |
 | Filtre « entreprise » du catalogue (complète F2.4) et recherche par nom d'entreprise | `/api/offres/entreprises`, liste déroulante | `MotDePasseEtFiltreTest` |
-| Comptes coordinateurs gérés par le coordinateur général seulement ; coordinateur principal jamais supprimé ni désactivé | `CompteService.verifierGestionCoordinateur` | `ReglesMetierTest` |
+| Comptes enseignants, entreprises et coordinateurs gérés par le coordinateur général seulement (une filière gère les comptes de ses étudiants) ; coordinateur principal jamais supprimé ni désactivé | `CompteService.verifierGestion` | `ReglesMetierTest`, `DroitsCoordinateursTest` |
+| Conventions, encadrants, soutenances et PV : décision du coordinateur de la filière ; le coordinateur général consulte. Sans coordinateur actif dans la filière, le général est notifié | `UtilisateurCourant.coordinateurDeFiliere`, `NotificationService.notifierCoordinateurs` | `DroitsCoordinateursTest` |
+| Paramètres, ouverture et clôture d'une année : coordinateur général seulement | `UtilisateurCourant.coordinateurGeneral` | `DroitsCoordinateursTest` |
 | Confirmation avant déconnexion ; session gardée en revenant à l'accueil | `EspaceLayout`, `Navbar` | navigateur |
-| Hypothèse F1.6 : comptes entreprises validés par le coordinateur général seul (une entreprise n'a pas de filière, RG7) ; les coordinateurs de filière consultent | `CompteService.coordinateurGeneral`, `NotificationService.notifierCoordinateurGeneral` | `ReglesMetierTest` |
+| Hypothèse F1.6 : comptes entreprises validés par le coordinateur général seul (une entreprise n'a pas de filière, RG7) ; les coordinateurs de filière consultent | `UtilisateurCourant.coordinateurGeneral`, `NotificationService.notifierCoordinateurGeneral` | `ReglesMetierTest` |
 | Création des comptes coordinateurs réservée au coordinateur général | `CompteService.creerCoordinateur` | `ReglesMetierTest` |
 | F7.1 : e-mail seulement pour les événements importants (18 types), les autres restent dans la cloche | `EmailService.IMPORTANTS` | `MotDePasseEtFiltreTest` |
 | Statistiques réelles sur la page d'accueil (au lieu de chiffres fixes) | `/api/statistiques-publiques` | navigateur |

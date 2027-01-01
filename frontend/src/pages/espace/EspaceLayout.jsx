@@ -108,6 +108,7 @@ export default function EspaceLayout({ role }) {
   const [anneeId, setAnneeId] = useState(null);
 
   const autorise = session && session.role === role;
+  const filiere = session?.utilisateur?.filiere;
 
   const rafraichir = useCallback(async () => {
     if (!autorise) return;
@@ -116,14 +117,15 @@ export default function EspaceLayout({ role }) {
       const extra = {};
       if (role === "coordinateur") {
         const t = (await api.get(`/api/tableau-de-bord/coordinateur${anneeId ? `?anneeId=${anneeId}` : ""}`)).aTraiter;
-        Object.assign(extra, t, { conventions: t.conventions + (t.signatures || 0) });
+        // Le coordinateur général ne décide que des comptes entreprises : pas de compteur sur ce que les filières traitent
+        Object.assign(extra, filiere ? { ...t, conventions: t.conventions + (t.signatures || 0) } : { comptes: t.comptes });
       }
       if (role === "entreprise") extra.nouvelles = (await api.get("/api/tableau-de-bord/entreprise")).candidaturesANouveau;
       setBadges({ notifs: n.nonLues, ...extra });
     } catch {
       /* le message d'erreur s'affiche dans la page */
     }
-  }, [autorise, role, anneeId]);
+  }, [autorise, role, anneeId, filiere]);
 
   useEffect(() => {
     if (!autorise) return;

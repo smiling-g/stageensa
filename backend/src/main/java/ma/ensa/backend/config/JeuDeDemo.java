@@ -73,6 +73,7 @@ public class JeuDeDemo implements CommandLineRunner {
     private final SignatureService signatureService;
     private final String motDePasseDemo;
     private final AdressesDemo adresses;
+    private final CachetsDemo cachets;
 
     private final Map<String, Filiere> filieres = new HashMap<>();
     private final Map<String, Competence> competences = new HashMap<>();
@@ -85,7 +86,7 @@ public class JeuDeDemo implements CommandLineRunner {
     public JeuDeDemo(UtilisateurRepository utilisateurRepository, FiliereRepository filiereRepository,
             CompetenceRepository competenceRepository, AnneeUniversitaireRepository anneeRepository,
             PasswordEncoder passwordEncoder, ConventionPdfService pdfService, AuthenticiteService authenticiteService, AdressesDemo adresses,
-            SignatureService signatureService,
+            SignatureService signatureService, CachetsDemo cachets,
             @Value("${stageensa.demo.mot-de-passe:}") String motDePasseDemo) {
         this.utilisateurRepository = utilisateurRepository;
         this.filiereRepository = filiereRepository;
@@ -97,6 +98,7 @@ public class JeuDeDemo implements CommandLineRunner {
         this.signatureService = signatureService;
         this.motDePasseDemo = motDePasseDemo;
         this.adresses = adresses;
+        this.cachets = cachets;
     }
 
     @Override
@@ -197,7 +199,7 @@ public class JeuDeDemo implements CommandLineRunner {
         for (String[] l : liste) {
             Entreprise e = new Entreprise(adresses.de(l[1]), l[2], l[3], l[4], l[5]);
             e.setStatutCompte(StatutCompteEntreprise.VALIDE);
-            CachetsDemo.ajouter(e);
+            cachets.ajouter(e);
             utilisateurRepository.save(e);
             TuteurEntreprise t = new TuteurEntreprise();
             t.setPrenom(l[6]);
@@ -210,7 +212,9 @@ public class JeuDeDemo implements CommandLineRunner {
             tuteurs.put(l[0], t);
         }
         // Deuxième entreprise en attente de validation (RG3), en plus de « Attente Demo »
-        utilisateurRepository.save(new Entreprise(adresses.de("hello@novastartup-demo.ma"), "Nova Startup", "Informatique & Digital", "Marrakech", "M. Idrissi"));
+        Entreprise nova = new Entreprise(adresses.de("hello@novastartup-demo.ma"), "Nova Startup", "Informatique & Digital", "Marrakech", "M. Idrissi");
+        cachets.ajouter(nova);
+        utilisateurRepository.save(nova);
         return m;
     }
 
@@ -635,7 +639,7 @@ public class JeuDeDemo implements CommandLineRunner {
         notification(sara, "CANDIDATURE_ACCEPTEE", "Votre candidature à « PFE Tableau de bord du risque de crédit » est acceptée : "
                 + "confirmez-la dans les 7 jours.", 2, false);
         notification(sara, "CANDIDATURE_EXAMEN", "Banque Al Amal examine votre candidature.", 9, true);
-        notification(coord, "CONVENTION_A_VALIDER", "Nouvelle convention à valider : Imad Naji chez Jorf Industries.", 1, false);
+        notification(coordinateurs.get("GIND"), "CONVENTION_A_VALIDER", "Nouvelle convention à valider : Imad Naji chez Jorf Industries.", 1, false);
         notification(coord, "ENTREPRISE_A_VALIDER", "Nouvelle entreprise à valider : Nova Startup (Marrakech).", 3, false);
         Object[][] journal = {
                 {coordinateurs.get("GI").getNomComplet(), "COORDINATEUR", "Validation", "Offre n° 12 « Stage d'été Data Engineering »", 9},

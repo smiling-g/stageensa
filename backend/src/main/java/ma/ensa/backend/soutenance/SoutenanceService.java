@@ -142,7 +142,7 @@ public class SoutenanceService {
     /** F6.2 à F6.4, RG37 à RG40 : planifie (ou replanifie) la soutenance et constitue le jury. */
     @Transactional
     public SoutenanceResponse planifier(SoutenanceRequest req) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = utilisateurCourant.coordinateurDeFiliere();
         Convention c = trouverConvention(req.conventionId());
         c.getAnneeUniversitaire().verifierOuverte(); // RG48
         verifierFiliere(coord, c);
@@ -274,7 +274,7 @@ public class SoutenanceService {
     /** RG41 à RG43 : calcule la note finale, génère le PV en PDF et verrouille les notes. */
     @Transactional
     public SoutenanceResponse validerPv(Long id) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = utilisateurCourant.coordinateurDeFiliere();
         Soutenance s = trouver(id);
         Convention c = s.getConvention();
         c.getAnneeUniversitaire().verifierOuverte(); // RG48
@@ -301,7 +301,7 @@ public class SoutenanceService {
     /** RG43 : modification des notes sur demande motivée : le coordinateur déverrouille le PV (historisé). */
     @Transactional
     public SoutenanceResponse deverrouiller(Long id, String motif) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
+        Coordinateur coord = utilisateurCourant.coordinateurDeFiliere();
         Soutenance s = trouver(id);
         verifierFiliere(coord, s.getConvention());
         s.getConvention().getAnneeUniversitaire().verifierOuverte(); // RG48

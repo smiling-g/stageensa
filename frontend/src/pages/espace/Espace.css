@@ -332,3 +332,8 @@ small .es-rebours { margin-left: 0.3rem; }
   .es-timeline li header { flex-wrap: wrap; }
 }
 .es-sombre .co-filters button.is-on em { background: rgba(0, 0, 0, 0.25); }
+
+/* Fiche en consultation, sans action possible : pas de barre vide */
+.co-actions:has(> .co-actions__row:empty) {
+  display: none;
+}

@@ -1,5 +1,8 @@
 package ma.ensa.backend.transversal;
 
+import java.util.List;
+import java.util.Objects;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,19 +43,27 @@ public class NotificationService {
         }
     }
 
-    /** Notifie les coordinateurs de la filière (et ceux sans filière, qui voient tout). */
-    @Transactional
     /** Choix de conception (F1.6) : les comptes entreprises sont validés par le coordinateur général seul. */
+    @Transactional
     public void notifierCoordinateurGeneral(String type, String message) {
-        utilisateurRepository.findByRole(Role.COORDINATEUR).stream()
-                .filter(u -> u instanceof Coordinateur c && c.getFiliere() == null)
-                .forEach(u -> notifier(u, type, message));
+        coordinateurs(null).forEach(u -> notifier(u, type, message));
     }
 
+    /** Notifie ceux qui décident pour la filière. S'il n'y en a aucun, le coordinateur général est prévenu : il peut en créer un. */
+    @Transactional
     public void notifierCoordinateurs(Filiere filiere, String type, String message) {
-        utilisateurRepository.findByRole(Role.COORDINATEUR).stream()
-                .filter(u -> u instanceof Coordinateur c && (c.getFiliere() == null
-                        || filiere == null || c.getFiliere().getId().equals(filiere.getId())))
-                .forEach(u -> notifier(u, type, message));
+        List<Utilisateur> responsables = coordinateurs(filiere);
+        if (responsables.isEmpty()) {
+            notifierCoordinateurGeneral(type, message + " La filière " + filiere.getCode() + " n'a pas de coordinateur actif.");
+        }
+        responsables.forEach(u -> notifier(u, type, message));
+    }
+
+    private List<Utilisateur> coordinateurs(Filiere filiere) {
+        Long id = filiere == null ? null : filiere.getId();
+        return utilisateurRepository.findByRole(Role.COORDINATEUR).stream()
+                .filter(u -> u.isActif() && u instanceof Coordinateur c
+                        && Objects.equals(c.getFiliere() == null ? null : c.getFiliere().getId(), id))
+                .toList();
     }
 }

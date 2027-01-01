@@ -60,7 +60,20 @@ const ESPACES = {
   },
 };
 
-const GENERAL_OFFRES = { geste: "reflexion", texte: "Vous consultez les offres : chaque coordinateur de filière les valide pour sa filière." };
+// Le coordinateur général consulte ce que les filières décident, et gère ce qui est commun à l'école
+const GENERAL = {
+  offres: { geste: "reflexion", texte: "Vous consultez les offres : chaque coordinateur de filière les valide pour sa filière." },
+  conventions: { geste: "reflexion", texte: "Vous consultez les conventions de toutes les filières : chaque coordinateur de filière valide les siennes." },
+  encadrement: { geste: "reflexion", texte: "Suivez ici la charge de chaque enseignant. Les encadrants sont choisis par les coordinateurs de filière." },
+  soutenances: { geste: "salut", texte: "Suivez ici toutes les soutenances. Chaque coordinateur de filière planifie celles de ses étudiants." },
+};
+// Un coordinateur de filière consulte ce que le coordinateur général gère
+const FILIERE = {
+  comptes: { geste: "reflexion", texte: "Vous consultez les comptes entreprises : le coordinateur général les valide." },
+  utilisateurs: { geste: "reflexion", texte: "Gérez ici les comptes de vos étudiants. Les autres comptes sont gérés par le coordinateur général." },
+  parametres: { geste: "reflexion", texte: "Consultez ici les valeurs des règles. Le coordinateur général peut les modifier." },
+  annees: { geste: "reflexion", texte: "Consultez ici les années. Le coordinateur général les ouvre et les clôture." },
+};
 
 /** Message de la page : { geste, texte }, ou null pour une page sans message. */
 export function messagePour(chemin, session) {
@@ -70,6 +83,7 @@ export function messagePour(chemin, session) {
   const m = propre.match(/^\/espace\/([a-z]+)(?:\/([a-z-]+))?/);
   if (!m) return null;
   const [, role, page = ""] = m;
-  if (role === "coordinateur" && page === "offres" && !session?.utilisateur?.filiere) return GENERAL_OFFRES;
+  const propreAuRole = role === "coordinateur" && (session?.utilisateur?.filiere ? FILIERE : GENERAL)[page];
+  if (propreAuRole) return propreAuRole;
   return ESPACES[role]?.[page] || null;
 }

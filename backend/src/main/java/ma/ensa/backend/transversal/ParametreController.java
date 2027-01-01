@@ -34,7 +34,7 @@ public class ParametreController {
 
     @PutMapping("/{cle}")
     public ParametreResponse modifier(@PathVariable String cle, @Valid @RequestBody ParametreRequest req) {
-        utilisateurCourant.coordinateur();
+        utilisateurCourant.coordinateurGeneral();
         var p = parametreService.modifier(cle, req.valeur());
         return new ParametreResponse(p.getCle(), p.getValeur(), ma.ensa.backend.commun.MessagesUtilisateur.sansRepere(p.getDescription()));
     }
