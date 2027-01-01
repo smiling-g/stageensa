@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { api } from "../../services/api";
 import { confirmer } from "../espace/confirmer";
+import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
 import { Bouton, Champ, Chargement, DUREES, EnTete, Fenetre, Fiche, Filtres, Maitre, Rebours, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 
 const FILTRES = [{ id: "ALL", label: "Toutes" }, { id: "BROUILLON", label: "Brouillons" }, { id: "EN_ATTENTE", label: "En attente" }, { id: "PUBLIEE", label: "Publiées" }, { id: "REFUSEE", label: "Refusées" }, { id: "CLOTUREE", label: "Clôturées" }];
@@ -22,16 +23,27 @@ export default function MesOffres() {
   const { action, element } = useToast();
   const liste = etat.data || [];
   const o = liste.find((x) => x.id === sel);
+  const f = useFiltrage(liste.filter((x) => filtre === "ALL" || x.statut === filtre), {
+    texte: (x) => [x.titre, x.lieu, ...x.filieres.map((k) => k.code), ...x.competences.map((k) => k.nom)].join(" "),
+    champs: [
+      { id: "type", label: "Type", valeur: (x) => x.type, libelle: (v) => TYPES_OFFRE[v] },
+      { id: "filiere", label: "Filière", tous: "Toutes", valeur: (x) => x.filieres.map((k) => k.code) },
+      { id: "lieu", label: "Ville", tous: "Toutes", valeur: (x) => x.lieu },
+      { id: "annee", label: "Année universitaire", tous: "Toutes", valeur: (x) => x.anneeUniversitaire },
+      { id: "limite", label: "Date limite", type: "periode", valeur: (x) => x.dateLimite },
+    ],
+    tris: [{ id: "recent", label: "Plus récentes", compare: (a, b) => b.id - a.id }, { id: "limite", label: "Date limite proche", compare: parDate((x) => x.dateLimite) }, { id: "titre", label: "Titre de A à Z", compare: parTexte((x) => x.titre) }],
+  });
   const faire = async (fn, msg) => (await action(fn, msg)) && etat.recharger();
 
   return (
     <>
-      <EnTete titre="Mes offres" sous="Cycle : brouillon → en attente de validation → publiée → clôturée.">
+      <EnTete titre="Mes offres" sous="Une offre est publiée dès qu'un coordinateur de filière la valide.">
         <Bouton variante="primary" icone="offer" onClick={() => setEdition({ ...VIDE })}>Nouvelle offre</Bouton>
       </EnTete>
-      <div className="co-toolbar">
+      <BarreFiltres {...f.barre} placeholder="Titre, ville, compétence…">
         <Filtres options={FILTRES} valeur={filtre} onChange={setFiltre} compte={(f) => (f === "ALL" ? liste.length : liste.filter((x) => x.statut === f).length)} />
-      </div>
+      </BarreFiltres>
       <Chargement etat={etat}>
         {() => (
           <Maitre
@@ -47,7 +59,7 @@ export default function MesOffres() {
                   { label: "Date limite", cell: (x) => <>{fmtDate(x.dateLimite)}{x.statut === "PUBLIEE" && <small><Rebours date={x.dateLimite} /></small>}</> },
                   { label: "Statut", cell: (x) => <Statut s={x.statut} /> },
                 ]}
-                lignes={liste.filter((x) => filtre === "ALL" || x.statut === filtre)}
+                lignes={f.lignes}
                 selection={sel}
                 onSelect={(x) => setSel(x.id)}
                 vide="Aucune offre dans cette vue."

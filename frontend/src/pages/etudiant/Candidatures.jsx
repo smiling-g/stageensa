@@ -2,10 +2,12 @@
 import { useState } from "react";
 import { api } from "../../services/api";
 import { confirmer } from "../espace/confirmer";
-import { Bouton, Chargement, EnTete, Fiche, Filtres, Maitre, Statut, Rebours, Tableau, TypeOffre, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
+import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
+import { Bouton, Chargement, EnTete, Fiche, Filtres, Maitre, Statut, Rebours, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
 
 const ACTIVES = ["SOUMISE", "EN_EXAMEN", "ENTRETIEN"];
 const FILTRES = [{ id: "ACTIVES", label: "En cours" }, { id: "ACCEPTEE", label: "Acceptées" }, { id: "FINIES", label: "Terminées" }, { id: "ALL", label: "Toutes" }];
+const LIBELLES = { SOUMISE: "Soumise", EN_EXAMEN: "En examen", ENTRETIEN: "Entretien", ACCEPTEE: "Acceptée", CONFIRMEE: "Confirmée", REFUSEE: "Refusée", RETIREE: "Retirée", ANNULEE: "Annulée", EXPIREE: "Expirée" };
 const garde = (f, c) => f === "ALL" || (f === "ACTIVES" ? ACTIVES.includes(c.statut) : f === "ACCEPTEE" ? c.statut === "ACCEPTEE" : !ACTIVES.includes(c.statut) && c.statut !== "ACCEPTEE");
 
 export default function Candidatures() {
@@ -15,14 +17,24 @@ export default function Candidatures() {
   const { action, element } = useToast();
   const liste = etat.data || [];
   const c = liste.find((x) => x.id === sel);
+  const autres = liste.filter((x) => x.id !== sel && (ACTIVES.includes(x.statut) || (x.statut === "ACCEPTEE" && !x.confirmee))).length;
+  const f = useFiltrage(liste.filter((x) => garde(filtre, x)), {
+    texte: (x) => [x.offre.titre, x.offre.entreprise, x.offre.lieu].join(" "),
+    champs: [
+      { id: "statut", label: "Statut", valeur: (x) => (x.confirmee ? "CONFIRMEE" : x.statut), libelle: (v) => LIBELLES[v] },
+      { id: "type", label: "Type de stage", valeur: (x) => x.offre.type, libelle: (v) => TYPES_OFFRE[v] },
+      { id: "entreprise", label: "Entreprise", tous: "Toutes", valeur: (x) => x.offre.entreprise },
+    ],
+    tris: [{ id: "recent", label: "Plus récentes", compare: parDate((x) => x.dateCandidature, -1) }, { id: "ancien", label: "Plus anciennes", compare: parDate((x) => x.dateCandidature) }, { id: "titre", label: "Offre de A à Z", compare: parTexte((x) => x.offre.titre) }],
+  });
   const faire = async (chemin, msg, fete) => (await action(() => api.post(chemin), msg, fete)) && etat.recharger();
 
   return (
     <>
-      <EnTete titre="Mes candidatures" sous="Au plus 5 candidatures actives à la fois. Une candidature acceptée doit être confirmée dans les 7 jours." />
-      <div className="co-toolbar">
-        <Filtres options={FILTRES} valeur={filtre} onChange={setFiltre} compte={(f) => liste.filter((x) => garde(f, x)).length} />
-      </div>
+      <EnTete titre="Mes candidatures" sous="Cinq candidatures actives au plus. Une acceptation se confirme dans les 7 jours." />
+      <BarreFiltres {...f.barre} placeholder="Offre ou entreprise…">
+        <Filtres options={FILTRES} valeur={filtre} onChange={setFiltre} compte={(k) => liste.filter((x) => garde(k, x)).length} />
+      </BarreFiltres>
       <Chargement etat={etat}>
         {() => (
           <Maitre
@@ -36,7 +48,7 @@ export default function Candidatures() {
                   { label: "Envoyée le", cell: (x) => fmtDate(x.dateCandidature) },
                   { label: "Statut", cell: (x) => <><Statut s={x.confirmee ? "CONFIRMEE" : x.statut} />{x.statut === "ACCEPTEE" && !x.confirmee && <small><Rebours date={x.dateLimiteConfirmation} prefixe="Confirmer " /></small>}</> },
                 ]}
-                lignes={liste.filter((x) => garde(filtre, x))}
+                lignes={f.lignes}
                 selection={sel}
                 onSelect={(x) => setSel(x.id)}
                 vide="Aucune candidature dans cette vue."
@@ -66,7 +78,7 @@ export default function Candidatures() {
                   <footer className="co-actions">
                     <div className="co-actions__row">
                       {c.statut === "ACCEPTEE" && !c.confirmee && (
-                        <Bouton variante="primary" icone="check" onClick={() => confirmer("Tes autres candidatures acceptées seront annulées et ta convention sera créée.", { titre: "Confirmer ce stage ?", libelle: "Confirmer ce stage" }).then((ok) => ok && faire(`/api/candidatures/${c.id}/confirmer`, "Stage confirmé : votre convention est créée.", true))}>
+                        <Bouton variante="primary" icone="check" onClick={() => confirmer(`${autres ? `Toutes tes autres candidatures (${autres}) seront annulées définitivement, entretiens compris.` : "Ta convention sera créée."} Tu ne pourras plus postuler cette année : un seul stage par an.`, { titre: "Confirmer ce stage ?", libelle: "Oui, je confirme ce stage" }).then((ok) => ok && faire(`/api/candidatures/${c.id}/confirmer`, "Stage confirmé : votre convention est créée.", true))}>
                           Confirmer ce stage
                         </Bouton>
                       )}

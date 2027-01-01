@@ -69,7 +69,7 @@ class FonctionnalitesBonusTest {
     @Test
     void favorisAjoutSansDoublonEtRetrait() {
         connecter("sara.alaoui@usms.ac.ma");
-        Long id = em.createQuery("select o.id from Offre o where o.statut = :s and o.dateLimite >= current_date", Long.class)
+        Long id = em.createQuery("select o.id from Offre o where o.statut = :s and o.dateLimite >= current_date and o.titre = 'PFE Application web de gestion RH'", Long.class)
                 .setParameter("s", StatutOffre.PUBLIEE).setMaxResults(1).getSingleResult();
         int avant = favoris.ids().size();
         favoris.ajouter(id);

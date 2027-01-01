@@ -46,13 +46,13 @@ public class SuiviController {
     }
 
     @GetMapping("/encadrement")
-    public List<StageEncadrement> encadrement() {
-        return suiviService.encadrement();
+    public List<StageEncadrement> encadrement(@RequestParam(required = false) Long anneeId) {
+        return suiviService.encadrement(anneeId);
     }
 
     @GetMapping("/charge-enseignants")
-    public List<ChargeEnseignant> charge() {
-        return suiviService.chargeEnseignants();
+    public List<ChargeEnseignant> charge(@RequestParam(required = false) Long anneeId) {
+        return suiviService.chargeEnseignants(anneeId);
     }
 
     // ENSEIGNANT

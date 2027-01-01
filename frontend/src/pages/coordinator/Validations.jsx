@@ -3,14 +3,25 @@ import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { DetailConvention, Etapes } from "../etudiant/Convention";
-import { Bouton, Chargement, EnTete, Fiche, Filtres, Maitre, Motif, Recherche, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { ChoixEnseignant } from "../espace/ChoixEnseignant";
+import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
+import { FILTRES_CONVENTION, etatConvention } from "../espace/filtresConventions";
+import { Bouton, BoutonPdf, Chargement, EnTete, Fenetre, Fiche, Filtres, Maitre, Motif, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 
 const TYPES = {
   comptes: {
     titre: "Comptes entreprises",
-    sous: "Une entreprise validée peut publier des offres. La validation revient au coordinateur général.",
+    sous: "Une entreprise validée peut publier des offres.",
     chemin: "/api/comptes?role=ENTREPRISE",
     statut: (r) => r.statutCompte,
+    // Les comptes ne sont liés à aucune année : on montre ceux inscrits pendant l'année choisie
+    deLAnnee: (r, annee) => r.dateCreation >= annee.dateDebut && r.dateCreation < annee.finReelle,
+    champs: [
+      { id: "secteur", label: "Secteur", valeur: (r) => r.secteur },
+      { id: "ville", label: "Ville", tous: "Toutes", valeur: (r) => r.ville },
+      { id: "date", label: "Date d'inscription", type: "periode", valeur: (r) => r.dateCreation },
+    ],
+    tris: [{ id: "recent", label: "Plus récentes", compare: parDate((r) => r.dateCreation, -1) }, { id: "nom", label: "Nom de A à Z", compare: parTexte((r) => r.raisonSociale) }],
     filtres: [{ id: "EN_ATTENTE", label: "En attente" }, { id: "VALIDE", label: "Validés" }, { id: "REFUSE", label: "Refusés" }, { id: "ALL", label: "Tous" }],
     texte: (r) => [r.raisonSociale, r.email, r.ville, r.secteur].join(" "),
     colonnes: [
@@ -29,9 +40,17 @@ const TYPES = {
   },
   offres: {
     titre: "Offres de stage et de PFE",
-    sous: "Chaque coordinateur de filière décide pour sa filière : les étudiants d'une filière ne voient l'offre que si leur coordinateur l'a validée. Un refus exige un motif visible de l'entreprise.",
+    sous: "Chaque coordinateur décide pour sa filière. Un refus exige un motif, visible de l'entreprise.",
     chemin: "/api/offres/en-attente",
     statut: () => "EN_ATTENTE",
+    deLAnnee: (r, annee) => r.anneeUniversitaire === annee.libelle,
+    champs: [
+      { id: "type", label: "Type de stage", valeur: (r) => r.type, libelle: (v) => TYPES_OFFRE[v] },
+      { id: "entreprise", label: "Entreprise", tous: "Toutes", valeur: (r) => r.entreprise.raisonSociale },
+      { id: "filiere", label: "Filière", tous: "Toutes", valeur: (r) => r.filieres.map((f) => f.code) },
+      { id: "ville", label: "Ville", tous: "Toutes", valeur: (r) => r.lieu },
+    ],
+    tris: [{ id: "limite", label: "Date limite proche", compare: parDate((r) => r.dateLimite) }, { id: "recent", label: "Plus récentes", compare: (a, b) => b.id - a.id }],
     filtres: [{ id: "EN_ATTENTE", label: "En attente" }],
     texte: (r) => [r.titre, r.entreprise.raisonSociale, r.lieu].join(" "),
     colonnes: [
@@ -56,11 +75,20 @@ const TYPES = {
   },
   conventions: {
     titre: "Conventions de stage",
-    sous: "À la validation, le PDF est généré avec un numéro unique CONV-ANNÉE-NNNN. Validation obligatoire avant le début du stage.",
+    sous: "Validez en choisissant l'encadrant, puis vérifiez la version signée.",
     chemin: "/api/conventions/mes-conventions",
-    statut: (r) => r.statut,
-    filtres: [{ id: "A_VALIDER", label: "À valider" }, { id: "VALIDEE", label: "Validées" }, { id: "SIGNEE", label: "Signées" }, { id: "BROUILLON", label: "Brouillons" }, { id: "REFUSEE", label: "Refusées" }, { id: "ANNULEE", label: "Annulées" }, { id: "ALL", label: "Toutes" }],
-    texte: (r) => [r.numero, r.etudiant, r.entreprise, r.sujet].join(" "),
+    statut: etatConvention,
+    deLAnnee: (r, annee) => r.anneeUniversitaire === annee.libelle,
+    filtres: ["A_VALIDER", "SIGNATURE", "VALIDEE", "SIGNEE", "BROUILLON", "REFUSEE", "ANNULEE", "ALL"].map((id) => FILTRES_CONVENTION.find((f) => f.id === id)),
+    champs: [
+      { id: "type", label: "Type de stage", valeur: (r) => r.type, libelle: (v) => TYPES_OFFRE[v] },
+      { id: "filiere", label: "Filière", tous: "Toutes", valeur: (r) => r.filiere },
+      { id: "entreprise", label: "Entreprise", tous: "Toutes", valeur: (r) => r.entreprise },
+      { id: "encadrant", label: "Encadrant", valeur: (r) => r.encadrant },
+      { id: "debut", label: "Début du stage", type: "periode", valeur: (r) => r.dateDebut },
+    ],
+    tris: [{ id: "debut", label: "Début le plus proche", compare: parDate((r) => r.dateDebut) }, { id: "recent", label: "Plus récentes", compare: (a, b) => b.id - a.id }, { id: "nom", label: "Étudiant de A à Z", compare: parTexte((r) => r.etudiant) }],
+    texte: (r) => [r.numero, r.etudiant, r.entreprise, r.sujet, r.encadrant].join(" "),
     colonnes: [
       { label: "Convention", cell: (r) => <><strong>{r.numero || "N° à la validation"}</strong><small>{r.etudiant} → {r.entreprise}</small></> },
       { label: "Type", cell: (r) => <TypeOffre t={r.type} /> },
@@ -69,7 +97,7 @@ const TYPES = {
     ],
     titreFiche: (r) => `${r.etudiant} · ${r.entreprise}`,
     peutDecider: (r) => r.statut === "A_VALIDER",
-    valider: (r) => api.post(`/api/conventions/${r.id}/valider`),
+    valider: (r, enseignantId) => api.post(`/api/conventions/${r.id}/valider`, { enseignantId }),
     refuser: (r, motif) => api.post(`/api/conventions/${r.id}/refuser`, { motif }),
     ok: "Convention validée : PDF généré avec son numéro.",
     ko: "Convention refusée : l'entreprise et l'étudiant sont notifiés.",
@@ -85,56 +113,67 @@ function decisionsParFiliere(offre) {
 
 export default function Validations({ type }) {
   const cfg = TYPES[type];
-  const { annee, lectureSeule, rafraichir, moi } = useOutletContext();
+  const { annee, anneeId, lectureSeule, rafraichir, moi } = useOutletContext();
   // Comptes entreprises : un coordinateur de filière consulte sans décider (validation par le coordinateur général)
   const consultationSeule = cfg.consultation ? cfg.consultation(moi) : type === "comptes" && !!moi?.filiere;
   const etat = useApi(cfg.chemin);
   const [filtre, setFiltre] = useState(cfg.filtres[0].id);
-  const [q, setQ] = useState("");
   const [sel, setSel] = useState(null);
-  const [mode, setMode] = useState(null); // "refus" | "annulation"
+  const [mode, setMode] = useState(null); // "refus" | "annulation" | "signature" (rejet du fichier signé)
+  const [encadrant, setEncadrant] = useState(false); // choix de l'encadrant avant de valider une convention
   const { action, montrer, element } = useToast();
 
-  useEffect(() => (setFiltre(cfg.filtres[0].id), setSel(null), setQ(""), setMode(null)), [type, cfg.filtres]);
+  useEffect(() => (setFiltre(cfg.filtres[0].id), setSel(null), setMode(null), setEncadrant(false)), [type, cfg.filtres]);
 
-  const toutes = (etat.data || []).filter((r) => type !== "conventions" || !annee || r.anneeUniversitaire === annee.libelle);
-  const lignes = toutes.filter((r) => (filtre === "ALL" || cfg.statut(r) === filtre) && cfg.texte(r).toLowerCase().includes(q.trim().toLowerCase()));
+  // Année choisie en haut de page : seulement ses données
+  const toutes = (etat.data || []).filter((r) => !annee || cfg.deLAnnee(r, annee));
+  const f = useFiltrage(toutes.filter((r) => filtre === "ALL" || cfg.statut(r) === filtre), cfg);
   const r = toutes.find((x) => x.id === sel);
-  const apres = () => (etat.recharger(), rafraichir(), setMode(null));
+  const apres = () => (etat.recharger(), rafraichir(), setMode(null), setEncadrant(false));
+  const valider = async (...args) => (await action(() => cfg.valider(r, ...args), cfg.ok, true)) && apres();
+  const MODES = {
+    refus: ["Motif du refus", "Confirmer le refus", (motif) => cfg.refuser(r, motif), cfg.ko],
+    annulation: ["Motif de l'annulation", "Confirmer l'annulation", (motif) => api.post(`/api/conventions/${r.id}/annuler`, { motif }), "Convention annulée : l'étudiant peut de nouveau postuler."],
+    signature: ["Motif du rejet", "Rejeter le fichier", (motif) => api.post(`/api/conventions/${r.id}/signature/rejeter`, { motif }), "Fichier rejeté : l'étudiant doit en déposer un autre."],
+  };
 
   return (
     <>
       <EnTete titre={cfg.titre} sous={cfg.sous} />
-      <div className="co-toolbar">
+      <BarreFiltres key={type} {...f.barre}>
         <Filtres options={cfg.filtres} valeur={filtre} onChange={setFiltre} compte={(f) => (f === "ALL" ? toutes.length : toutes.filter((x) => cfg.statut(x) === f).length)} />
-        <Recherche valeur={q} onChange={setQ} />
-      </div>
+      </BarreFiltres>
       <Chargement etat={etat}>
         {() => (
           <Maitre
             ouvert={!!r}
             onFermer={() => setSel(null)}
             icone={type === "comptes" ? "building" : type === "offres" ? "offer" : "file"}
-            tableau={<Tableau colonnes={[...cfg.colonnes, { label: "Statut", cell: (x) => <Statut s={cfg.statut(x)} /> }]} lignes={lignes} selection={sel} onSelect={(x) => (setSel(x.id), setMode(null))} vide="Aucun élément dans cette vue." />}
+            tableau={<Tableau colonnes={[...cfg.colonnes, { label: "Statut", cell: (x) => <Statut s={cfg.statut(x)} /> }]} lignes={f.lignes} selection={sel} onSelect={(x) => (setSel(x.id), setMode(null))} vide="Aucun élément dans cette vue." />}
             detail={
               r && (
                 <Fiche statut={<Statut s={cfg.statut(r)} />} titre={cfg.titreFiche(r)} onFermer={() => setSel(null)} lignes={cfg.lignes?.(r)}>
                   {type === "conventions" && (<><Etapes statut={r.statut} /><DetailConvention c={r} montrer={montrer} /></>)}
+                  {r.signatureAVerifier && !lectureSeule && <p className="es-alert">L'étudiant a déposé sa version signée. Ouvrez-la et vérifiez les signatures avant de confirmer.</p>}
                   {!lectureSeule && (
                     <footer className="co-actions">
                       {mode ? (
                         <Motif
-                          libelle={mode === "annulation" ? "Motif de l'annulation" : "Motif du refus"}
-                          bouton={mode === "annulation" ? "Confirmer l'annulation" : "Confirmer le refus"}
-                          onValider={async (motif) => (await action(() => (mode === "annulation" ? api.post(`/api/conventions/${r.id}/annuler`, { motif }) : cfg.refuser(r, motif)), mode === "annulation" ? "Convention annulée." : cfg.ko)) && apres()}
+                          key={mode}
+                          libelle={MODES[mode][0]}
+                          bouton={MODES[mode][1]}
+                          onValider={async (motif) => (await action(() => MODES[mode][2](motif), MODES[mode][3])) && apres()}
                           onAnnuler={() => setMode(null)}
                         />
                       ) : (
                         <div className="co-actions__row">
-                          {cfg.peutDecider(r, moi) && !consultationSeule && <Bouton variante="primary" icone="check" onClick={async () => (await action(() => cfg.valider(r), cfg.ok, true)) && apres()}>Valider</Bouton>}
+                          {cfg.peutDecider(r, moi) && !consultationSeule && <Bouton variante="primary" icone="check" onClick={() => (type === "conventions" ? setEncadrant(true) : valider())}>Valider</Bouton>}
+                          {r.signatureAVerifier && <BoutonPdf chemin={`/api/conventions/${r.id}/version-signee`} onErreur={(m) => montrer(m, true)}>Ouvrir le fichier signé</BoutonPdf>}
+                          {r.signatureAVerifier && <Bouton variante="primary" icone="check" onClick={async () => (await action(() => api.post(`/api/conventions/${r.id}/signature/confirmer`), "Signature vérifiée : la convention est signée.", true)) && apres()}>Confirmer la signature</Bouton>}
+                          {r.signatureAVerifier && <Bouton onClick={() => setMode("signature")}>Rejeter le fichier</Bouton>}
                           {cfg.peutDecider(r, moi) && !consultationSeule && <Bouton onClick={() => setMode("refus")}>Refuser</Bouton>}
                           {cfg.peutDecider(r, moi) && consultationSeule && <small>{cfg.messageConsultation || "Décision réservée au coordinateur général."}</small>}
-                          {type === "conventions" && ["BROUILLON", "A_VALIDER", "VALIDEE"].includes(r.statut) && <Bouton variante="danger" onClick={() => setMode("annulation")}>Annuler la convention</Bouton>}
+                          {type === "conventions" && ["BROUILLON", "A_VALIDER", "VALIDEE", "REFUSEE"].includes(r.statut) && <Bouton variante="danger" onClick={() => setMode("annulation")}>Annuler la convention</Bouton>}
                         </div>
                       )}
                     </footer>
@@ -146,7 +185,21 @@ export default function Validations({ type }) {
           />
         )}
       </Chargement>
+      {encadrant && r && <ValiderConvention c={r} anneeId={anneeId} onFermer={() => setEncadrant(false)} onValider={valider} />}
       {element}
     </>
+  );
+}
+
+/** L'encadrant est choisi maintenant : son nom figure sur le PDF que l'étudiant fait signer. */
+function ValiderConvention({ c, anneeId, onFermer, onValider }) {
+  const ens = useApi(`/api/suivi/charge-enseignants${anneeId ? `?anneeId=${anneeId}` : ""}`);
+  const [id, setId] = useState(null);
+  return (
+    <Fenetre titre={`Valider la convention de ${c.etudiant}`} onFermer={onFermer}
+      pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" icone="check" disabled={!id} onClick={() => onValider(id)}>Valider la convention</Bouton></>}>
+      <p className="es-muted">Choisissez l'encadrant pédagogique. Les enseignants les moins chargés sont en premier.</p>
+      <Chargement etat={ens}>{(liste) => <ChoixEnseignant enseignants={liste} valeur={id} onChange={setId} />}</Chargement>
+    </Fenetre>
   );
 }

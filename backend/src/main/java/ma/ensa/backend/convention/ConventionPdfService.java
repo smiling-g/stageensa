@@ -12,6 +12,7 @@ import com.lowagie.text.Document;
 import ma.ensa.backend.commun.Fichiers;
 import ma.ensa.backend.commun.PdfMiseEnPage;
 import ma.ensa.backend.offre.TypeOffre;
+import ma.ensa.backend.utilisateur.Enseignant;
 
 /**
  * F4.4, RG30 : génère le PDF de la convention à partir de la version validée (OpenPDF).
@@ -22,10 +23,13 @@ import ma.ensa.backend.offre.TypeOffre;
 public class ConventionPdfService {
 
     /**
+     * @param encadrant enseignant choisi à la validation (F5.1)
+     * @param coordinateur nom du coordinateur de la filière (null : nom non écrit)
      * @param verification code et lien imprimés dans le QR code (null : pas de cadre d'authenticité)
      * @param dateValidation date de validation par le coordinateur (gardée telle quelle si le PDF est régénéré)
      */
-    public byte[] generer(Convention c, PdfMiseEnPage.Verification verification, LocalDate dateValidation) {
+    public byte[] generer(Convention c, Enseignant encadrant, String coordinateur, PdfMiseEnPage.Verification verification,
+            LocalDate dateValidation) {
         var cand = c.getCandidature();
         var etudiant = cand.getEtudiant();
         var entreprise = cand.getOffre().getEntreprise();
@@ -40,7 +44,9 @@ public class ConventionPdfService {
 
         PdfMiseEnPage.section(doc, "1", "Les parties");
         doc.add(PdfMiseEnPage.tableau(
-                "Établissement", "École Nationale des Sciences Appliquées de Khouribga, représentée par le coordinateur de la filière",
+                "Établissement", "École Nationale des Sciences Appliquées de Khouribga, représentée par "
+                        + (coordinateur == null ? "le coordinateur de la filière" : coordinateur + ", coordinateur de la filière"),
+                "Encadrant pédagogique", encadrant == null ? "-" : encadrant.getNomComplet(),
                 "Entreprise", entreprise.getRaisonSociale() + " — " + val(entreprise.getSecteur()) + ", " + val(entreprise.getVille()),
                 "Responsable", val(entreprise.getResponsable()),
                 "Tuteur en entreprise", tuteur == null ? "-" : tuteur.getNomComplet() + ", " + val(tuteur.getFonction())
@@ -70,7 +76,7 @@ public class ConventionPdfService {
 
         PdfMiseEnPage.signatures(doc,
                 new String[] {"L'étudiant(e)", "L'entreprise", "L'établissement"},
-                new String[] {etudiant.getNomComplet(), entreprise.getRaisonSociale(), "ENSA Khouribga"});
+                new String[] {etudiant.getNomComplet(), entreprise.getRaisonSociale(), coordinateur == null ? "ENSA Khouribga" : coordinateur});
         doc.close();
         return sortie.toByteArray();
     }

@@ -1,9 +1,11 @@
 // F5.3 : l'encadrant suit ses étudiants (RG6), commente leurs rapports (RG35), consulte l'évaluation du tuteur.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Evaluation } from "../entreprise/Suivi";
 import { DetailConvention } from "../etudiant/Convention";
 import { Rapports } from "../etudiant/Suivi";
-import { BoutonPdf, Carte, Chargement, EnTete, Statut, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
+import { etatConvention } from "../espace/filtresConventions";
+import { Bouton, BoutonPdf, Carte, Chargement, EnTete, Statut, TYPES_OFFRE, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 import { AnalysePlagiat } from "../espace/Plagiat";
 
 export default function MesEtudiants() {
@@ -11,31 +13,41 @@ export default function MesEtudiants() {
   const [sel, setSel] = useState(null);
   const { action, montrer, element } = useToast();
   const liste = etat.data || [];
-  useEffect(() => {
-    if (!sel && liste.length) setSel(liste[0].id);
-  }, [liste, sel]);
   const c = liste.find((x) => x.id === sel);
+  const f = useFiltrage(liste, {
+    texte: (x) => [x.etudiant, x.entreprise, x.sujet, x.offre].join(" "),
+    champs: [
+      { id: "filiere", label: "Filière", tous: "Toutes", valeur: (x) => x.filiere },
+      { id: "type", label: "Type de stage", valeur: (x) => x.type, libelle: (v) => TYPES_OFFRE[v] },
+      { id: "statut", label: "Convention", tous: "Toutes", valeur: etatConvention, libelle: (v) => ({ VALIDEE: "À signer", SIGNATURE: "Signature à vérifier", SIGNEE: "Signée" })[v] || v },
+      { id: "annee", label: "Année universitaire", tous: "Toutes", valeur: (x) => x.anneeUniversitaire },
+    ],
+    tris: [{ id: "recent", label: "Plus récents", compare: (a, b) => b.id - a.id }, { id: "fin", label: "Fin la plus proche", compare: parDate((x) => x.dateFin) }, { id: "nom", label: "Nom de A à Z", compare: parTexte((x) => x.etudiant) }],
+  });
   return (
     <>
-      <EnTete titre="Mes étudiants" sous="Vous ne voyez que les étudiants que vous encadrez." />
+      <EnTete titre="Mes étudiants" sous="Cliquez sur un étudiant pour lire ses rapports et son dossier." />
+      {!c && <BarreFiltres {...f.barre} placeholder="Étudiant, entreprise, sujet…"><span className="es-muted">{f.lignes.length} étudiant{f.lignes.length > 1 ? "s" : ""}</span></BarreFiltres>}
       <Chargement etat={etat}>
-        {() =>
-          !liste.length ? (
-            <Carte><p className="co-empty co-empty--big">Aucun étudiant ne vous est encore affecté.</p></Carte>
-          ) : (
+        {() => (
             <>
-              <div className="es-cards" style={{ marginBottom: "1rem" }}>
-                {liste.map((x) => (
-                  <Carte key={x.id} className="es-offre" >
-                    <div onClick={() => setSel(x.id)} role="button" tabIndex={0} style={x.id === sel ? { outline: "2px solid var(--red)", borderRadius: 12, padding: 4 } : { padding: 4 }}>
-                      <div className="es-inline" style={{ justifyContent: "space-between" }}><TypeOffre t={x.type} /><Statut s={x.statut} /></div>
-                      <h3 style={{ margin: "0.5rem 0 0.2rem" }}>{x.etudiant}</h3>
-                      <p>{x.entreprise} · {x.filiere}</p>
-                      <div className="es-meta">{fmtDate(x.dateDebut)} → {fmtDate(x.dateFin)}</div>
-                    </div>
-                  </Carte>
-                ))}
-              </div>
+              {!c && (
+                <Carte className="co-tablecard">
+                  <Tableau
+                    colonnes={[
+                      { label: "Étudiant", cell: (x) => <><strong>{x.etudiant}</strong><small>{x.filiere} · {x.entreprise}</small></> },
+                      { label: "Sujet", cell: (x) => <span className="co-clamp">{x.sujet || x.offre}</span> },
+                      { label: "Type", cell: (x) => <TypeOffre t={x.type} /> },
+                      { label: "Période", cell: (x) => <>{fmtDate(x.dateDebut)}<small>au {fmtDate(x.dateFin)}</small></> },
+                      { label: "Convention", cell: (x) => <Statut s={etatConvention(x)} /> },
+                    ]}
+                    lignes={f.lignes}
+                    onSelect={(x) => setSel(x.id)}
+                    vide={liste.length ? "Aucun étudiant ne correspond." : "Aucun étudiant ne vous est encore affecté."}
+                  />
+                </Carte>
+              )}
+              {c && <p style={{ margin: "0.8rem 0" }}><Bouton onClick={() => setSel(null)}>← Tous mes étudiants</Bouton></p>}
               {c && (
                 <div className="es-grid2">
                   <Carte titre={`Rapports d'avancement · ${c.etudiant}`}>
@@ -58,8 +70,7 @@ export default function MesEtudiants() {
                 </div>
               )}
             </>
-          )
-        }
+        )}
       </Chargement>
       {element}
     </>

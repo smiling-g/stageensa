@@ -59,6 +59,10 @@ public class Convention {
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private Fichier versionSignee;
 
+    // Motif du dernier rejet de la version signée (fichier illisible, signature manquante...), null sinon
+    @Column(columnDefinition = "TEXT")
+    private String motifRejetSignature;
+
     private Double noteFinale;
 
     private Boolean admis;
@@ -85,4 +89,9 @@ public class Convention {
     @OneToMany(mappedBy = "convention", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("dateAvenant")
     private List<Avenant> avenants = new ArrayList<>();
+
+    /** L'étudiant a déposé la version signée : le coordinateur doit l'ouvrir avant que la convention soit SIGNEE. */
+    public boolean signatureAVerifier() {
+        return statut == StatutConvention.VALIDEE && versionSignee != null;
+    }
 }

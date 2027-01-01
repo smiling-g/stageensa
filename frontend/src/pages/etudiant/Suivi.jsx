@@ -59,9 +59,9 @@ export function Rapports({ conventionId, montrer, peutCommenter, action }) {
 export function CarteSoutenance({ s, montrer }) {
   return (
     <dl className="co-dl">
-      {[["Date", `${fmtDateHeure(s.dateHeure)} → ${new Date(s.dateFin).toLocaleTimeString("fr-FR", { timeStyle: "short" })}`], ["Salle", s.salle],
+      {[["Filière", s.filiere], ["Date", `${fmtDateHeure(s.dateHeure)} → ${new Date(s.dateFin).toLocaleTimeString("fr-FR", { timeStyle: "short" })}`], ["Salle", s.salle],
         ["Jury", s.jury.map((m) => `${m.enseignant} (${libelle(m.role)})`).join(", ")],
-        ["Moyenne du jury", s.moyenneJury != null ? `${s.moyenneJury} / 20` : "notes en cours de saisie"],
+        ["Moyenne du jury", s.moyenneJury != null ? `${s.moyenneJury} / 20` : "pas encore disponible"],
         ["Procès-verbal", s.pvValide ? "validé : notes verrouillées" : "pas encore validé"],
         s.noteFinale != null && ["Note finale", `${s.noteFinale} / 20 · ${s.admis ? "admis" : "non admis"}${s.mention ? " · mention " + libelle(s.mention) : ""}`],
       ].filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
@@ -121,7 +121,7 @@ export default function Suivi() {
                         {c.noteFinale != null && <><br /><strong>Note finale : {c.noteFinale} / 20</strong></>}</p>
                     ) : (
                       <>
-                        <Champ label={`Rapport final (PDF, ${LIMITE_MO} Mo maximum)`} aide="À déposer avant la planification de la soutenance. Il est comparé automatiquement aux autres rapports finals (anti-plagiat).">
+                        <Champ label={`Rapport final (PDF, ${LIMITE_MO} Mo maximum)`} aide="À déposer avant la soutenance ; il passe à l'anti-plagiat.">
                           <div className="es-inline">
                             <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
                               Déposer le rapport final

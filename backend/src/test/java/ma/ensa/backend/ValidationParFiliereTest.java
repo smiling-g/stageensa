@@ -77,8 +77,8 @@ class ValidationParFiliereTest {
         var offres = offreService.catalogue(null, null, null, null, null, null, 0, 50).contenu();
         assertFalse(offres.isEmpty());
         assertTrue(offres.stream().allMatch(o -> o.filieres().stream().anyMatch(f -> f.code().equals("IID"))), "seulement IID");
-        // Tous les types restent visibles, même le PFE
-        assertTrue(offres.stream().anyMatch(o -> o.type() == ma.ensa.backend.offre.TypeOffre.PFE));
+        // En 5e année, seulement des PFE (RG16 renforcée)
+        assertTrue(offres.stream().allMatch(o -> o.type() == ma.ensa.backend.offre.TypeOffre.PFE));
         // Le filtre « filière » envoyé par le navigateur est ignoré pour un étudiant
         Long gi = em.createQuery("select f.id from Filiere f where f.code = 'GI'", Long.class).getSingleResult();
         assertTrue(offreService.catalogue(null, null, null, null, gi, null, 0, 50).contenu().stream()

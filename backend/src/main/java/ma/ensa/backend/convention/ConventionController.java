@@ -19,6 +19,7 @@ import ma.ensa.backend.commun.Fichiers;
 import ma.ensa.backend.convention.dto.AvenantRequest;
 import ma.ensa.backend.convention.dto.ConventionRequest;
 import ma.ensa.backend.convention.dto.ConventionResponse;
+import ma.ensa.backend.convention.dto.ValidationConventionRequest;
 import ma.ensa.backend.offre.dto.MotifRequest;
 
 /** API du module 4. Aucune règle ici : tout est dans ConventionService. */
@@ -69,9 +70,25 @@ public class ConventionController {
         return conventionService.soumettre(id);
     }
 
+    @PostMapping("/{id}/corriger")
+    public ConventionResponse corriger(@PathVariable Long id) {
+        return conventionService.corriger(id);
+    }
+
+    // COORDINATEUR
+    @PostMapping("/{id}/signature/confirmer")
+    public ConventionResponse confirmerSignature(@PathVariable Long id) {
+        return conventionService.confirmerSignature(id);
+    }
+
+    @PostMapping("/{id}/signature/rejeter")
+    public ConventionResponse rejeterSignature(@PathVariable Long id, @Valid @RequestBody MotifRequest req) {
+        return conventionService.rejeterSignature(id, req.motif());
+    }
+
     @PostMapping("/{id}/valider")
-    public ConventionResponse valider(@PathVariable Long id) {
-        return conventionService.valider(id);
+    public ConventionResponse valider(@PathVariable Long id, @Valid @RequestBody ValidationConventionRequest req) {
+        return conventionService.valider(id, req.enseignantId());
     }
 
     @PostMapping("/{id}/refuser")

@@ -15,6 +15,9 @@ public interface ConventionRepository extends JpaRepository<Convention, Long> {
 
     List<Convention> findByStatutOrderByIdAsc(StatutConvention statut);
 
+    /** Conventions où ce tuteur est désigné (suppression d'un tuteur). */
+    List<Convention> findByTuteurId(Long tuteurId);
+
     // RG30 : pour calculer le prochain numéro de l'année
-    long countByNumeroStartingWith(String prefixe);
+    java.util.Optional<Convention> findFirstByNumeroStartingWithOrderByNumeroDesc(String prefixe);
 }

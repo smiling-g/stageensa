@@ -6,31 +6,43 @@ import { api } from "../../services/api";
 import { LIMITE_MO } from "../../services/fichiers";
 import { confirmer } from "../espace/confirmer";
 import { libelle } from "../espace/libelles";
-import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Recherche, Statut, Tableau, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
+import { BarreFiltres, parDate, parTexte, useFiltrage } from "../espace/Filtrage";
+import { Bouton, Carte, Champ, Chargement, EnTete, Fenetre, Filtres, Statut, Tableau, fmtDate, fmtDateHeure, useApi, useToast } from "../espace/ui";
 
 /* ---------------- Utilisateurs ---------------- */
 const ROLES = [{ id: "ETUDIANT", label: "Étudiants" }, { id: "ENSEIGNANT", label: "Enseignants" }, { id: "ENTREPRISE", label: "Entreprises" }, { id: "COORDINATEUR", label: "Coordinateurs" }];
 
 export function Utilisateurs() {
-  const { moi } = useOutletContext();
+  const { moi, anneeId } = useOutletContext();
   const [role, setRole] = useState("ETUDIANT");
-  const [q, setQ] = useState("");
+  // Les comptes des coordinateurs sont gérés par le coordinateur général seulement
+  const roles = ROLES.filter((r) => r.id !== "COORDINATEUR" || (moi && !moi.filiere));
   const [creation, setCreation] = useState(null);
-  const etat = useApi(`/api/comptes?role=${role}`);
+  const etat = useApi(`/api/comptes?role=${role}${anneeId ? `&anneeId=${anneeId}` : ""}`);
   const { action, element } = useToast();
   const principal = role === "COORDINATEUR" ? Math.min(...(etat.data || []).filter((u) => !u.filiere).map((u) => u.id)) : null;
-  const lignes = (etat.data || []).filter((u) => [u.nomComplet, u.email, u.filiere, u.numeroEtudiant].join(" ").toLowerCase().includes(q.toLowerCase()));
+  const f = useFiltrage(etat.data, {
+    texte: (u) => [u.nomComplet, u.email, u.filiere, u.numeroEtudiant, u.secteur, u.ville].join(" "),
+    champs: [
+      ["ETUDIANT", "COORDINATEUR"].includes(role) && { id: "filiere", label: "Filière", tous: "Toutes", valeur: (u) => u.filiere },
+      role === "ETUDIANT" && { id: "annee", label: "Année d'étude", tous: "Toutes", valeur: (u) => u.anneeEtude, libelle: (v) => `${v}e année` },
+      role === "ENTREPRISE" && { id: "secteur", label: "Secteur", valeur: (u) => u.secteur },
+      role === "ENTREPRISE" && { id: "ville", label: "Ville", tous: "Toutes", valeur: (u) => u.ville },
+      { id: "etat", label: "État du compte", valeur: (u) => (u.actif ? "ACTIF" : "INACTIF"), libelle: (v) => (v === "ACTIF" ? "Actif" : "Désactivé") },
+      { id: "date", label: "Date de création", type: "periode", valeur: (u) => u.dateCreation },
+    ].filter(Boolean),
+    tris: [{ id: "nom", label: "Nom de A à Z", compare: parTexte((u) => u.nomComplet) }, { id: "recent", label: "Plus récents", compare: parDate((u) => u.dateCreation, -1) }],
+  });
   const faire = async (fn, msg) => (await action(fn, msg)) && etat.recharger();
   return (
     <>
-      <EnTete titre="Utilisateurs" sous="Un compte désactivé ne peut plus se connecter ; un compte lié à des candidatures ou conventions ne peut pas être supprimé.">
+      <EnTete titre="Utilisateurs" sous="Un compte désactivé ne peut plus se connecter.">
         <Bouton variante="primary" onClick={() => setCreation("ENSEIGNANT")}>Créer un enseignant</Bouton>
         {!moi?.filiere && <Bouton onClick={() => setCreation("COORDINATEUR")}>Créer un coordinateur</Bouton>}
       </EnTete>
-      <div className="co-toolbar">
-        <Filtres options={ROLES} valeur={role} onChange={setRole} />
-        <Recherche valeur={q} onChange={setQ} />
-      </div>
+      <BarreFiltres {...f.barre} placeholder="Nom, e-mail, numéro…">
+        <Filtres options={roles} valeur={role} onChange={(r) => (setRole(r), f.barre.onEffacer())} />
+      </BarreFiltres>
       <Carte className="co-tablecard">
         <Chargement etat={etat}>
           {() => (
@@ -54,8 +66,8 @@ export function Utilisateurs() {
                     ),
                 },
               ]}
-              lignes={lignes}
-              vide="Aucun compte."
+              lignes={f.lignes}
+              vide="Aucun compte dans cette vue."
             />
           )}
         </Chargement>
@@ -89,11 +101,10 @@ function FormCompte({ role, onFermer, onValider }) {
 
 /* ---------------- Liste de l'école ---------------- */
 export function ListeEcole() {
-  const etat = useApi("/api/comptes/liste-ecole");
-  const [q, setQ] = useState("");
+  const { moi, anneeId } = useOutletContext();
+  const etat = useApi(`/api/comptes/liste-ecole${anneeId ? `?anneeId=${anneeId}` : ""}`);
   const [rapport, setRapport] = useState(null);
   const [edition, setEdition] = useState(null); // {} = ajout, ligne = correction
-  const { moi } = useOutletContext();
   const { action, element } = useToast();
   const enregistrer = async (corps) => {
     const ajout = !edition.id;
@@ -116,10 +127,18 @@ export function ListeEcole() {
     const r = await action(() => api.envoyer("/api/comptes/liste-ecole", { fichier }), "Import terminé.");
     if (r) (setRapport(r), etat.recharger());
   };
-  const lignes = (etat.data || []).filter((r) => [r.nom, r.prenom, r.email, r.numeroEtudiant, r.filiere].join(" ").toLowerCase().includes(q.toLowerCase()));
+  const f = useFiltrage(etat.data, {
+    texte: (r) => [r.prenom, r.nom, r.email, r.numeroEtudiant, r.filiere].join(" "),
+    champs: [
+      { id: "filiere", label: "Filière", tous: "Toutes", valeur: (r) => r.filiere },
+      { id: "annee", label: "Année d'étude", tous: "Toutes", valeur: (r) => r.anneeEtude, libelle: (v) => `${v}e année` },
+      { id: "compte", label: "Compte", valeur: (r) => String(r.compteCree), libelle: (v) => (v === "true" ? "Créé" : "Pas encore inscrit") },
+    ],
+    tris: [{ id: "nom", label: "Nom de A à Z", compare: parTexte((r) => r.nom) }, { id: "numero", label: "Par numéro", compare: parTexte((r) => r.numeroEtudiant) }],
+  });
   return (
     <>
-      <EnTete titre="Liste de l'école" sous={`Seuls les étudiants de cette liste peuvent créer leur compte. Fichier CSV (${LIMITE_MO} Mo maximum) : numero;nom;prenom;email;filiere;annee`}>
+      <EnTete titre="Liste de l'école" sous={`Seuls ces étudiants peuvent créer leur compte. Fichier CSV (${LIMITE_MO} Mo maximum) : numero;nom;prenom;email;filiere;annee`}>
         <div className="es-inline">
           <Bouton icone="student" onClick={() => setEdition({})}>Ajouter un étudiant</Bouton>
           <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>Importer un CSV<input type="file" accept=".csv,text/csv" hidden onChange={importer} /></label>
@@ -131,7 +150,7 @@ export function ListeEcole() {
           {rapport.erreurs.map((er) => <span key={er} style={{ display: "block" }}>• {er}</span>)}
         </p>
       )}
-      <div className="co-toolbar"><span className="es-muted">{etat.data?.length || 0} étudiants · {(etat.data || []).filter((r) => r.compteCree).length} comptes créés</span><Recherche valeur={q} onChange={setQ} /></div>
+      <BarreFiltres {...f.barre} placeholder="Nom, e-mail, numéro…"><span className="es-muted">{etat.data?.length || 0} étudiants · {(etat.data || []).filter((r) => r.compteCree).length} comptes créés</span></BarreFiltres>
       <Carte className="co-tablecard">
         <Chargement etat={etat}>
           {() => (
@@ -151,7 +170,8 @@ export function ListeEcole() {
                   ),
                 },
               ]}
-              lignes={lignes}
+              lignes={f.lignes}
+              vide="Aucun étudiant dans cette vue."
             />
           )}
         </Chargement>
@@ -203,7 +223,7 @@ export function Parametres() {
   const { action, element } = useToast();
   return (
     <>
-      <EnTete titre="Paramètres des règles" sous="Les valeurs numériques des règles ne sont pas écrites dans le code : elles sont modifiables ici." />
+      <EnTete titre="Paramètres des règles" sous="Délais, nombres maximum et pondérations des règles." />
       <Carte className="co-tablecard">
         <Chargement etat={etat}>
           {(liste) => (
@@ -274,19 +294,23 @@ export function Annees() {
 
 /* ---------------- Journal (F7.5) ---------------- */
 export function Journal() {
-  const [q, setQ] = useState("");
-  const [recherche, setRecherche] = useState("");
-  const etat = useApi(`/api/journal${recherche ? `?recherche=${encodeURIComponent(recherche)}` : ""}`);
+  const { anneeId } = useOutletContext();
+  const etat = useApi(`/api/journal${anneeId ? `?anneeId=${anneeId}` : ""}`);
+  const f = useFiltrage(etat.data, {
+    texte: (j) => [j.auteur, j.action, j.details].join(" "),
+    champs: [
+      { id: "action", label: "Action", tous: "Toutes", valeur: (j) => j.action },
+      { id: "role", label: "Rôle de l'auteur", valeur: (j) => j.roleAuteur || "SYSTEME", libelle: (v) => (v === "SYSTEME" ? "tâche planifiée" : libelle(v)) },
+      { id: "date", label: "Date", type: "periode", valeur: (j) => j.dateHeure },
+    ],
+  });
   return (
     <>
-      <EnTete titre="Journal des actions" sous="Les actions importantes (inscriptions, validations, candidatures, conventions, soutenances, clôtures) avec leur auteur et leur date." />
-      <div className="co-toolbar">
-        <span className="es-muted">300 dernières actions</span>
-        <form onSubmit={(e) => (e.preventDefault(), setRecherche(q))}><Recherche valeur={q} onChange={setQ} placeholder="Auteur, action, détail… puis Entrée" /></form>
-      </div>
+      <EnTete titre="Journal des actions" sous="Les actions importantes, avec leur auteur et leur date." />
+      <BarreFiltres {...f.barre} placeholder="Auteur, action, détail…"><span className="es-muted">300 dernières actions de l'année</span></BarreFiltres>
       <Carte className="co-tablecard">
         <Chargement etat={etat}>
-          {(liste) => (
+          {() => (
             <Tableau
               colonnes={[
                 { label: "Date", cell: (j) => fmtDateHeure(j.dateHeure) },
@@ -294,7 +318,7 @@ export function Journal() {
                 { label: "Action", cell: (j) => j.action },
                 { label: "Détail", cell: (j) => <span className="co-clamp">{j.details}</span> },
               ]}
-              lignes={liste}
+              lignes={f.lignes}
               vide="Aucune action trouvée."
             />
           )}

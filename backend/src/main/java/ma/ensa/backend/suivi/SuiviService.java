@@ -55,6 +55,7 @@ public class SuiviService implements ApplicationRunner {
         "Assiduité et ponctualité", "Communication écrite et orale"};
 
     private final AffectationRepository affectationRepository;
+    private final ma.ensa.backend.convention.ConventionService conventionService;
     private final RapportAvancementRepository rapportRepository;
     private final EvaluationTuteurRepository evaluationRepository;
     private final CritereEvaluationRepository critereRepository;
@@ -78,7 +79,9 @@ public class SuiviService implements ApplicationRunner {
             UtilisateurCourant utilisateurCourant, ParametreService parametreService,
             NotificationService notificationService, NoteFinaleService noteFinaleService,
             ma.ensa.backend.transversal.HistoriqueService historiqueService,
-            ma.ensa.backend.soutenance.RapportFinalRepository rapportFinalRepository) {
+            ma.ensa.backend.soutenance.RapportFinalRepository rapportFinalRepository,
+            ma.ensa.backend.convention.ConventionService conventionService) {
+        this.conventionService = conventionService;
         this.rapportFinalRepository = rapportFinalRepository;
         this.historiqueService = historiqueService;
         this.affectationRepository = affectationRepository;
@@ -105,49 +108,17 @@ public class SuiviService implements ApplicationRunner {
 
     // ===================== Coordinateur : affectation (F5.1) =====================
 
-    /** F5.1, RG31, RG32 : affecte (ou remplace) l'encadrant pédagogique d'une convention validée ou signée. */
+    /** F5.1 : remplace l'encadrant d'une convention validée ou signée (le premier est choisi à la validation). */
     @Transactional
     public AffectationResponse affecter(Long conventionId, Long enseignantId) {
-        Coordinateur coord = utilisateurCourant.coordinateur();
-        Convention c = trouverConvention(conventionId);
-        c.getAnneeUniversitaire().verifierOuverte(); // RG48
-        if (coord.getFiliere() != null && !coord.getFiliere().getId().equals(c.getCandidature().getEtudiant().getFiliere().getId())) {
-            throw new AccesRefuseException("Cette convention ne concerne pas votre filière (RG6)");
-        }
-        if (c.getStatut() != StatutConvention.VALIDEE && c.getStatut() != StatutConvention.SIGNEE) {
-            throw new BusinessException("Un encadrant s'affecte à une convention VALIDEE ou SIGNEE");
-        }
-        Enseignant enseignant = utilisateurRepository.findById(enseignantId)
-                .filter(u -> u instanceof Enseignant).map(u -> (Enseignant) u)
-                .orElseThrow(() -> new ResourceNotFoundException("Enseignant " + enseignantId + " introuvable"));
-        Affectation a = affectationRepository.findByConventionId(conventionId).orElseGet(Affectation::new);
-        if (a.getId() != null && a.getEnseignant().getId().equals(enseignantId)) {
-            return AffectationResponse.de(a);
-        }
-        // RG32 : 8 étudiants maximum par enseignant et par année universitaire
-        int max = parametreService.entier(ParametreService.MAX_ETUDIANTS_ENCADRANT);
-        if (affectationRepository.countByEnseignantIdAndConventionAnneeUniversitaireId(enseignantId,
-                c.getAnneeUniversitaire().getId()) >= max) {
-            throw new BusinessException(enseignant.getNomComplet() + " encadre déjà " + max + " étudiants cette année (RG32)");
-        }
-        // RG31 : exactement un encadrant (l'affectation est remplacée, jamais doublée)
-        a.setConvention(c);
-        a.setEnseignant(enseignant);
-        a.setDateAffectation(LocalDate.now());
-        affectationRepository.save(a);
-        notificationService.notifier(enseignant, "AFFECTATION",
-                "Vous encadrez " + c.getCandidature().getEtudiant().getNomComplet() + " (« " + c.getSujet() + " »).");
-        notificationService.notifier(c.getCandidature().getEtudiant(), "AFFECTATION",
-                "Votre encadrant pédagogique est " + enseignant.getNomComplet() + ".");
-        historiqueService.tracer(coord, "Affectation d'encadrant", enseignant.getNomComplet() + " encadre " + c.getCandidature().getEtudiant().getNomComplet());
-        return AffectationResponse.de(a);
+        return AffectationResponse.de(conventionService.changerEncadrant(conventionId, enseignantId));
     }
 
-    /** F5.1 : stages VALIDEE ou SIGNEE de l'année en cours (périmètre du coordinateur, RG6) et leur encadrant. */
+    /** F5.1 : stages VALIDEE ou SIGNEE de l'année choisie (par défaut l'année en cours ; périmètre du coordinateur, RG6) et leur encadrant. */
     @Transactional(readOnly = true)
-    public List<StageEncadrement> encadrement() {
+    public List<StageEncadrement> encadrement(Long annee) {
         Coordinateur coord = utilisateurCourant.coordinateur();
-        Long anneeId = anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().map(a -> a.getId()).orElse(-1L);
+        Long anneeId = anneeChoisie(annee);
         return conventionRepository.findAll().stream()
                 .filter(c -> c.getAnneeUniversitaire().getId().equals(anneeId))
                 .filter(c -> c.getStatut() == StatutConvention.VALIDEE || c.getStatut() == StatutConvention.SIGNEE)
@@ -166,12 +137,12 @@ public class SuiviService implements ApplicationRunner {
                 .toList();
     }
 
-    /** F5.1 : charge de chaque enseignant pour l'année en cours, pour choisir l'encadrant. */
+    /** F5.1 : charge de chaque enseignant pour l'année choisie, pour choisir l'encadrant. */
     @Transactional(readOnly = true)
-    public List<ChargeEnseignant> chargeEnseignants() {
+    public List<ChargeEnseignant> chargeEnseignants(Long annee) {
         utilisateurCourant.coordinateur();
         int max = parametreService.entier(ParametreService.MAX_ETUDIANTS_ENCADRANT);
-        Long anneeId = anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().map(a -> a.getId()).orElse(-1L);
+        Long anneeId = anneeChoisie(annee);
         var charges = affectationRepository.chargesParEnseignant(anneeId).stream()
                 .collect(java.util.stream.Collectors.toMap(l -> (Long) l[0], l -> (Long) l[1]));
         return utilisateurRepository.findByRole(Role.ENSEIGNANT).stream()
@@ -185,8 +156,13 @@ public class SuiviService implements ApplicationRunner {
     @Transactional(readOnly = true)
     public List<ConventionResponse> mesEtudiants() {
         Enseignant e = utilisateurCourant.enseignant();
-        return affectationRepository.findByEnseignantIdOrderByIdDesc(e.getId()).stream()
-                .map(a -> ConventionResponse.de(a.getConvention())).toList();
+        return conventionService.reponses(affectationRepository.findByEnseignantIdOrderByIdDesc(e.getId()).stream()
+                .map(Affectation::getConvention).filter(c -> c.getStatut() != StatutConvention.ANNULEE).toList());
+    }
+
+    private Long anneeChoisie(Long annee) {
+        return annee != null ? annee
+                : anneeRepository.findFirstByClotureeFalseOrderByDateDebutDesc().map(a -> a.getId()).orElse(-1L);
     }
 
     // ===================== Rapports d'avancement (F5.2, F5.3) =====================

@@ -32,25 +32,28 @@ public final class SoutenanceDtos {
     public record SalleRequest(@NotBlank String nom, @Min(1) int capacite) {
     }
 
-    public record MembreResponse(Long enseignantId, String enseignant, RoleJury role, Double note) {
-        static MembreResponse de(MembreJury m) {
-            return new MembreResponse(m.getEnseignant().getId(), m.getEnseignant().getNomComplet(), m.getRole(), m.getNote());
+    /** saisie : la note existe ; note : sa valeur, seulement pour le membre lui-même et le coordinateur. */
+    public record MembreResponse(Long enseignantId, String enseignant, RoleJury role, Double note, boolean saisie) {
+        static MembreResponse de(MembreJury m, java.util.function.Predicate<MembreJury> noteVisible) {
+            return new MembreResponse(m.getEnseignant().getId(), m.getEnseignant().getNomComplet(), m.getRole(),
+                    noteVisible.test(m) ? m.getNote() : null, m.getNote() != null);
         }
     }
 
     public record SoutenanceResponse(Long id, Long conventionId, String etudiant, String filiere, String sujet,
             String entreprise, LocalDateTime dateHeure, LocalDateTime dateFin, Long salleId, String salle,
             List<MembreResponse> jury, Double moyenneJury, boolean pvValide, boolean pvDisponible,
-            Double noteFinale, Boolean admis, Mention mention) {
+            Double noteFinale, Boolean admis, Mention mention, Long anneeId) {
 
-        public static SoutenanceResponse de(Soutenance s, Double moyenneJury, boolean pvValide, boolean pvDisponible) {
+        public static SoutenanceResponse de(Soutenance s, Double moyenneJury, boolean pvValide, boolean pvDisponible,
+                java.util.function.Predicate<MembreJury> noteVisible) {
             var c = s.getConvention();
             var et = c.getCandidature().getEtudiant();
             return new SoutenanceResponse(s.getId(), c.getId(), et.getNomComplet(), et.getFiliere().getCode(), c.getSujet(),
                     c.getCandidature().getOffre().getEntreprise().getRaisonSociale(), s.getDateHeure(), s.getDateFin(),
                     s.getSalle().getId(), s.getSalle().getNom(),
-                    s.getJury().getMembres().stream().map(MembreResponse::de).toList(), moyenneJury, pvValide, pvDisponible,
-                    c.getNoteFinale(), c.getAdmis(), c.getMention());
+                    s.getJury().getMembres().stream().map(m -> MembreResponse.de(m, noteVisible)).toList(), moyenneJury, pvValide, pvDisponible,
+                    c.getNoteFinale(), c.getAdmis(), c.getMention(), c.getAnneeUniversitaire().getId());
         }
     }
 

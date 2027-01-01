@@ -8,6 +8,7 @@ import ma.ensa.backend.convention.Convention;
 import ma.ensa.backend.convention.StatutConvention;
 import ma.ensa.backend.offre.TypeOffre;
 import ma.ensa.backend.soutenance.Mention;
+import ma.ensa.backend.utilisateur.Enseignant;
 import ma.ensa.backend.utilisateur.dto.TuteurDto;
 
 public record ConventionResponse(
@@ -35,12 +36,18 @@ public record ConventionResponse(
         List<AvenantResume> avenants,
         Double noteFinale,
         Boolean admis,
-        Mention mention) {
+        Mention mention,
+        Long encadrantId,
+        String encadrant,
+        boolean signatureAVerifier,
+        String motifRejetSignature,
+        boolean evaluee) {
 
     public record AvenantResume(Long id, LocalDate dateAvenant, String motif, String modification) {
     }
 
-    public static ConventionResponse de(Convention c) {
+    /** encadrant : enseignant affecté au stage (null si aucun) ; evaluee : le tuteur a déjà évalué le stagiaire. */
+    public static ConventionResponse de(Convention c, Enseignant encadrant, boolean evaluee) {
         var cand = c.getCandidature();
         var et = cand.getEtudiant();
         var ent = cand.getOffre().getEntreprise();
@@ -51,6 +58,8 @@ public record ConventionResponse(
                 et.getId(), et.getNomComplet(), et.getFiliere().getCode(), ent.getId(), ent.getRaisonSociale(),
                 c.getTuteur() == null ? null : TuteurDto.de(c.getTuteur()),
                 c.getAvenants().stream().map(a -> new AvenantResume(a.getId(), a.getDateAvenant(), a.getMotif(), a.getModification())).toList(),
-                c.getNoteFinale(), c.getAdmis(), c.getMention());
+                c.getNoteFinale(), c.getAdmis(), c.getMention(),
+                encadrant == null ? null : encadrant.getId(), encadrant == null ? null : encadrant.getNomComplet(),
+                c.signatureAVerifier(), c.getMotifRejetSignature(), evaluee);
     }
 }

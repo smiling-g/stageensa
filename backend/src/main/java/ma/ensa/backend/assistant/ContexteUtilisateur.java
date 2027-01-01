@@ -100,7 +100,8 @@ public class ContexteUtilisateur {
         if (u instanceof Etudiant e) {
             return "Profil : étudiant(e) " + e.getPrenom() + ", filière " + e.getFiliere().getNom()
                     + ", " + e.getAnneeEtude() + "e année"
-                    + (e.estEnDerniereAnnee() ? " (dernière année : les offres de PFE lui sont ouvertes)" : " (pas en dernière année : pas de PFE)")
+                    + (e.estEnDerniereAnnee() ? " (dernière année)" : "")
+                    + ", peut postuler seulement aux offres de type " + libelle(e.typeDeStage())
                     + ", CV dans le profil : " + (e.getCv() != null ? "oui" : "non")
                     + ", compétences cochées : " + e.getCompetences().size() + ".\n";
         }
@@ -222,7 +223,7 @@ public class ContexteUtilisateur {
 
     private static String aTraiter(Map<String, Long> m) {
         Map<String, String> noms = Map.of("comptes", "comptes entreprise à valider", "offres", "offres en attente de validation",
-                "conventions", "conventions à valider", "sansEncadrant", "stages sans encadrant",
+                "conventions", "conventions à valider", "signatures", "conventions signées à vérifier", "sansEncadrant", "stages sans encadrant",
                 "soutenances", "soutenances à planifier", "pv", "procès-verbaux à valider");
         return m.entrySet().stream().map(e -> e.getValue() + " " + noms.getOrDefault(e.getKey(), e.getKey()))
                 .collect(Collectors.joining(", "));
@@ -241,7 +242,9 @@ public class ContexteUtilisateur {
             if (c.dateDebut() != null) b.append(", du ").append(jour(c.dateDebut())).append(" au ").append(jour(c.dateFin()));
             if (c.motifRefus() != null && !c.motifRefus().isBlank()) b.append(", motif du refus : « ").append(c.motifRefus()).append(" »");
             b.append(", PDF ").append(c.pdfDisponible() ? "disponible" : "pas encore généré");
-            b.append(", version signée ").append(c.versionSigneeDisponible() ? "déposée" : "non déposée");
+            b.append(", version signée ").append(c.signatureAVerifier() ? "déposée, à vérifier par le coordinateur" : c.versionSigneeDisponible() ? "déposée" : "non déposée");
+            if (c.motifRejetSignature() != null) b.append(", dernier fichier signé rejeté : « ").append(c.motifRejetSignature()).append(" »");
+            if (c.encadrant() != null) b.append(", encadrant ").append(c.encadrant());
             if (c.noteFinale() != null) {
                 b.append(", note finale ").append(String.format(java.util.Locale.FRENCH, "%.2f", c.noteFinale())).append("/20");
                 if (c.admis() != null) b.append(c.admis() ? ", admis(e)" : ", ajourné(e)");

@@ -22,7 +22,7 @@ const STATUTS = {
   RETIREE: ["Retirée", "draft"], ANNULEE: ["Annulée", "draft"], EXPIREE: ["Expirée", "draft"],
   A_VALIDER: ["À valider", "wait"], VALIDEE: ["Validée", "ok"], SIGNEE: ["Signée", "ok"],
   VALIDE: ["Validé", "ok"], REFUSE: ["Refusé", "ko"], ACTIF: ["Actif", "ok"], INACTIF: ["Désactivé", "ko"],
-  CONFIRMEE: ["Confirmée", "ok"],
+  CONFIRMEE: ["Confirmée", "ok"], SIGNATURE: ["Signature à vérifier", "wait"],
 };
 export function Statut({ s, label }) {
   const [txt, cls] = STATUTS[s] || [s, "draft"];
@@ -169,21 +169,56 @@ export function Coeur({ actif, onClick }) {
 }
 
 /* ---------- chargement des données ---------- */
+// Référentiels et analyses lourdes : pas besoin de les redemander toutes les minutes
+const FIXES = /^\/api\/(referentiel|plagiat|observatoire|parametres|suivi\/criteres)/;
+const INTERVALLE = 60000;
+
+/**
+ * Charge une adresse de l'API. Les données restent à jour toutes seules : elles sont redemandées, sans
+ * clignotement, quand on revient sur l'onglet et chaque minute (exemple : une offre qui vient d'être validée).
+ */
 export function useApi(chemin, deps = []) {
   const [etat, setEtat] = useState({ data: null, erreur: "", charge: true });
+  const demande = useRef(0); // une réponse en retard ne remplace jamais une plus récente
   const recharger = useCallback(async () => {
+    const n = ++demande.current;
     if (!chemin) return setEtat({ data: null, erreur: "", charge: false });
     setEtat((e) => ({ ...e, charge: true }));
     try {
-      setEtat({ data: await api.get(chemin), erreur: "", charge: false });
+      const data = await api.get(chemin);
+      if (n === demande.current) setEtat({ data, erreur: "", charge: false });
     } catch (err) {
-      setEtat({ data: null, erreur: err.message, charge: false });
+      if (n === demande.current) setEtat({ data: null, erreur: err.message, charge: false });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chemin, ...deps]);
   useEffect(() => {
     recharger();
   }, [recharger]);
+  useEffect(() => {
+    if (!chemin || FIXES.test(chemin)) return undefined;
+    let dernier = Date.now();
+    const actualiser = async () => {
+      if (document.visibilityState !== "visible" || Date.now() - dernier < 5000) return;
+      dernier = Date.now();
+      const n = demande.current;
+      try {
+        const data = await api.get(chemin);
+        // Rien de nouveau : on garde le même objet, la page ne se redessine pas
+        if (n === demande.current) setEtat((e) => (JSON.stringify(e.data) === JSON.stringify(data) ? e : { data, erreur: "", charge: false }));
+      } catch {
+        /* coupure passagère : on garde les données affichées */
+      }
+    };
+    const t = setInterval(actualiser, INTERVALLE);
+    window.addEventListener("focus", actualiser);
+    document.addEventListener("visibilitychange", actualiser);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("focus", actualiser);
+      document.removeEventListener("visibilitychange", actualiser);
+    };
+  }, [chemin]);
   return { ...etat, recharger };
 }
 
@@ -358,9 +393,27 @@ export function Fiche({ statut, titre, onFermer, lignes, children }) {
   );
 }
 
-export function Bouton({ variante = "ghost", icone, children, ...props }) {
+/** Un bouton dont l'action attend le serveur est bloqué pendant l'envoi : un double clic n'envoie pas deux fois. */
+export function Bouton({ variante = "ghost", icone, children, onClick, disabled, ...props }) {
+  const [envoi, setEnvoi] = useState(false);
+  const monte = useRef(true);
+  useEffect(() => {
+    monte.current = true;
+    return () => { monte.current = false; };
+  }, []);
+  const cliquer = onClick && (async (e) => {
+    if (envoi) return;
+    const r = onClick(e);
+    if (typeof r?.then !== "function") return;
+    setEnvoi(true);
+    try {
+      await r;
+    } finally {
+      if (monte.current) setEnvoi(false);
+    }
+  });
   return (
-    <button type="button" className={`co-btn co-btn--${variante}`} {...props}>
+    <button type="button" className={`co-btn co-btn--${variante}`} {...props} onClick={cliquer} disabled={disabled || envoi} aria-busy={envoi || undefined}>
       {icone && CI[icone]} {children}
     </button>
   );

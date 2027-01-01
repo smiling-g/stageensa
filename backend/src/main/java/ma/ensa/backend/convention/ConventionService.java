@@ -2,13 +2,18 @@ package ma.ensa.backend.convention;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import ma.ensa.backend.candidature.Candidature;
+import ma.ensa.backend.candidature.StatutCandidature;
 import ma.ensa.backend.commun.AccesRefuseException;
 import ma.ensa.backend.commun.BusinessException;
 import ma.ensa.backend.commun.Dates;
@@ -22,7 +27,10 @@ import ma.ensa.backend.convention.dto.ConventionRequest;
 import ma.ensa.backend.convention.dto.ConventionResponse;
 import ma.ensa.backend.securite.UtilisateurCourant;
 import ma.ensa.backend.soutenance.SoutenanceRepository;
+import ma.ensa.backend.suivi.Affectation;
 import ma.ensa.backend.suivi.AffectationRepository;
+import ma.ensa.backend.suivi.AffectationService;
+import ma.ensa.backend.suivi.EvaluationTuteurRepository;
 import ma.ensa.backend.transversal.Decision;
 import ma.ensa.backend.transversal.HistoriqueService;
 import ma.ensa.backend.transversal.NotificationService;
@@ -34,10 +42,13 @@ import ma.ensa.backend.utilisateur.Etudiant;
 import ma.ensa.backend.utilisateur.TuteurEntreprise;
 import ma.ensa.backend.utilisateur.TuteurEntrepriseRepository;
 import ma.ensa.backend.utilisateur.Utilisateur;
+import ma.ensa.backend.utilisateur.UtilisateurRepository;
 
 /**
  * Module 4 : conventions de stage (F4.1 à F4.5).
  * Cycle (RG26, diagramme D5) : BROUILLON -> A_VALIDER -> VALIDEE -> SIGNEE, + REFUSEE (motif) et ANNULEE (avant signature).
+ * Précisions ajoutées au sujet : l'encadrant est choisi à la validation ; une convention refusée est corrigée par
+ * l'entreprise (REFUSEE -> BROUILLON) ; le coordinateur vérifie le fichier signé avant le statut SIGNEE.
  */
 @Service
 public class ConventionService {
@@ -54,12 +65,20 @@ public class ConventionService {
     private final AffectationRepository affectationRepository;
     private final SoutenanceRepository soutenanceRepository;
     private final AuthenticiteService authenticiteService;
+    private final AffectationService affectationService;
+    private final EvaluationTuteurRepository evaluationRepository;
+    private final UtilisateurRepository utilisateurRepository;
 
     public ConventionService(ConventionRepository conventionRepository, TuteurEntrepriseRepository tuteurRepository,
             ConventionPdfService pdfService, UtilisateurCourant utilisateurCourant,
             HistoriqueService historiqueService, NotificationService notificationService,
             ParametreService parametreService, AffectationRepository affectationRepository,
-            SoutenanceRepository soutenanceRepository, AuthenticiteService authenticiteService) {
+            SoutenanceRepository soutenanceRepository, AuthenticiteService authenticiteService,
+            AffectationService affectationService, EvaluationTuteurRepository evaluationRepository,
+            UtilisateurRepository utilisateurRepository) {
+        this.affectationService = affectationService;
+        this.evaluationRepository = evaluationRepository;
+        this.utilisateurRepository = utilisateurRepository;
         this.conventionRepository = conventionRepository;
         this.tuteurRepository = tuteurRepository;
         this.pdfService = pdfService;
@@ -108,6 +127,7 @@ public class ConventionService {
             if (!t.getEntreprise().getId().equals(c.getCandidature().getOffre().getEntreprise().getId())) {
                 throw new AccesRefuseException("Ce tuteur n'appartient pas à votre entreprise (RG6)");
             }
+            if (t.estArchive()) throw new BusinessException("Ce tuteur n'est plus dans votre liste : choisissez-en un autre");
             c.setTuteur(t);
         }
         if (req.dateDebut() != null) c.setDateDebut(req.dateDebut());
@@ -115,7 +135,17 @@ public class ConventionService {
         if (req.sujet() != null) c.setSujet(req.sujet().trim());
         if (req.missions() != null) c.setMissions(req.missions().trim());
         c.setGratificationMensuelle(req.gratificationMensuelle());
-        return ConventionResponse.de(c);
+        return reponse(c);
+    }
+
+    /** Après un refus, l'entreprise corrige la convention et la renvoie : REFUSEE -> BROUILLON. L'étudiant garde son stage. */
+    @Transactional
+    public ConventionResponse corriger(Long id) {
+        Convention c = conventionDeLEntreprise(id);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
+        verifierStatut(c, StatutConvention.REFUSEE, "corrigée");
+        c.setStatut(StatutConvention.BROUILLON);
+        return reponse(c);
     }
 
     /** RG25, RG26 : BROUILLON -> A_VALIDER si la convention est complète. */
@@ -140,14 +170,14 @@ public class ConventionService {
         notificationService.notifierCoordinateurs(c.getCandidature().getEtudiant().getFiliere(), "CONVENTION_A_VALIDER",
                 "La convention de " + c.getCandidature().getEtudiant().getNomComplet() + " est à valider.");
         historiqueService.tracer(utilisateurCourant.get(), "Soumission de convention", "Convention n° " + c.getId() + " envoyée au coordinateur");
-        return ConventionResponse.de(c);
+        return reponse(c);
     }
 
     // ===================== Coordinateur =====================
 
-    /** F4.3, F4.4, RG27, RG30 : A_VALIDER -> VALIDEE, numéro CONV-ANNEE-NNNN et PDF. */
+    /** F4.3, F4.4, F5.1, RG27, RG30, RG31 : A_VALIDER -> VALIDEE, encadrant désigné, numéro CONV-ANNEE-NNNN et PDF. */
     @Transactional
-    public ConventionResponse valider(Long id) {
+    public ConventionResponse valider(Long id, Long enseignantId) {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Convention c = conventionDuCoordinateur(id, coord);
         c.getAnneeUniversitaire().verifierOuverte(); // RG48
@@ -156,18 +186,26 @@ public class ConventionService {
         if (!LocalDate.now().isBefore(c.getDateDebut())) {
             throw new BusinessException("Une convention doit être validée avant la date de début du stage (RG27)");
         }
+        // RG31, RG32 : l'encadrant est choisi maintenant, pour que le PDF à signer porte son nom
+        if (enseignantId == null) throw new BusinessException("Choisissez l'encadrant pédagogique du stage (RG31)");
+        Affectation affectation = affectationService.designer(coord, c, enseignantId);
         String prefixe = "CONV-" + LocalDate.now().getYear() + "-";
-        long rang = conventionRepository.countByNumeroStartingWith(prefixe) + 1;
+        // Le numéro suivant le plus grand (et non le nombre de conventions) : jamais deux fois le même, même s'il manque un numéro
+        int rang = conventionRepository.findFirstByNumeroStartingWithOrderByNumeroDesc(prefixe)
+                .map(x -> Integer.parseInt(x.getNumero().substring(prefixe.length()))).orElse(0) + 1;
         c.setNumero(prefixe + String.format("%04d", rang));
         c.setStatut(StatutConvention.VALIDEE);
         c.setMotifRefus(null);
         // RG30 : PDF généré à partir de la version validée, avec son QR code de vérification (ajout)
         emettrePdf(c, LocalDate.now(), true);
         historiqueService.enregistrer(coord, "CONVENTION", c.getId(), Decision.VALIDE, null);
-        String msg = "La convention " + c.getNumero() + " est validée : téléchargez-la, faites-la signer et déposez la version signée.";
-        notificationService.notifier(c.getCandidature().getEtudiant(), "CONVENTION_VALIDEE", msg);
-        notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_VALIDEE", msg);
-        return ConventionResponse.de(c);
+        String msg = "La convention " + c.getNumero() + " est validée. Encadrant pédagogique : "
+                + affectation.getEnseignant().getNomComplet() + ". ";
+        notificationService.notifier(c.getCandidature().getEtudiant(), "CONVENTION_VALIDEE",
+                msg + "Téléchargez-la, faites-la signer et déposez la version signée avant le début du stage.");
+        notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_VALIDEE",
+                msg + "L'étudiant la télécharge et la fait signer.");
+        return reponse(c);
     }
 
     /** F4.3, RG26 : A_VALIDER -> REFUSEE, motif obligatoire. */
@@ -181,29 +219,34 @@ public class ConventionService {
         c.setStatut(StatutConvention.REFUSEE);
         c.setMotifRefus(motif.trim());
         historiqueService.enregistrer(coord, "CONVENTION", c.getId(), Decision.REFUSE, motif.trim());
-        String msg = "La convention de stage « " + c.getSujet() + " » est refusée : " + motif.trim();
-        notificationService.notifier(c.getCandidature().getEtudiant(), "CONVENTION_REFUSEE", msg);
-        notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_REFUSEE", msg);
-        return ConventionResponse.de(c);
+        String msg = "La convention de stage « " + c.getSujet() + " » est refusée : " + motif.trim() + " ";
+        notificationService.notifier(c.getCandidature().getEtudiant(), "CONVENTION_REFUSEE",
+                msg + "L'entreprise doit la corriger ; votre stage reste réservé.");
+        notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_REFUSEE",
+                msg + "Corrigez-la puis envoyez-la de nouveau.");
+        return reponse(c);
     }
 
-    /** RG26 : annulation par le coordinateur, seulement avant la signature. */
+    /** RG26 : annulation par le coordinateur, seulement avant la signature. L'étudiant peut de nouveau postuler. */
     @Transactional
     public ConventionResponse annuler(Long id, String motif) {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Convention c = conventionDuCoordinateur(id, coord);
         c.getAnneeUniversitaire().verifierOuverte(); // RG48
-        if (c.getStatut() == StatutConvention.SIGNEE || c.getStatut() == StatutConvention.REFUSEE
-                || c.getStatut() == StatutConvention.ANNULEE) {
+        if (c.getStatut() == StatutConvention.SIGNEE || c.getStatut() == StatutConvention.ANNULEE) {
             throw new BusinessException("Une convention " + c.getStatut() + " ne peut pas être annulée (RG26)");
         }
         if (vide(motif)) throw new BusinessException("Le motif de l'annulation est obligatoire");
         c.setStatut(StatutConvention.ANNULEE);
         c.setMotifRefus(motif.trim());
+        // Le stage est perdu : sa candidature est annulée et la place de l'offre est libérée
+        c.getCandidature().setStatut(StatutCandidature.ANNULEE);
         historiqueService.enregistrer(coord, "CONVENTION", c.getId(), Decision.REFUSE, "Annulation : " + motif.trim());
         notificationService.notifier(c.getCandidature().getEtudiant(), "CONVENTION_ANNULEE",
-                "La convention de stage « " + c.getSujet() + " » est annulée : " + motif.trim());
-        return ConventionResponse.de(c);
+                "La convention de stage « " + c.getSujet() + " » est annulée : " + motif.trim() + " Vous pouvez de nouveau postuler.");
+        notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_ANNULEE", "La convention de stage de "
+                + c.getCandidature().getEtudiant().getNomComplet() + " est annulée : " + motif.trim());
+        return reponse(c);
     }
 
     /** F4.3 : conventions à valider (filière du coordinateur). */
@@ -211,12 +254,90 @@ public class ConventionService {
     public List<ConventionResponse> aValider() {
         Coordinateur coord = utilisateurCourant.coordinateur();
         return conventionRepository.findByStatutOrderByIdAsc(StatutConvention.A_VALIDER).stream()
-                .filter(c -> concerneFiliere(coord, c)).map(ConventionResponse::de).toList();
+                .filter(c -> concerneFiliere(coord, c)).map(this::reponse).toList();
+    }
+
+    /** RG27, RG31 : le coordinateur a ouvert le fichier déposé et confirme qu'il est signé. VALIDEE -> SIGNEE. */
+    @Transactional
+    public ConventionResponse confirmerSignature(Long id) {
+        Coordinateur coord = utilisateurCourant.coordinateur();
+        Convention c = conventionAvecSignature(id, coord);
+        c.setStatut(StatutConvention.SIGNEE);
+        c.setMotifRejetSignature(null);
+        historiqueService.enregistrer(coord, "CONVENTION", c.getId(), Decision.VALIDE, "Signature vérifiée");
+        String msg = "La convention " + c.getNumero() + " de " + c.getCandidature().getEtudiant().getNomComplet()
+                + " est signée : le stage est officiel.";
+        notificationService.notifier(c.getCandidature().getEtudiant(), "CONVENTION_SIGNEE", msg);
+        notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_SIGNEE", msg);
+        return reponse(c);
+    }
+
+    /** Le fichier déposé n'est pas bon (signature manquante, illisible...) : l'étudiant en dépose un autre. */
+    @Transactional
+    public ConventionResponse rejeterSignature(Long id, String motif) {
+        Coordinateur coord = utilisateurCourant.coordinateur();
+        Convention c = conventionAvecSignature(id, coord);
+        if (vide(motif)) throw new BusinessException("Le motif du rejet est obligatoire");
+        c.setVersionSignee(null);
+        c.setMotifRejetSignature(motif.trim());
+        historiqueService.enregistrer(coord, "CONVENTION", c.getId(), Decision.REFUSE, "Version signée rejetée : " + motif.trim());
+        notificationService.notifier(c.getCandidature().getEtudiant(), "SIGNATURE_REJETEE", "La version signée de la convention "
+                + c.getNumero() + " est rejetée : " + motif.trim() + " Déposez un nouveau fichier.");
+        return reponse(c);
+    }
+
+    private Convention conventionAvecSignature(Long id, Coordinateur coord) {
+        Convention c = conventionDuCoordinateur(id, coord);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
+        if (!c.signatureAVerifier()) throw new BusinessException("Aucune version signée n'est à vérifier pour cette convention (RG26)");
+        return c;
+    }
+
+    /**
+     * F5.1, RG29, RG31 : remplace l'encadrant. Avant la signature, un nouveau PDF remplace l'ancien ;
+     * après la signature, la convention ne change plus et le remplacement est écrit dans un avenant.
+     */
+    @Transactional
+    public Affectation changerEncadrant(Long id, Long enseignantId) {
+        Coordinateur coord = utilisateurCourant.coordinateur();
+        Convention c = conventionDuCoordinateur(id, coord);
+        c.getAnneeUniversitaire().verifierOuverte(); // RG48
+        if (c.getStatut() != StatutConvention.VALIDEE && c.getStatut() != StatutConvention.SIGNEE) {
+            throw new BusinessException("L'encadrant se choisit à la validation de la convention (RG31)");
+        }
+        Enseignant ancien = encadrantDe(c);
+        if (ancien != null && ancien.getId().equals(enseignantId)) return affectationRepository.findByConventionId(id).orElseThrow();
+        String ancienNom = ancien == null ? null : ancien.getNomComplet();
+        Affectation a = affectationService.designer(coord, c, enseignantId);
+        String nouveau = a.getEnseignant().getNomComplet();
+        var etudiant = c.getCandidature().getEtudiant();
+        if (ancien != null) {
+            notificationService.notifier(ancien, "AFFECTATION", "Vous n'encadrez plus " + etudiant.getNomComplet() + " : " + nouveau + " prend le relais.");
+        }
+        if (c.getStatut() == StatutConvention.SIGNEE) {
+            if (ancien != null) {
+                ajouterAvenant(c, "Changement d'encadrant pédagogique", nouveau + " remplace " + ancienNom + ".");
+            }
+            notificationService.notifier(etudiant, "AFFECTATION", "Votre encadrant pédagogique est maintenant " + nouveau
+                    + (ancien == null ? "." : " : un avenant a été ajouté à votre convention."));
+        } else {
+            LocalDate dateValidation = c.getPdf() == null ? LocalDate.now() : c.getPdf().getDateDepot().toLocalDate();
+            emettrePdf(c, dateValidation, true);
+            boolean dejaDeposee = c.getVersionSignee() != null;
+            if (dejaDeposee) {
+                c.setVersionSignee(null);
+                c.setMotifRejetSignature("L'encadrant a changé : la convention à signer a été mise à jour.");
+            }
+            notificationService.notifier(etudiant, "AFFECTATION", "Votre encadrant pédagogique est maintenant " + nouveau
+                    + ". La convention " + c.getNumero() + " a été mise à jour : téléchargez la nouvelle version"
+                    + (dejaDeposee ? " et faites-la signer de nouveau." : " avant de la faire signer."));
+        }
+        return a;
     }
 
     // ===================== Étudiant =====================
 
-    /** F4.5, RG27 : l'étudiant dépose la version signée avant le début du stage. VALIDEE -> SIGNEE. */
+    /** F4.5, RG27 : l'étudiant dépose la version signée avant le début du stage ; le coordinateur la vérifie ensuite. */
     @Transactional
     public ConventionResponse deposerVersionSignee(Long id, MultipartFile fichier) {
         Etudiant etudiant = utilisateurCourant.etudiant();
@@ -226,7 +347,8 @@ public class ConventionService {
             throw new AccesRefuseException("Cette convention ne vous appartient pas (RG6)");
         }
         verifierStatut(c, StatutConvention.VALIDEE, "signée");
-        if (LocalDate.now().isAfter(c.getDateDebut())) {
+        // Après un rejet, l'étudiant peut toujours déposer un nouveau fichier : il avait respecté le délai la première fois
+        if (LocalDate.now().isAfter(c.getDateDebut()) && c.getMotifRejetSignature() == null) {
             throw new BusinessException("La convention signée doit être déposée avant la date de début du stage (RG27)");
         }
         // RG31 : exactement un tuteur et un encadrant pédagogique avant la signature
@@ -235,13 +357,11 @@ public class ConventionService {
             throw new BusinessException("Le coordinateur doit d'abord affecter un encadrant pédagogique (RG31)");
         }
         c.setVersionSignee(Fichiers.pdf(fichier, "Convention signée", TAILLE_MAX_SIGNEE));
-        c.setStatut(StatutConvention.SIGNEE);
-        notificationService.notifierCoordinateurs(etudiant.getFiliere(), "CONVENTION_SIGNEE",
-                "La convention " + c.getNumero() + " de " + etudiant.getNomComplet() + " est signée.");
-        notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_SIGNEE",
-                "La convention " + c.getNumero() + " est signée.");
-        historiqueService.tracer(etudiant, "Convention signée", "Convention " + c.getNumero() + " : version signée déposée");
-        return ConventionResponse.de(c);
+        c.setMotifRejetSignature(null);
+        notificationService.notifierCoordinateurs(etudiant.getFiliere(), "SIGNATURE_A_VERIFIER",
+                etudiant.getNomComplet() + " a déposé la version signée de la convention " + c.getNumero() + " : vérifiez-la.");
+        historiqueService.tracer(etudiant, "Version signée déposée", "Convention " + c.getNumero() + " : à vérifier par le coordinateur");
+        return reponse(c);
     }
 
     // ===================== Avenants =====================
@@ -256,15 +376,19 @@ public class ConventionService {
             throw new AccesRefuseException("Seuls l'entreprise et le coordinateur peuvent ajouter un avenant");
         }
         verifierStatut(c, StatutConvention.SIGNEE, "modifiée par avenant");
-        Avenant a = new Avenant();
-        a.setConvention(c);
-        a.setMotif(req.motif().trim());
-        a.setModification(req.modification().trim());
-        c.getAvenants().add(a);
+        ajouterAvenant(c, req.motif().trim(), req.modification().trim());
         notificationService.notifier(c.getCandidature().getEtudiant(), "AVENANT_AJOUTE",
                 "Un avenant a été ajouté à la convention " + c.getNumero() + " : " + req.motif().trim());
         historiqueService.tracer(u, "Avenant", "Convention " + c.getNumero() + " : " + req.motif());
-        return ConventionResponse.de(c);
+        return reponse(c);
+    }
+
+    private static void ajouterAvenant(Convention c, String motif, String modification) {
+        Avenant a = new Avenant();
+        a.setConvention(c);
+        a.setMotif(motif);
+        a.setModification(modification);
+        c.getAvenants().add(a);
     }
 
     // ===================== Lecture =====================
@@ -278,12 +402,31 @@ public class ConventionService {
         else if (u instanceof Entreprise en) liste = conventionRepository.findByCandidatureOffreEntrepriseIdOrderByIdDesc(en.getId());
         else if (u instanceof Coordinateur co) liste = conventionRepository.findAll().stream().filter(c -> concerneFiliere(co, c)).toList();
         else throw new AccesRefuseException("Accès réservé aux étudiants, entreprises et coordinateurs");
-        return liste.stream().map(ConventionResponse::de).toList();
+        return reponses(liste);
+    }
+
+    /** Une seule requête pour tous les encadrants et une seule pour les évaluations, même pour une longue liste. */
+    @Transactional(readOnly = true)
+    public List<ConventionResponse> reponses(List<Convention> liste) {
+        if (liste.isEmpty()) return List.of();
+        List<Long> ids = liste.stream().map(Convention::getId).toList();
+        Map<Long, Enseignant> encadrants = new HashMap<>();
+        affectationRepository.findByConventionIdIn(ids).forEach(a -> encadrants.put(a.getConvention().getId(), a.getEnseignant()));
+        Set<Long> evaluees = new HashSet<>(evaluationRepository.conventionsEvaluees(ids));
+        return liste.stream().map(c -> ConventionResponse.de(c, encadrants.get(c.getId()), evaluees.contains(c.getId()))).toList();
+    }
+
+    private ConventionResponse reponse(Convention c) {
+        return reponses(List.of(c)).get(0);
+    }
+
+    private Enseignant encadrantDe(Convention c) {
+        return affectationRepository.findByConventionId(c.getId()).map(Affectation::getEnseignant).orElse(null);
     }
 
     @Transactional(readOnly = true)
     public ConventionResponse detail(Long id) {
-        return ConventionResponse.de(conventionVisible(id));
+        return reponse(conventionVisible(id));
     }
 
     @Transactional
@@ -304,7 +447,10 @@ public class ConventionService {
     /** PDF de la convention avec son code et son QR code de vérification, enregistré dans le registre des documents. */
     private Fichier emettrePdf(Convention c, LocalDate dateValidation, boolean remplacerAnciens) {
         var verification = authenticiteService.nouvelleVerification();
-        byte[] octets = pdfService.generer(c, verification, dateValidation);
+        var filiere = c.getCandidature().getEtudiant().getFiliere();
+        String coordinateur = utilisateurRepository.coordinateursDeLaFiliere(filiere.getId()).stream().findFirst()
+                .map(Coordinateur::getNomComplet).orElse(null);
+        byte[] octets = pdfService.generer(c, encadrantDe(c), coordinateur, verification, dateValidation);
         Fichier f = new Fichier(c.getNumero() + ".pdf", "application/pdf", octets);
         c.setPdf(f);
         authenticiteService.enregistrer(verification, TypeDocument.CONVENTION, c, octets, remplacerAnciens);
@@ -331,8 +477,11 @@ public class ConventionService {
                 var etudiant = c.getCandidature().getEtudiant();
                 String msg = "La convention de " + etudiant.getNomComplet() + " (stage du " + Dates.jour(c.getDateDebut())
                         + ") n'est pas encore signée (RG28).";
-                notificationService.notifier(etudiant, "CONVENTION_NON_SIGNEE", msg);
-                notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_NON_SIGNEE", msg);
+                // Version signée déjà déposée : seul le coordinateur a encore quelque chose à faire
+                if (!c.signatureAVerifier()) {
+                    notificationService.notifier(etudiant, "CONVENTION_NON_SIGNEE", msg);
+                    notificationService.notifier(c.getCandidature().getOffre().getEntreprise(), "CONVENTION_NON_SIGNEE", msg);
+                }
                 notificationService.notifierCoordinateurs(etudiant.getFiliere(), "CONVENTION_NON_SIGNEE", msg);
                 c.setAlerteEnvoyee(true);
                 n++;

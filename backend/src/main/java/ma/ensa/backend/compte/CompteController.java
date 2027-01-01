@@ -38,8 +38,8 @@ public class CompteController {
     }
 
     @GetMapping
-    public List<UtilisateurResponse> lister(@RequestParam(required = false) Role role) {
-        return compteService.lister(role);
+    public List<UtilisateurResponse> lister(@RequestParam(required = false) Role role, @RequestParam(required = false) Long anneeId) {
+        return compteService.lister(role, anneeId);
     }
 
     @GetMapping("/{id}")
@@ -91,8 +91,8 @@ public class CompteController {
     }
 
     @GetMapping("/liste-ecole")
-    public List<ReferenceResponse> listeEcole() {
-        return compteService.listeEcole();
+    public List<ReferenceResponse> listeEcole(@RequestParam(required = false) Long anneeId) {
+        return compteService.listeEcole(anneeId);
     }
 
     @PostMapping(path = "/liste-ecole", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

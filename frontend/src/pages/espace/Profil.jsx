@@ -4,7 +4,8 @@ import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { LIMITE_MO } from "../../services/fichiers";
 import { SECTEURS, VILLES } from "../../services/register";
-import { Bouton, BoutonPdf, Carte, Champ, EnTete, Tableau, useApi, useToast } from "./ui";
+import { confirmer } from "./confirmer";
+import { Bouton, BoutonPdf, Carte, Champ, Chargement, EnTete, Fenetre, Recherche, Tableau, useApi, useToast } from "./ui";
 
 function MotDePasse({ action }) {
   const [f, setF] = useState({ ancien: "", nouveau: "", confirmation: "" });
@@ -132,8 +133,6 @@ function ProfilEntreprise({ moi, setMoi, action }) {
   useEffect(() => {
     if (moi) setF({ raisonSociale: moi.raisonSociale || "", secteur: moi.secteur || "", ville: moi.ville || "", responsable: moi.responsable || "" });
   }, [moi]);
-  const tuteurs = useApi("/api/tuteurs");
-  const [t, setT] = useState({ nom: "", prenom: "", email: "", telephone: "", fonction: "" });
   const secteurs = SECTEURS.includes(f.secteur) || !f.secteur ? SECTEURS : [f.secteur, ...SECTEURS];
   const villes = VILLES.includes(f.ville) || !f.ville ? VILLES : [f.ville, ...VILLES];
   return (
@@ -150,32 +149,67 @@ function ProfilEntreprise({ moi, setMoi, action }) {
         </div>
         <LogoEntreprise moi={moi} setMoi={setMoi} action={action} />
       </Carte>
-      <Carte titre="Tuteurs en entreprise" extra={<small>désignés dans les conventions</small>}>
-        <Tableau
-          colonnes={[{ label: "Tuteur", cell: (x) => <><strong>{x.prenom} {x.nom}</strong><small>{x.email}</small></> }, { label: "Fonction", cell: (x) => x.fonction || "—" }]}
-          lignes={tuteurs.data}
-          compact
-          vide="Aucun tuteur : ajoutez-en un pour compléter vos conventions."
-        />
-        <form
-          className="es-form es-section"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (await action(() => api.post("/api/tuteurs", t), "Tuteur ajouté.")) {
-              setT({ nom: "", prenom: "", email: "", telephone: "", fonction: "" });
-              tuteurs.recharger();
-            }
-          }}
-        >
-          <Champ label="Prénom"><input required value={t.prenom} onChange={(e) => setT({ ...t, prenom: e.target.value })} /></Champ>
-          <Champ label="Nom"><input required value={t.nom} onChange={(e) => setT({ ...t, nom: e.target.value })} /></Champ>
-          <Champ label="E-mail"><input type="email" required value={t.email} onChange={(e) => setT({ ...t, email: e.target.value })} /></Champ>
-          <Champ label="Téléphone"><input value={t.telephone} onChange={(e) => setT({ ...t, telephone: e.target.value })} /></Champ>
-          <Champ label="Fonction" large><input value={t.fonction} onChange={(e) => setT({ ...t, fonction: e.target.value })} /></Champ>
-          <div><button className="co-btn co-btn--primary" type="submit">Ajouter le tuteur</button></div>
-        </form>
-      </Carte>
+      <Tuteurs action={action} />
     </div>
+  );
+}
+
+const TUTEUR_VIDE = { nom: "", prenom: "", email: "", telephone: "", fonction: "" };
+
+/** Tuteurs de l'entreprise : ajout sans doublon, correction, suppression (refusée pendant un stage). */
+function Tuteurs({ action }) {
+  const tuteurs = useApi("/api/tuteurs");
+  const [form, setForm] = useState(null); // null : fermé ; sans id : ajout ; avec id : correction
+  const [q, setQ] = useState("");
+  const liste = (tuteurs.data || []).filter((x) => [x.prenom, x.nom, x.email, x.fonction].join(" ").toLowerCase().includes(q.trim().toLowerCase()));
+  const supprimer = async (x) => {
+    const nom = `${x.prenom || ""} ${x.nom}`.trim();
+    if (!(await confirmer("S'il a déjà suivi des stages terminés, il quitte seulement votre liste : ses anciennes conventions gardent son nom.", { titre: `Supprimer ${nom} ?`, libelle: "Supprimer", danger: true }))) return;
+    if (await action(() => api.del(`/api/tuteurs/${x.id}`), "Tuteur supprimé de votre liste.")) tuteurs.recharger();
+  };
+  return (
+    <Carte titre="Tuteurs en entreprise" extra={<Bouton variante="primary" onClick={() => setForm({ ...TUTEUR_VIDE })}>Ajouter un tuteur</Bouton>}>
+      {(tuteurs.data || []).length > 5 && <Recherche valeur={q} onChange={setQ} placeholder="Nom, fonction…" />}
+      <Chargement etat={tuteurs}>
+        {() => (
+          <Tableau
+            colonnes={[
+              { label: "Tuteur", cell: (x) => <><strong>{x.prenom} {x.nom}</strong><small>{[x.fonction, x.email, x.telephone].filter(Boolean).join(" · ") || "—"}</small></> },
+              { label: "Actions", cell: (x) => <div className="es-inline"><Bouton onClick={() => setForm({ ...TUTEUR_VIDE, ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v ?? ""])) })}>Modifier</Bouton><Bouton variante="danger" onClick={() => supprimer(x)}>Supprimer</Bouton></div> },
+            ]}
+            lignes={liste}
+            compact
+            vide="Aucun tuteur : ajoutez-en un pour compléter vos conventions."
+          />
+        )}
+      </Chargement>
+      {form && (
+        <FormTuteur tuteur={form} onFermer={() => setForm(null)}
+          onValider={async ({ id, ...corps }) => {
+            const ok = await action(() => (id ? api.put(`/api/tuteurs/${id}`, corps) : api.post("/api/tuteurs", corps)), id ? "Tuteur modifié." : "Tuteur ajouté.");
+            if (ok) (setForm(null), tuteurs.recharger());
+          }} />
+      )}
+    </Carte>
+  );
+}
+
+function FormTuteur({ tuteur, onFermer, onValider }) {
+  const [t, setT] = useState(tuteur);
+  const [erreur, setErreur] = useState("");
+  const maj = (k) => (e) => (setT({ ...t, [k]: e.target.value }), setErreur(""));
+  const valider = () => (!t.nom.trim() || !t.prenom.trim() || !t.email.trim() ? setErreur("Le prénom, le nom et l'e-mail sont obligatoires.") : onValider(t));
+  return (
+    <Fenetre titre={t.id ? "Modifier le tuteur" : "Nouveau tuteur"} onFermer={onFermer}
+      pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="primary" icone="check" onClick={valider}>{t.id ? "Enregistrer" : "Ajouter"}</Bouton></>}>
+      <div className="es-form">
+        <Champ label="Prénom"><input value={t.prenom} onChange={maj("prenom")} /></Champ>
+        <Champ label="Nom"><input value={t.nom} onChange={maj("nom")} /></Champ>
+        <Champ label="E-mail"><input type="email" value={t.email} onChange={maj("email")} /></Champ>
+        <Champ label="Téléphone"><input value={t.telephone} onChange={maj("telephone")} /></Champ>
+        <Champ label="Fonction" large erreur={erreur}><input value={t.fonction} onChange={maj("fonction")} /></Champ>
+      </div>
+    </Fenetre>
   );
 }
 

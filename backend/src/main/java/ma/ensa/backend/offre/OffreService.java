@@ -77,7 +77,7 @@ public class OffreService {
     @Transactional(readOnly = true)
     public List<OffreResponse.EntrepriseResume> entreprisesDuCatalogue() {
         Specification<Offre> spec = Specification.allOf(OffreSpecifications.visibles(),
-                OffreSpecifications.pourFiliere(filiereDeLEtudiant()));
+                OffreSpecifications.pourFiliere(filiereDeLEtudiant()), OffreSpecifications.parmiTypes(typesDeLEtudiant()));
         return offreRepository.findAll(spec).stream()
                 .map(o -> o.getEntreprise())
                 .distinct()
@@ -88,20 +88,28 @@ public class OffreService {
 
     /**
      * F2.4 : catalogue paginé avec filtres. RG11 : seulement les offres visibles. Un étudiant ne voit que les offres
-     * de sa filière (tous types, quelle que soit son année) validées par le coordinateur de sa filière.
+     * de sa filière, validées par son coordinateur, pour son année d'étude et les suivantes (RG16 renforcée).
      */
     @Transactional(readOnly = true)
     public PageResponse<OffreResponse> catalogue(TypeOffre type, String ville, Long entrepriseId, Long competenceId,
             Long filiereId, String motCle, int page, int taille) {
+        return catalogue(type, ville, entrepriseId, competenceId, filiereId, null, motCle, page, taille);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<OffreResponse> catalogue(TypeOffre type, String ville, Long entrepriseId, Long competenceId,
+            Long filiereId, Integer dureeMois, String motCle, int page, int taille) {
         Long filiereEtudiant = filiereDeLEtudiant();
         if (filiereEtudiant != null) filiereId = filiereEtudiant;
         Specification<Offre> spec = Specification.allOf(
                 OffreSpecifications.visibles(),
+                OffreSpecifications.parmiTypes(typesDeLEtudiant()),
                 OffreSpecifications.deType(type),
                 OffreSpecifications.aVille(ville),
                 OffreSpecifications.deEntreprise(entrepriseId),
                 OffreSpecifications.exigeCompetence(competenceId),
                 OffreSpecifications.pourFiliere(filiereId),
+                OffreSpecifications.deDuree(dureeMois),
                 OffreSpecifications.contient(motCle));
         var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(taille, 1), 50),
                 Sort.by("dateLimite").ascending());
@@ -109,8 +117,8 @@ public class OffreService {
     }
 
     /**
-     * Valeur ajoutée « Recommandé pour vous » : les offres visibles (RG11) de la filière de l'étudiant, PFE seulement en
-     * dernière année (RG16), auxquelles il n'a pas encore postulé (RG15), classées par taux de compatibilité avec ses
+     * Valeur ajoutée « Recommandé pour vous » : les offres visibles (RG11) de la filière de l'étudiant, du type
+     * de stage de son année (RG16), auxquelles il n'a pas encore postulé (RG15), classées par taux de compatibilité avec ses
      * compétences puis par date limite la plus proche. Seules les offres compatibles à au moins 1 % sont proposées.
      */
     @Transactional(readOnly = true)
@@ -121,7 +129,7 @@ public class OffreService {
                 OffreSpecifications.visibles(),
                 OffreSpecifications.pourFiliere(etudiant.getFiliere().getId()));
         return offreRepository.findAll(spec).stream()
-                .filter(o -> o.getType() != TypeOffre.PFE || etudiant.estEnDerniereAnnee())
+                .filter(o -> o.getType() == etudiant.typeDeStage())
                 .filter(o -> !candidatureRepository.existsByEtudiantIdAndOffreId(etudiant.getId(), o.getId()))
                 .map(o -> new Score(o, Compatibilite.taux(etudiant.getCompetences(), o.getCompetences())))
                 .filter(s -> s.taux() != null && s.taux() > 0)
@@ -143,8 +151,8 @@ public class OffreService {
         var u = utilisateurCourant.get();
         boolean proprietaire = u instanceof Entreprise e && e.getId().equals(offre.getEntreprise().getId());
         boolean coordinateur = u instanceof Coordinateur;
-        if (u instanceof Etudiant etudiant && !offre.estVisiblePour(etudiant.getFiliere())) {
-            throw new ResourceNotFoundException("Offre introuvable ou non publiée pour votre filière (RG11)");
+        if (u instanceof Etudiant etudiant && !offre.estVisiblePour(etudiant)) {
+            throw new ResourceNotFoundException("Offre introuvable ou non publiée pour votre filière et votre année (RG11)");
         }
         if (!proprietaire && !coordinateur && !offre.estVisible()) {
             throw new ResourceNotFoundException("Offre introuvable ou non publiée (RG11)");
@@ -372,6 +380,10 @@ public class OffreService {
     // Filière de l'utilisateur connecté s'il est étudiant, sinon null (pas de restriction)
     private Long filiereDeLEtudiant() {
         return utilisateurCourant.estConnecte() && utilisateurCourant.get() instanceof Etudiant e && e.getFiliere() != null ? e.getFiliere().getId() : null;
+    }
+
+    private List<TypeOffre> typesDeLEtudiant() {
+        return utilisateurCourant.estConnecte() && utilisateurCourant.get() instanceof Etudiant e ? e.typesVisibles() : null;
     }
 
     // ===================== Système (appelé par le scheduler) =====================

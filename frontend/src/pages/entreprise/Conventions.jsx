@@ -2,20 +2,29 @@
 import { useState } from "react";
 import { api } from "../../services/api";
 import { DetailConvention, Etapes } from "../etudiant/Convention";
-import { Bouton, Champ, Chargement, EnTete, Fenetre, Fiche, Maitre, Statut, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
+import { etatConvention } from "../espace/filtresConventions";
+import { FILTRES_CONVENTION, useFiltresConventions } from "../espace/filtresConventions";
+import { BarreFiltres } from "../espace/Filtrage";
+import { Bouton, Champ, Chargement, EnTete, Fenetre, Fiche, Filtres, Maitre, Statut, Tableau, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 
 export default function Conventions() {
   const etat = useApi("/api/conventions/mes-conventions");
   const [sel, setSel] = useState(null);
   const [form, setForm] = useState(null);
   const { action, montrer, element } = useToast();
-  const c = (etat.data || []).find((x) => x.id === sel);
+  const [onglet, setOnglet] = useState("ALL");
+  const toutes = etat.data || [];
+  const c = toutes.find((x) => x.id === sel);
   const recharger = () => etat.recharger();
+  const f = useFiltresConventions(toutes.filter((x) => onglet === "ALL" || etatConvention(x) === onglet), { entreprise: false });
   return (
     <>
-      <EnTete titre="Conventions de stage" sous="Complétez le tuteur, la période, le sujet et les missions, puis soumettez au coordinateur." />
+      <EnTete titre="Conventions de stage" sous="Complétez la convention, puis envoyez-la au coordinateur." />
+      <BarreFiltres {...f.barre} placeholder="Étudiant, numéro, sujet…">
+        <Filtres options={FILTRES_CONVENTION} valeur={onglet} onChange={setOnglet} compte={(k) => (k === "ALL" ? toutes.length : toutes.filter((x) => etatConvention(x) === k).length)} />
+      </BarreFiltres>
       <Chargement etat={etat}>
-        {(liste) => (
+        {() => (
           <Maitre
             ouvert={!!c}
             onFermer={() => setSel(null)}
@@ -25,21 +34,24 @@ export default function Conventions() {
                   { label: "Convention", cell: (x) => <><strong>{x.numero || "N° à la validation"}</strong><small>{x.etudiant} · {x.offre}</small></> },
                   { label: "Type", cell: (x) => <TypeOffre t={x.type} /> },
                   { label: "Début", cell: (x) => fmtDate(x.dateDebut) },
-                  { label: "Statut", cell: (x) => <Statut s={x.statut} /> },
+                  { label: "Statut", cell: (x) => <Statut s={etatConvention(x)} /> },
                 ]}
-                lignes={liste}
+                lignes={f.lignes}
                 selection={sel}
                 onSelect={(x) => setSel(x.id)}
-                vide="Aucune convention : elles apparaissent quand un étudiant confirme son stage."
+                vide="Aucune convention ici : elles apparaissent quand un étudiant confirme son stage."
               />
             }
             detail={
               c && (
-                <Fiche statut={<Statut s={c.statut} />} titre={`${c.etudiant} · ${c.offre}`} onFermer={() => setSel(null)}>
+                <Fiche statut={<Statut s={etatConvention(c)} />} titre={`${c.etudiant} · ${c.offre}`} onFermer={() => setSel(null)}>
                   <Etapes statut={c.statut} />
+                  {c.statut === "REFUSEE" && <p className="es-alert es-alert--ko">Refusée par le coordinateur : {c.motifRefus}<br />Corrigez-la puis envoyez-la de nouveau ; l'étudiant garde son stage.</p>}
+                  {c.statut === "BROUILLON" && c.motifRefus && <p className="es-alert">À corriger : {c.motifRefus}</p>}
                   <DetailConvention c={c} montrer={montrer} />
                   <footer className="co-actions">
                     <div className="co-actions__row">
+                      {c.statut === "REFUSEE" && <Bouton variante="primary" onClick={async () => (await action(() => api.post(`/api/conventions/${c.id}/corriger`), "Convention rouverte : corrigez-la puis envoyez-la.")) && (recharger(), setForm({ type: "completer" }))}>Corriger et renvoyer</Bouton>}
                       {c.statut === "BROUILLON" && <Bouton onClick={() => setForm({ type: "completer" })}>Compléter</Bouton>}
                       {c.statut === "BROUILLON" && <Bouton variante="primary" onClick={async () => (await action(() => api.post(`/api/conventions/${c.id}/soumettre`), "Convention envoyée au coordinateur.")) && recharger()}>Soumettre au coordinateur</Bouton>}
                       {c.statut === "SIGNEE" && <Bouton onClick={() => setForm({ type: "avenant" })}>Ajouter un avenant</Bouton>}

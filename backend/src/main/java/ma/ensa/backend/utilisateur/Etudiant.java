@@ -1,5 +1,6 @@
 package ma.ensa.backend.utilisateur;
 
+import ma.ensa.backend.offre.TypeOffre;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -56,6 +57,18 @@ public class Etudiant extends Utilisateur {
     // RG16 : dernière année de la filière
     public boolean estEnDerniereAnnee() {
         return filiere != null && anneeEtude >= filiere.getNombreAnnees();
+    }
+
+    /** Le type de stage de son année : initiation (3e année), été (4e), PFE (5e). */
+    public TypeOffre typeDeStage() {
+        int reste = filiere == null ? 2 : Math.max(0, Math.min(2, filiere.getNombreAnnees() - anneeEtude));
+        return java.util.Arrays.stream(TypeOffre.values()).filter(t -> t.getAnneesAvantLaFin() == reste).findFirst().orElseThrow();
+    }
+
+    /** RG16 renforcée : il voit les offres de son année et des années suivantes, jamais celles des années passées. */
+    public java.util.List<TypeOffre> typesVisibles() {
+        int reste = typeDeStage().getAnneesAvantLaFin();
+        return java.util.Arrays.stream(TypeOffre.values()).filter(t -> t.getAnneesAvantLaFin() <= reste).toList();
     }
 
     @Override

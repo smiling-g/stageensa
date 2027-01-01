@@ -3,6 +3,7 @@ import { api } from "../../services/api";
 import { LIMITE_MO } from "../../services/fichiers";
 import { BoutonPdf, Carte, Chargement, EnTete, EtapesConvention, Statut, TypeOffre, fmtDate, useApi, useToast } from "../espace/ui";
 import { libelle } from "../espace/libelles";
+import { etatConvention } from "../espace/filtresConventions";
 
 export const ETAPES = ["BROUILLON", "A_VALIDER", "VALIDEE", "SIGNEE"];
 export function Etapes({ statut }) {
@@ -16,9 +17,10 @@ export function DetailConvention({ c, montrer }) {
       <dl className="co-dl">
         {[["Numéro", c.numero || "attribué à la validation"], ["Étudiant", `${c.etudiant} (${c.filiere})`], ["Entreprise", c.entreprise],
           ["Tuteur", c.tuteur ? `${c.tuteur.prenom} ${c.tuteur.nom}${c.tuteur.fonction ? ", " + c.tuteur.fonction : ""}` : "à désigner par l'entreprise"],
+          ["Encadrant pédagogique", c.encadrant || "choisi par le coordinateur à la validation"],
           ["Période", c.dateDebut ? `${fmtDate(c.dateDebut)} → ${fmtDate(c.dateFin)}` : "—"], ["Sujet", c.sujet], ["Missions", c.missions],
           ["Gratification", c.gratificationMensuelle ? `${Number(c.gratificationMensuelle).toLocaleString("fr-FR")} MAD / mois` : "Aucune"],
-          ["Année", c.anneeUniversitaire], c.motifRefus && ["Motif du refus", c.motifRefus],
+          ["Année", c.anneeUniversitaire], c.motifRefus && [c.statut === "ANNULEE" ? "Motif de l'annulation" : "Motif du refus", c.motifRefus], c.motifRejetSignature && ["Version signée rejetée", c.motifRejetSignature],
           c.noteFinale != null && ["Note finale", `${c.noteFinale} / 20 · ${c.admis ? "admis" : "non admis"}${c.mention ? " · " + libelle(c.mention) : ""}`],
         ].filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd style={{ whiteSpace: "pre-line" }}>{v || "—"}</dd></div>)}
       </dl>
@@ -42,25 +44,28 @@ export default function Convention() {
   const deposer = async (c, e) => {
     const fichier = e.target.files[0];
     if (!fichier) return;
-    if (await action(() => api.envoyer(`/api/conventions/${c.id}/version-signee`, { fichier }), "Version signée déposée : la convention est SIGNÉE.")) etat.recharger();
+    if (await action(() => api.envoyer(`/api/conventions/${c.id}/version-signee`, { fichier }), "Version signée déposée : le coordinateur va la vérifier.")) etat.recharger();
     e.target.value = "";
   };
   return (
     <>
-      <EnTete titre="Ma convention de stage" sous="Créée automatiquement à la confirmation du stage, complétée par l'entreprise puis validée par le coordinateur." />
+      <EnTete titre="Ma convention de stage" sous="Complétée par l'entreprise, validée par le coordinateur, signée, puis vérifiée." />
       <Chargement etat={etat}>
         {(liste) =>
           liste.length === 0 ? (
             <Carte><p className="co-empty co-empty--big">Aucune convention pour l'instant. Confirmez une candidature acceptée pour la créer.</p></Carte>
           ) : (
             liste.map((c) => (
-              <Carte key={c.id} titre={<span className="es-inline">{c.offre} <TypeOffre t={c.type} /></span>} extra={<Statut s={c.statut} />} className="es-section">
+              <Carte key={c.id} titre={<span className="es-inline">{c.offre} <TypeOffre t={c.type} /></span>} extra={<Statut s={etatConvention(c)} />} className="es-section">
                 <Etapes statut={c.statut} />
-                {c.statut === "BROUILLON" && <p className="es-alert">L'entreprise doit compléter la convention (tuteur, période, sujet, missions) puis la soumettre au coordinateur.</p>}
+                {c.statut === "BROUILLON" && <p className="es-alert">L'entreprise complète la convention, puis l'envoie au coordinateur.</p>}
                 {c.statut === "A_VALIDER" && <p className="es-alert">La convention attend la validation du coordinateur.</p>}
-                {c.statut === "VALIDEE" && (
-                  <div className="es-alert es-alert--ok">
-                    Convention validée : téléchargez le PDF et faites-le signer. Déposez la version signée avant le {fmtDate(c.dateDebut)}, une fois votre encadrant pédagogique affecté par le coordinateur.
+                {c.statut === "REFUSEE" && <p className="es-alert es-alert--ko">Le coordinateur a refusé la convention. L'entreprise doit la corriger : votre stage reste réservé.</p>}
+                {c.statut === "ANNULEE" && <p className="es-alert es-alert--ko">Cette convention est annulée : vous pouvez de nouveau postuler.</p>}
+                {c.signatureAVerifier && <p className="es-alert es-alert--ok">Version signée déposée : le coordinateur la vérifie.</p>}
+                {c.statut === "VALIDEE" && !c.signatureAVerifier && (
+                  <div className={`es-alert ${c.motifRejetSignature ? "es-alert--ko" : "es-alert--ok"}`}>
+                    {c.motifRejetSignature ? `${c.motifRejetSignature} Déposez un nouveau fichier signé.` : `Téléchargez le PDF, faites-le signer, puis déposez la version signée avant le ${fmtDate(c.dateDebut)}.`}
                     <div className="es-actions">
                       <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>
                         Déposer la version signée (PDF)

@@ -4,11 +4,17 @@ import { useOutletContext } from "react-router-dom";
 import { api } from "../../services/api";
 import { CI } from "../coordinator/coordIcons";
 import { controleTaille, LIMITE_MO, tailleLisible } from "../../services/fichiers";
-import { Bouton, Carte, Champ, Coeur, Compatibilite, EnTete, Fenetre, Filtres, Rebours, Recherche, TYPES_OFFRE, TypeOffre, fmtDate, pluriel, tauxCompatibilite, useApi, useToast } from "../espace/ui";
+import { BarreFiltres } from "../espace/Filtrage";
+import { Bouton, Carte, Champ, Coeur, Compatibilite, EnTete, Fenetre, Filtres, Rebours, TYPES_OFFRE, TypeOffre, fmtDate, pluriel, tauxCompatibilite, useApi, useToast } from "../espace/ui";
+
+const AUCUN = { q: "", type: "", ville: "", entrepriseId: "", competenceId: "", duree: "" };
+// Chaque année voit les offres de son stage et des années suivantes ; elle postule seulement aux siennes
+const ORDRE = ["STAGE_INITIATION", "STAGE_ETE", "PFE"];
+const ANNEE = { STAGE_INITIATION: "3e année", STAGE_ETE: "4e année", PFE: "5e année" };
 
 export default function Offres() {
   const { moi } = useOutletContext();
-  const [filtres, setFiltres] = useState({ q: "", type: "", ville: "", entrepriseId: "", competenceId: "" });
+  const [filtres, setFiltres] = useState(AUCUN);
   const [page, setPage] = useState(0);
   const [q, setQ] = useState("");
   useEffect(() => {
@@ -30,10 +36,12 @@ export default function Offres() {
   const favorisIds = useApi("/api/favoris/ids");
   const favorisListe = useApi("/api/favoris");
   const [vue, setVue] = useState("toutes");
-  const [tri, setTri] = useState("recent");
+  const [tri, setTri] = useState("limite");
+  const typesVisibles = ORDRE.slice(Math.max(0, ORDRE.indexOf(moi?.typeDeStage)));
+  const monStage = (mes.data || []).find((c) => c.confirmee);
   const estFavori = (id) => (favorisIds.data || []).includes(id);
   const basculerFavori = async (o) => {
-    const ok = await action(() => (estFavori(o.id) ? api.del(`/api/favoris/${o.id}`) : api.post(`/api/favoris/${o.id}`)), estFavori(o.id) ? "Retirée des favoris." : "Ajoutée à vos favoris ❤");
+    const ok = await action(() => (estFavori(o.id) ? api.del(`/api/favoris/${o.id}`) : api.post(`/api/favoris/${o.id}`)), estFavori(o.id) ? "Retirée des favoris." : "Ajoutée à vos favoris.");
     if (ok) (favorisIds.recharger(), favorisListe.recharger());
   };
   const taux = (o) => tauxCompatibilite(moi?.competenceIds, o.competences);
@@ -44,20 +52,24 @@ export default function Offres() {
 
   return (
     <>
-      <EnTete titre="Offres de stage et de PFE" sous="Seules les offres publiées dont la date limite n'est pas dépassée sont affichées." />
-      <div className="co-toolbar">
-        <Filtres options={[{ id: "toutes", label: "Toutes les offres" }, { id: "favoris", label: "❤ Mes favoris" }]} valeur={vue} onChange={setVue}
+      <EnTete titre="Offres de stage et de PFE" sous={moi?.typeDeStage ? `En ${moi.anneeEtude}e année, vous postulez aux offres « ${TYPES_OFFRE[moi.typeDeStage]} ».` : ""} />
+      {monStage && <p className="es-alert es-alert--ok">Votre stage « {monStage.offre.titre} » est confirmé : vous pouvez consulter les offres, mais plus postuler cette année.</p>}
+      <BarreFiltres q={q} onQ={setQ} placeholder="Mot-clé, entreprise…" tri={tri} onTri={setTri}
+        tris={[{ id: "limite", label: "Date limite proche" }, { id: "compatibilite", label: "Plus compatibles" }]}
+        valeurs={filtres} onValeur={(id, v) => (setFiltres((f) => ({ ...f, [id]: v })), setPage(0))}
+        onEffacer={() => (setFiltres(AUCUN), setQ(""), setPage(0))}
+        champs={vue === "favoris" ? [] : [
+          { id: "type", label: "Type de stage", options: typesVisibles.length > 1 ? typesVisibles.map((t) => [t, TYPES_OFFRE[t]]) : [] },
+          { id: "ville", label: "Ville", type: "texte", exemple: "Ex. Rabat" },
+          { id: "entrepriseId", label: "Entreprise", tous: "Toutes", options: (entreprises.data || []).map((x) => [String(x.id), x.raisonSociale]) },
+          { id: "competenceId", label: "Compétence", tous: "Toutes", options: (competences.data || []).map((c) => [String(c.id), c.nom]) },
+          { id: "duree", label: "Durée", tous: "Toutes", options: [1, 2, 3, 4, 5, 6].map((m) => [String(m), `${m} mois`]) },
+        ]}>
+        <Filtres options={[{ id: "toutes", label: "Toutes les offres" }, { id: "favoris", label: "Mes favoris" }]} valeur={vue} onChange={setVue}
           compte={(id) => (id === "favoris" ? favorisIds.data?.length || 0 : etat.data?.totalElements ?? "")} />
-        <label className="es-inline es-muted">Trier par
-          <select className="es-input" style={{ width: "auto" }} value={tri} onChange={(e) => setTri(e.target.value)}>
-            <option value="recent">Plus récentes</option>
-            <option value="compatibilite">Compatibilité avec mon profil</option>
-            <option value="limite">Date limite la plus proche</option>
-          </select>
-        </label>
-      </div>
-      {vue === "toutes" && recos.data?.length > 0 && (
-        <Carte titre="⭐ Recommandé pour vous" extra={<small>offres de votre filière les plus proches de vos compétences</small>} className="es-reco">
+      </BarreFiltres>
+      {vue === "toutes" && !monStage && recos.data?.length > 0 && (
+        <Carte titre="Recommandé pour vous" extra={<small>selon vos compétences</small>} className="es-reco">
           <div className="es-reco__liste">
             {recos.data.map(({ offre: o, compatibilite }) => (
               <button key={o.id} type="button" className="es-reco__item" onClick={() => setOuverte(o)}>
@@ -73,24 +85,6 @@ export default function Offres() {
         </Carte>
       )}
       {!moi?.competenceIds?.length && <p className="es-alert">Ajoutez vos compétences dans « Mon profil » pour voir votre taux de compatibilité avec chaque offre.</p>}
-      {vue === "toutes" && <div className="co-toolbar">
-        <div className="es-inline">
-          <select className="es-input" style={{ width: "auto" }} value={filtres.type} onChange={(e) => (setFiltres({ ...filtres, type: e.target.value }), setPage(0))}>
-            <option value="">Tous les types</option>
-            {Object.entries(TYPES_OFFRE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-          <input className="es-input" style={{ width: 150 }} placeholder="Ville" value={filtres.ville} onChange={(e) => (setFiltres({ ...filtres, ville: e.target.value }), setPage(0))} />
-          <select className="es-input" style={{ width: "auto" }} value={filtres.entrepriseId} onChange={(e) => (setFiltres({ ...filtres, entrepriseId: e.target.value }), setPage(0))}>
-            <option value="">Toutes les entreprises</option>
-            {(entreprises.data || []).map((x) => <option key={x.id} value={x.id}>{x.raisonSociale}</option>)}
-          </select>
-          <select className="es-input" style={{ width: "auto" }} value={filtres.competenceId} onChange={(e) => (setFiltres({ ...filtres, competenceId: e.target.value }), setPage(0))}>
-            <option value="">Toutes les compétences</option>
-            {(competences.data || []).map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
-          </select>
-        </div>
-        <Recherche valeur={q} onChange={setQ} placeholder="Mot-clé, entreprise…" />
-      </div>}
       {etat.erreur && <p className="es-alert es-alert--ko">{etat.erreur}</p>}
       {p && p.contenu.length === 0 && <p className="co-empty co-empty--big">{vue === "favoris" ? "Aucun favori : cliquez sur le cœur d'une offre pour la garder ici." : "Aucune offre ne correspond à ces critères."}</p>}
       <div className="es-cards">
@@ -98,7 +92,7 @@ export default function Offres() {
           <Carte key={o.id} className={`es-offre ${o.statut && o.statut !== "PUBLIEE" ? "es-offre--fermee" : ""}`}>
             <div onClick={() => setOuverte(o)} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && setOuverte(o)}>
               <div className="es-inline" style={{ justifyContent: "space-between" }}>
-                <span className="es-inline"><TypeOffre t={o.type} />{dejaPostule(o.id) && <span className="co-status co-status--ok">Déjà postulé</span>}</span>
+                <span className="es-inline"><TypeOffre t={o.type} />{dejaPostule(o.id) && <span className="co-status co-status--ok">Déjà postulé</span>}{moi?.typeDeStage && o.type !== moi.typeDeStage && <span className="co-status co-status--draft">Pour la {ANNEE[o.type]}</span>}</span>
                 <Coeur actif={estFavori(o.id)} onClick={() => basculerFavori(o)} />
               </div>
               <h3 style={{ margin: "0.6rem 0 0.3rem" }}>{o.titre}</h3>
@@ -130,6 +124,7 @@ export default function Offres() {
           favori={estFavori(ouverte.id)}
           onFavori={() => basculerFavori(ouverte)}
           dejaPostule={dejaPostule(ouverte.id)}
+          bloque={monStage ? "Votre stage de l'année est déjà confirmé." : moi?.typeDeStage && ouverte.type !== moi.typeDeStage ? `Cette offre est réservée aux étudiants de ${ANNEE[ouverte.type]}.` : ""}
           onFermer={() => setOuverte(null)}
           onPostuler={async (champs) => {
             const ok = await action(() => api.envoyer("/api/candidatures", { offreId: ouverte.id, ...champs }), "Candidature envoyée : l'entreprise est notifiée.");
@@ -142,7 +137,7 @@ export default function Offres() {
   );
 }
 
-function DetailOffre({ offre: o, moi, taux, favori, onFavori, dejaPostule, onFermer, onPostuler }) {
+function DetailOffre({ offre: o, moi, taux, favori, onFavori, dejaPostule, bloque, onFermer, onPostuler }) {
   const [form, setForm] = useState(false);
   const [message, setMessage] = useState("");
   const [lettre, setLettre] = useState(null);
@@ -163,6 +158,7 @@ function DetailOffre({ offre: o, moi, taux, favori, onFavori, dejaPostule, onFer
       large
       pied={
         dejaPostule ? <span className="es-muted">Vous avez déjà postulé à cette offre.</span>
+          : bloque ? <span className="es-muted">{bloque}</span>
           : form ? <><Bouton onClick={() => setForm(false)}>Retour</Bouton><Bouton variante="primary" icone="check" onClick={envoyer}>Envoyer ma candidature</Bouton></>
             : <Bouton variante="primary" onClick={() => setForm(true)}>Postuler</Bouton>
       }

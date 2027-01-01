@@ -171,7 +171,7 @@ public final class PdfMiseEnPage {
     public static void titre(Document doc, String titre, String sousTitre, String reference) {
         PdfPTable t = new PdfPTable(1);
         t.setWidthPercentage(100);
-        t.setSpacingBefore(14);
+        t.setSpacingBefore(8);
         Paragraph p = new Paragraph();
         p.add(new Chunk(titre + "\n", TITRE));
         p.add(new Chunk(sousTitre, SOUS_TITRE));
@@ -189,7 +189,7 @@ public final class PdfMiseEnPage {
         Paragraph ref = new Paragraph(reference, REFERENCE);
         ref.setAlignment(Element.ALIGN_CENTER);
         ref.setSpacingBefore(6);
-        ref.setSpacingAfter(10);
+        ref.setSpacingAfter(4);
         doc.add(ref);
     }
 
@@ -197,8 +197,8 @@ public final class PdfMiseEnPage {
     public static void section(Document doc, String numero, String titre) {
         PdfPTable t = new PdfPTable(new float[] {0.32f, 9.68f});
         t.setWidthPercentage(100);
-        t.setSpacingBefore(6);
-        t.setSpacingAfter(4);
+        t.setSpacingBefore(4);
+        t.setSpacingAfter(3);
         PdfPCell n = new PdfPCell(new Phrase(numero, NUMERO));
         n.setBackgroundColor(ROUGE);
         n.setBorder(Rectangle.NO_BORDER);

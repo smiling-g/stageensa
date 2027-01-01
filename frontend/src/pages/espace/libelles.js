@@ -4,7 +4,7 @@ const MOTS = {
   A: "à", AJOUTE: "ajouté", ACCEPTEE: "acceptée", ANNULEE: "annulée", CONFIRMEE: "confirmée", DEPOSE: "déposé",
   DEVERROUILLE: "déverrouillé", EVALUATION: "évaluation", EXPIREE: "expirée", PLANIFIE: "planifié", PLANIFIEE: "planifiée",
   PROCES: "procès", REFUSE: "refusé", REFUSEE: "refusée", RESULTAT: "résultat", SIGNEE: "signée", VALIDE: "validé",
-  VALIDEE: "validée", PRESIDENT: "président", ETUDIANT: "étudiant", TRES: "très", PV: "PV", PFE: "PFE",
+  VALIDEE: "validée", PRESIDENT: "président", ETUDIANT: "étudiant", TRES: "très", PV: "PV", PFE: "PFE", VERIFIER: "vérifier", REJETEE: "rejetée", MODIFIEE: "modifiée",
 };
 
 /** Code en majuscules avec « _ » → texte en minuscules, accentué. */

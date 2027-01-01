@@ -280,3 +280,41 @@ small .es-rebours { margin-left: 0.3rem; }
 /* icônes des informations d'une offre */
 .es-meta span { display: inline-flex; align-items: center; gap: 0.3rem; }
 .es-meta svg { flex: none; width: 15px; height: 15px; color: var(--red); }
+
+/* ---------- barre de recherche, tri et filtres (toutes les listes) ---------- */
+.fi { margin: 1rem 0; }
+.fi-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem; }
+.fi-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-left: auto; }
+.fi-outils .co-search { width: 250px; }
+.fi-tri { width: auto !important; max-width: 210px; cursor: pointer; }
+.fi-bouton { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line-fort); border-radius: 10px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.fi-bouton svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.fi-bouton:hover, .fi-bouton.is-on { border-color: var(--red); color: var(--red); }
+.fi-bouton em { min-width: 19px; padding: 0 0.35rem; border-radius: 999px; background: var(--red); color: #fff; font-style: normal; font-size: 0.74rem; line-height: 19px; text-align: center; }
+.fi-panneau { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.8rem; margin-top: 0.7rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.fi-champ { display: grid; gap: 0.3rem; flex: 1 1 170px; max-width: 260px; }
+.fi-champ > span { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.fi-champ--periode { flex-basis: 300px; max-width: 330px; }
+.fi-champ--periode > div { display: flex; gap: 0.4rem; }
+.fi-effacer { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.6rem 0.4rem; border: 0; background: none; color: var(--red); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+.fi-effacer:disabled { color: var(--muted); cursor: default; opacity: 0.6; }
+.fi-effacer svg { width: 14px; height: 14px; }
+@media (max-width: 640px) {
+  .fi-outils { width: 100%; margin-left: 0; }
+  .fi-outils .co-search { width: 100%; }
+  .fi-tri { flex: 1; max-width: none; }
+  .fi-champ, .fi-champ--periode { max-width: none; flex-basis: 100%; }
+}
+
+/* ---------- choix d'un enseignant ---------- */
+.ce .co-search { width: 100%; }
+.ce-liste { max-height: 260px; overflow: auto; margin: 0.6rem 0; padding: 0.3rem; list-style: none; border: 1px solid var(--line); border-radius: 12px; }
+.ce-liste button { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.55rem 0.7rem; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.ce-liste button span { flex: 1; }
+.ce-liste button small { color: var(--muted); }
+.ce-liste button:hover:not(:disabled) { background: var(--tint); }
+.ce-liste button.is-on { background: var(--tint-red); color: var(--red); font-weight: 600; }
+.ce-liste button:disabled { opacity: 0.5; cursor: not-allowed; }
+.ce-liste i { width: 16px; height: 16px; }
+.es-defile { max-height: 560px; overflow: auto; }

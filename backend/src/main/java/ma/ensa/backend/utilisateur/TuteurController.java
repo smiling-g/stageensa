@@ -3,48 +3,48 @@ package ma.ensa.backend.utilisateur;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
-import ma.ensa.backend.securite.UtilisateurCourant;
 import ma.ensa.backend.utilisateur.dto.TuteurDto;
 
-/** Tuteurs de l'entreprise connectée (désignés ensuite dans les conventions, F4.2). */
+/** Tuteurs de l'entreprise connectée (désignés ensuite dans les conventions, F4.2). Les règles sont dans TuteurService. */
 @RestController
 @RequestMapping("/api/tuteurs")
 public class TuteurController {
 
-    private final TuteurEntrepriseRepository tuteurRepository;
-    private final UtilisateurCourant utilisateurCourant;
+    private final TuteurService tuteurService;
 
-    public TuteurController(TuteurEntrepriseRepository tuteurRepository, UtilisateurCourant utilisateurCourant) {
-        this.tuteurRepository = tuteurRepository;
-        this.utilisateurCourant = utilisateurCourant;
+    public TuteurController(TuteurService tuteurService) {
+        this.tuteurService = tuteurService;
     }
 
     @GetMapping
-    @Transactional(readOnly = true)
     public List<TuteurDto> mesTuteurs() {
-        return tuteurRepository.findByEntrepriseIdOrderByNom(utilisateurCourant.entreprise().getId())
-                .stream().map(TuteurDto::de).toList();
+        return tuteurService.mesTuteurs();
     }
 
     @PostMapping
-    @Transactional
-    public ResponseEntity<TuteurDto> ajouter(@Valid @RequestBody TuteurDto req) {
-        TuteurEntreprise t = new TuteurEntreprise();
-        t.setEntreprise(utilisateurCourant.entreprise());
-        t.setNom(req.nom().trim());
-        t.setPrenom(req.prenom());
-        t.setEmail(req.email());
-        t.setTelephone(req.telephone());
-        t.setFonction(req.fonction());
-        return ResponseEntity.status(HttpStatus.CREATED).body(TuteurDto.de(tuteurRepository.save(t)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public TuteurDto ajouter(@Valid @RequestBody TuteurDto req) {
+        return tuteurService.ajouter(req);
+    }
+
+    @PutMapping("/{id}")
+    public TuteurDto modifier(@PathVariable Long id, @Valid @RequestBody TuteurDto req) {
+        return tuteurService.modifier(id, req);
+    }
+
+    @DeleteMapping("/{id}")
+    public TuteurService.SuppressionResponse supprimer(@PathVariable Long id) {
+        return tuteurService.supprimer(id);
     }
 }

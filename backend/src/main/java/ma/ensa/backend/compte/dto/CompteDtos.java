@@ -77,7 +77,7 @@ public final class CompteDtos {
             String numeroEtudiant, String nom, String prenom, String filiere, Integer anneeEtude, Boolean derniereAnnee,
             List<String> competences, List<Long> competenceIds, String liensProfessionnels, Boolean cvDisponible,
             String raisonSociale, String secteur, String ville, String responsable, StatutCompteEntreprise statutCompte,
-            Boolean logoDisponible) {
+            Boolean logoDisponible, ma.ensa.backend.offre.TypeOffre typeDeStage) {
 
         public static UtilisateurResponse de(Utilisateur u) {
             String numero = null, nom = null, prenom = null, filiere = null, liens = null;
@@ -87,6 +87,7 @@ public final class CompteDtos {
             List<String> comp = null;
             List<Long> compIds = null;
             StatutCompteEntreprise statut = null;
+            ma.ensa.backend.offre.TypeOffre typeDeStage = null;
             if (u instanceof Etudiant e) {
                 numero = e.getNumeroEtudiant();
                 nom = e.getNom();
@@ -98,6 +99,7 @@ public final class CompteDtos {
                 compIds = e.getCompetences().stream().map(c -> c.getId()).sorted().toList();
                 liens = e.getLiensProfessionnels();
                 cv = e.getCv() != null;
+                typeDeStage = e.typeDeStage();
             } else if (u instanceof Entreprise en) {
                 rs = en.getRaisonSociale();
                 secteur = en.getSecteur();
@@ -110,7 +112,7 @@ public final class CompteDtos {
             }
             return new UtilisateurResponse(u.getId(), u.getEmail(), u.getRole(), u.isActif(), u.getNomComplet(),
                     u.getDateCreation(), numero, nom, prenom, filiere, annee, derniere, comp, compIds, liens, cv,
-                    rs, secteur, ville, resp, statut, logo);
+                    rs, secteur, ville, resp, statut, logo, typeDeStage);
         }
     }
 

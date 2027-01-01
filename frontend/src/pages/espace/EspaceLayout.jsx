@@ -43,7 +43,7 @@ export const NAV = {
     { group: "Encadrement", items: [
       { to: b("enseignant"), label: "Tableau de bord", icon: "dash", end: true },
       { to: b("enseignant") + "/etudiants", label: "Mes étudiants", icon: "supervise" },
-      { to: b("enseignant") + "/soutenances", label: "Mes jurys", icon: "calendar" },
+      { to: b("enseignant") + "/soutenances", label: "Soutenances et notes", icon: "calendar" },
     ] },
     { group: "Exclusivités NIStage", special: true, items: [
       { to: b("enseignant") + "/anti-plagiat", label: "Centre anti-plagiat", icon: "search" },
@@ -113,13 +113,16 @@ export default function EspaceLayout({ role }) {
     try {
       const n = await api.get("/api/notifications/non-lues");
       const extra = {};
-      if (role === "coordinateur") Object.assign(extra, (await api.get("/api/tableau-de-bord/coordinateur")).aTraiter);
+      if (role === "coordinateur") {
+        const t = (await api.get(`/api/tableau-de-bord/coordinateur${anneeId ? `?anneeId=${anneeId}` : ""}`)).aTraiter;
+        Object.assign(extra, t, { conventions: t.conventions + (t.signatures || 0) });
+      }
       if (role === "entreprise") extra.nouvelles = (await api.get("/api/tableau-de-bord/entreprise")).candidaturesANouveau;
       setBadges({ notifs: n.nonLues, ...extra });
     } catch {
       /* le message d'erreur s'affiche dans la page */
     }
-  }, [autorise, role]);
+  }, [autorise, role, anneeId]);
 
   useEffect(() => {
     if (!autorise) return;
@@ -135,16 +138,39 @@ export default function EspaceLayout({ role }) {
 
   useEffect(() => {
     rafraichir();
+  }, [pathname, rafraichir]);
+  useEffect(() => {
     setMenu(false);
     setCloche(false);
-  }, [pathname, rafraichir]);
+  }, [pathname]);
+
+  // Compteurs et état du compte à jour quand on revient sur l'onglet, et chaque minute
+  useEffect(() => {
+    if (!autorise) return undefined;
+    let dernier = Date.now();
+    const actualiser = () => {
+      if (document.visibilityState !== "visible" || Date.now() - dernier < 5000) return;
+      dernier = Date.now();
+      rafraichir();
+      if (role === "entreprise") api.get("/api/auth/moi").then((m) => setMoi((a) => (a?.statutCompte === m.statutCompte ? a : m))).catch(() => {});
+    };
+    const t = setInterval(actualiser, 60000);
+    window.addEventListener("focus", actualiser);
+    return () => (clearInterval(t), window.removeEventListener("focus", actualiser));
+  }, [autorise, role, rafraichir]);
 
   const ouvrirCloche = async () => {
     setCloche((c) => !c);
     if (!cloche) setNotifs((await api.get("/api/notifications").catch(() => [])).slice(0, 6));
   };
 
-  const annee = useMemo(() => annees.find((a) => a.id === anneeId) || null, [annees, anneeId]);
+  // finReelle : veille de l'année suivante (les vacances comptent dans l'année qui se termine)
+  const annee = useMemo(() => {
+    const a = annees.find((x) => x.id === anneeId);
+    if (!a) return null;
+    const suivante = annees.map((x) => x.dateDebut).filter((d) => d > a.dateDebut).sort()[0];
+    return { ...a, finReelle: suivante || "9999-12-31" };
+  }, [annees, anneeId]);
   // Déconnexion après confirmation
   const [confirmerSortie, setConfirmerSortie] = useState(false);
 

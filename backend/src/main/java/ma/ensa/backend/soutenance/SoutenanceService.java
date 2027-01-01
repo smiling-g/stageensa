@@ -216,7 +216,7 @@ public class SoutenanceService {
 
     /** F6.3 : planning des soutenances (coordinateur : sa filière ; enseignant : ses jurys ; étudiant : la sienne). */
     @Transactional(readOnly = true)
-    public List<SoutenanceResponse> planning() {
+    public List<SoutenanceResponse> planning(Long anneeId) {
         Utilisateur u = utilisateurCourant.get();
         List<Soutenance> liste;
         if (u instanceof Coordinateur co) {
@@ -229,7 +229,8 @@ public class SoutenanceService {
         } else {
             throw new AccesRefuseException("Accès réservé aux coordinateurs, enseignants et étudiants");
         }
-        return liste.stream().map(this::reponse).toList();
+        return liste.stream().filter(s -> anneeId == null || s.getConvention().getAnneeUniversitaire().getId().equals(anneeId))
+                .map(this::reponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -315,8 +316,10 @@ public class SoutenanceService {
 
     @Transactional
     public Fichier pdfPv(Long id) {
+        // Le PV contient la note de chaque membre du jury : il est réservé au coordinateur
+        Coordinateur coord = utilisateurCourant.coordinateur();
         Soutenance s = trouver(id);
-        verifierVisible(s.getConvention());
+        verifierFiliere(coord, s.getConvention());
         ProcesVerbal pv = pvRepository.findBySoutenanceId(id).filter(p -> p.getPdf() != null)
                 .orElseThrow(() -> new ResourceNotFoundException("Le PV est généré à sa validation"));
         Fichier actuel = Fichiers.charger(pv.getPdf());
@@ -346,8 +349,15 @@ public class SoutenanceService {
 
     private SoutenanceResponse reponse(Soutenance s) {
         var pv = pvRepository.findBySoutenanceId(s.getId());
-        return SoutenanceResponse.de(s, noteFinaleService.moyenneJury(s), pv.map(ProcesVerbal::isValide).orElse(false),
-                pv.map(p -> p.getPdf() != null).orElse(false));
+        // Confidentialité : chaque membre du jury voit sa note et la moyenne, jamais celles des autres ;
+        // l'étudiant voit la moyenne et le résultat ; seul le coordinateur voit le détail et le PV
+        Utilisateur u = utilisateurCourant.get();
+        boolean coordinateur = u instanceof Coordinateur;
+        boolean valide = pv.map(ProcesVerbal::isValide).orElse(false);
+        Double moyenne = u instanceof Etudiant && !valide ? null : noteFinaleService.moyenneJury(s); // rien avant le PV
+        return SoutenanceResponse.de(s, moyenne, valide,
+                coordinateur && pv.map(p -> p.getPdf() != null).orElse(false),
+                m -> coordinateur || m.getEnseignant().getId().equals(u.getId()));
     }
 
     private boolean pvValide(Soutenance s) {

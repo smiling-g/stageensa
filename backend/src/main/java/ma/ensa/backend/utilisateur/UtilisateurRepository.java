@@ -13,6 +13,10 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
 
     List<Utilisateur> findByRole(Role role);
 
+    /** Le coordinateur de la filière (le plus ancien compte actif d'abord) : son nom figure sur la convention. */
+    @org.springframework.data.jpa.repository.Query("select c from Coordinateur c where c.filiere.id = :filiereId and c.actif = true order by c.id")
+    List<Coordinateur> coordinateursDeLaFiliere(Long filiereId);
+
     // RG4 : numéro d'étudiant unique
     @org.springframework.data.jpa.repository.Query("select count(e) > 0 from Etudiant e where e.numeroEtudiant = :numero")
     boolean numeroEtudiantExiste(String numero);

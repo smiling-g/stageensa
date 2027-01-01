@@ -21,6 +21,15 @@ public final class OffreSpecifications {
         return (r, q, cb) -> type == null ? null : cb.equal(r.get("type"), type);
     }
 
+    /** Types que l'étudiant peut voir (null : pas de restriction). */
+    public static Specification<Offre> parmiTypes(java.util.Collection<TypeOffre> types) {
+        return (r, q, cb) -> types == null ? null : r.get("type").in(types);
+    }
+
+    public static Specification<Offre> deDuree(Integer mois) {
+        return (r, q, cb) -> mois == null ? null : cb.equal(r.get("dureeMois"), mois);
+    }
+
     public static Specification<Offre> aVille(String ville) {
         return (r, q, cb) -> ville == null || ville.isBlank() ? null
                 : cb.like(cb.lower(r.get("lieu")), "%" + ville.trim().toLowerCase() + "%");

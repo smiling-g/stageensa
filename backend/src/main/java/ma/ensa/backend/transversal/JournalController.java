@@ -21,18 +21,28 @@ public class JournalController {
 
     private final JournalActionRepository journalRepository;
     private final UtilisateurCourant utilisateurCourant;
+    private final ma.ensa.backend.referentiel.AnneeUniversitaireRepository anneeRepository;
 
-    public JournalController(JournalActionRepository journalRepository, UtilisateurCourant utilisateurCourant) {
+    public JournalController(JournalActionRepository journalRepository, UtilisateurCourant utilisateurCourant,
+            ma.ensa.backend.referentiel.AnneeUniversitaireRepository anneeRepository) {
+        this.anneeRepository = anneeRepository;
         this.journalRepository = journalRepository;
         this.utilisateurCourant = utilisateurCourant;
     }
 
     @GetMapping
     @Transactional(readOnly = true)
-    public List<JournalResponse> journal(@RequestParam(required = false) String recherche) {
+    public List<JournalResponse> journal(@RequestParam(required = false) String recherche, @RequestParam(required = false) Long anneeId) {
         utilisateurCourant.coordinateur();
         String q = recherche == null ? "" : recherche.trim().toLowerCase();
-        return journalRepository.findTop300ByOrderByDateHeureDesc().stream()
+        List<JournalAction> lignes;
+        if (anneeId == null) {
+            lignes = journalRepository.findTop300ByOrderByDateHeureDesc();
+        } else {
+            var p = anneeRepository.periode(anneeId);
+            lignes = journalRepository.findTop300ByDateHeureGreaterThanEqualAndDateHeureLessThanOrderByDateHeureDesc(p.debut(), p.fin());
+        }
+        return lignes.stream()
                 .filter(j -> q.isEmpty() || (j.getAuteur() + " " + j.getAction() + " " + j.getDetails()).toLowerCase().contains(q))
                 .map(JournalResponse::de).toList();
     }
