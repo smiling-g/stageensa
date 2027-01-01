@@ -1,12 +1,9 @@
 // Page introuvable (404) : Nis est triste de ne pas trouver la page. Un clic sur lui le console un instant.
-import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { getSession } from "../../services/api";
+import Nis3D from "../../components/Nis3D";
 import Logo from "../home/Logo";
 import "./Introuvable.css";
-
-// three.js n'est chargé que si la page est affichée
-const Avatar3D = lazy(() => import("../../components/Avatar3D"));
 
 export default function Introuvable() {
   const session = getSession();
@@ -19,9 +16,7 @@ export default function Introuvable() {
       <div className="perdu__centre">
         <div className="perdu__scene">
           <span className="perdu__code" aria-hidden="true">404</span>
-          <Suspense fallback={<div className="perdu__nis" />}>
-            <Avatar3D className="perdu__nis" humeur="triste" titre="Nis est triste : il ne trouve pas la page" />
-          </Suspense>
+          <Nis3D className="perdu__nis" humeur="triste" titre="Nis est triste : il ne trouve pas la page" />
         </div>
         <h1>Page introuvable</h1>
         <p>Nis a cherché partout, mais cette page n'existe pas ou a changé d'adresse.</p>

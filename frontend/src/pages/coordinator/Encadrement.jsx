@@ -37,7 +37,7 @@ export default function Encadrement() {
   return (
     <>
       <EnTete titre="Encadrement pédagogique" sous={moi && general ? "Vous consultez toutes les filières. Chaque coordinateur de filière choisit les encadrants de ses étudiants." : "L'encadrant est choisi à la validation de la convention. Vous pouvez le remplacer ici."} />
-      <BarreFiltres {...f.barre} placeholder="Étudiant, encadrant, entreprise…">
+      <BarreFiltres {...f.barre} placeholder="Étudiant, encadrant…">
         <Filtres options={ONGLETS} valeur={onglet} onChange={setOnglet} compte={(k) => tous.filter((s) => garde(k, s)).length} />
       </BarreFiltres>
       <div className="es-grid3 es-grid--2-1">

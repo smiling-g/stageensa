@@ -148,6 +148,10 @@ export default function EspaceLayout({ role }) {
     setMenu(false);
     setCloche(false);
   }, [pathname]);
+  // Petit écran : la page ouverte reste visible dans le menu
+  useEffect(() => {
+    document.querySelector(".co-nav .co-link.is-active")?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
 
   // Compteurs et état du compte à jour quand on revient sur l'onglet, et chaque minute
   useEffect(() => {

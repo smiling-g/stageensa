@@ -24,6 +24,10 @@ public class PieceJointe {
     @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.PERSIST)
     private Fichier fichier;
 
+    /** Taille lue seule : afficher une liste ne doit pas télécharger chaque CV en entier. */
+    @org.hibernate.annotations.Formula("(select f.taille from fichier f where f.id = fichier_id)")
+    private Long tailleFichier;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Candidature candidature;
 }

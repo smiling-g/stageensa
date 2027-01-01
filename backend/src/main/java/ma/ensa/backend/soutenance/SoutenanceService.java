@@ -3,6 +3,10 @@ package ma.ensa.backend.soutenance;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.HashSet;
 
 import org.springframework.stereotype.Service;
@@ -232,8 +236,7 @@ public class SoutenanceService {
         } else {
             throw new AccesRefuseException("Accès réservé aux coordinateurs, enseignants et étudiants");
         }
-        return liste.stream().filter(s -> anneeId == null || s.getConvention().getAnneeUniversitaire().getId().equals(anneeId))
-                .map(this::reponse).toList();
+        return reponses(liste.stream().filter(s -> anneeId == null || s.getConvention().getAnneeUniversitaire().getId().equals(anneeId)).toList());
     }
 
     @Transactional(readOnly = true)
@@ -369,7 +372,19 @@ public class SoutenanceService {
     // ===================== Outils internes =====================
 
     private SoutenanceResponse reponse(Soutenance s) {
-        var pv = pvRepository.findBySoutenanceId(s.getId());
+        return reponses(List.of(s)).getFirst();
+    }
+
+    /** Les PV et les évaluations sont lus une seule fois pour toute la liste. */
+    private List<SoutenanceResponse> reponses(List<Soutenance> liste) {
+        if (liste.isEmpty()) return List.of();
+        Map<Long, ProcesVerbal> pvs = pvRepository.findBySoutenanceIdIn(liste.stream().map(Soutenance::getId).toList()).stream()
+                .collect(Collectors.toMap(p -> p.getSoutenance().getId(), p -> p));
+        Set<Long> evaluees = Set.copyOf(evaluationRepository.conventionsEvaluees(liste.stream().map(s -> s.getConvention().getId()).toList()));
+        return liste.stream().map(s -> reponse(s, Optional.ofNullable(pvs.get(s.getId())), evaluees.contains(s.getConvention().getId()))).toList();
+    }
+
+    private SoutenanceResponse reponse(Soutenance s, Optional<ProcesVerbal> pv, boolean stageEvalue) {
         // Confidentialité : chaque membre du jury voit sa note et la moyenne, jamais celles des autres ;
         // l'étudiant voit la moyenne et le résultat ; seul le coordinateur voit le détail et le PV
         Utilisateur u = utilisateurCourant.get();
@@ -377,7 +392,7 @@ public class SoutenanceService {
         boolean valide = pv.map(ProcesVerbal::isValide).orElse(false);
         Double moyenne = u instanceof Etudiant && !valide ? null : noteFinaleService.moyenneJury(s); // rien avant le PV
         return SoutenanceResponse.de(s, moyenne, valide,
-                coordinateur && pv.map(p -> p.getPdf() != null).orElse(false),
+                coordinateur && pv.map(p -> p.getPdf() != null).orElse(false), stageEvalue,
                 m -> coordinateur || m.getEnseignant().getId().equals(u.getId()));
     }
 

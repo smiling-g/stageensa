@@ -57,7 +57,7 @@ const TYPES = {
     colonnes: [
       { label: "Offre", cell: (r) => <><strong>{r.titre}</strong><small>{r.entreprise.raisonSociale}</small></> },
       { label: "Type", cell: (r) => <TypeOffre t={r.type} /> },
-      { label: "Durée", cell: (r) => `${r.dureeMois} mois` },
+      { label: "Durée", cell: (r) => `${r.dureeMois}\u00a0mois` },
       { label: "Places", cell: (r) => r.nombrePlaces },
       { label: "Date limite", cell: (r) => fmtDate(r.dateLimite) },
     ],

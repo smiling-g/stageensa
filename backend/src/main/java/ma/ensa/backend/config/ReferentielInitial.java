@@ -1,5 +1,9 @@
 package ma.ensa.backend.config;
 
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -42,15 +46,19 @@ public class ReferentielInitial implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
+        // Une seule lecture par table : au réveil du serveur, une requête par ligne coûterait plusieurs secondes
+        Map<String, Filiere> filieres = filiereRepository.findAll().stream().collect(Collectors.toMap(Filiere::getCode, f -> f));
         for (String[] f : FILIERES) {
             // Cycle ingénieur de 5 ans (2 années préparatoires + 3 années de filière) : la troisième année du cycle ouvre le PFE (RG16)
-            Filiere filiere = filiereRepository.findByCode(f[0]).orElseGet(() -> new Filiere(f[0], f[1], 5));
+            Filiere filiere = filieres.getOrDefault(f[0], new Filiere(f[0], f[1], 5));
+            if (filiere.getId() != null && f[1].equals(filiere.getNom()) && f[2].equals(filiere.getDepartement())) continue;
             filiere.setNom(f[1]);
             filiere.setDepartement(f[2]);
             filiereRepository.save(filiere);
         }
+        Set<String> connues = competenceRepository.findAll().stream().map(c -> c.getNom().toLowerCase()).collect(Collectors.toSet());
         for (String c : COMPETENCES) {
-            if (competenceRepository.findByNomIgnoreCase(c).isEmpty()) {
+            if (!connues.contains(c.toLowerCase())) {
                 competenceRepository.save(new Competence(c));
             }
         }

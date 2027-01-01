@@ -85,8 +85,10 @@ public class ParametreService implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        // Une seule lecture : au réveil du serveur, une requête par paramètre coûterait plusieurs secondes
+        Set<String> connus = parametreRepository.findAll().stream().map(Parametre::getCle).collect(java.util.stream.Collectors.toSet());
         DEFAUTS.forEach((cle, v) -> {
-            if (!parametreRepository.existsById(cle)) {
+            if (!connus.contains(cle)) {
                 parametreRepository.save(new Parametre(cle, v[0], v[1]));
             }
         });

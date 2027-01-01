@@ -401,3 +401,8 @@
   border-color: #b9e4c9;
   color: #1f7a45;
 }
+
+/* Le cadre ne touche pas le texte au-dessus (mot de passe oublié) ; la légende laisse la place à Nis, en bas à droite */
+.auth__sub + .auth__card,
+.auth__sub + form { margin-top: 1.3rem; }
+.slide__copy--bottom p { max-width: 24rem; margin-inline: auto; }

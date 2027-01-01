@@ -49,7 +49,8 @@ public record CandidatureResponse(
                         e.getFiliere().getCode(), e.getFiliere().anneeDuCycle(e.getAnneeEtude())),
                 new OffreResume(o.getId(), o.getTitre(), o.getType(), o.getEntreprise().getId(),
                         o.getEntreprise().getRaisonSociale(), o.getLieu(), o.getAnneeUniversitaire().getLibelle()),
-                c.getPieces().stream().map(p -> new PieceResume(p.getId(), p.getType(), p.getNomFichier(), p.getFichier().getTaille())).toList(),
+                c.getPieces().stream().map(p -> new PieceResume(p.getId(), p.getType(), p.getNomFichier(),
+                        p.getTailleFichier() != null ? p.getTailleFichier() : p.getFichier().getTaille())).toList(),
                 c.getEntretiens().stream().map(en -> new EntretienResume(en.getId(), en.getDateHeure(), en.getLieu(), en.getLienVisio())).toList(),
                 // Valeur ajoutée : compétences de l'étudiant comparées à celles de l'offre
                 ma.ensa.backend.commun.Compatibilite.taux(e.getCompetences(), o.getCompetences()));

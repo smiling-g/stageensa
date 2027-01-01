@@ -21,6 +21,10 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
     @org.springframework.data.jpa.repository.Query("select c from Coordinateur c where c.filiere is null and c.actif = true order by c.id")
     List<Coordinateur> coordinateursGeneraux();
 
+    /** Numéros des étudiants qui ont un compte, en une seule requête (liste de l'école). */
+    @org.springframework.data.jpa.repository.Query("select e.numeroEtudiant from Etudiant e")
+    java.util.Set<String> numerosEtudiants();
+
     // RG4 : numéro d'étudiant unique
     @org.springframework.data.jpa.repository.Query("select count(e) > 0 from Etudiant e where e.numeroEtudiant = :numero")
     boolean numeroEtudiantExiste(String numero);

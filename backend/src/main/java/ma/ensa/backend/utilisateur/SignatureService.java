@@ -166,7 +166,11 @@ public class SignatureService {
 
     /** Ce qui manque à l'entreprise et à l'école pour qu'une convention soit entièrement signée en ligne (vide : rien). */
     public List<String> manquePourLaConvention(Entreprise e, Coordinateur filiere) {
-        Coordinateur ecole = representantEcole();
+        return manquePourLaConvention(e, filiere, representantEcole());
+    }
+
+    /** Même contrôle quand le représentant de l'école est déjà connu (une liste de conventions ne le cherche qu'une fois). */
+    public List<String> manquePourLaConvention(Entreprise e, Coordinateur filiere, Coordinateur ecole) {
         List<String> manque = new ArrayList<>();
         if (e.getSignature() == null) manque.add("la signature de l'entreprise");
         if (e.getCachet() == null) manque.add("le cachet de l'entreprise");

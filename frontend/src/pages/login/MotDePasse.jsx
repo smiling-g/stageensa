@@ -6,7 +6,7 @@ import { UI } from "../home/icons";
 import { api } from "../../services/api";
 import "../home/Home.css";
 import "./Login.css";
-import imgCoordinateur from "./images/coordinateur.jpg";
+import imgCoordinateur from "./images/coordinateur.webp";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -40,9 +40,9 @@ function Cadre({ titre, sous, children }) {
   );
 }
 
-function Bouton({ charge, texte, enCours }) {
+function Bouton({ charge, bloque, texte, enCours }) {
   return (
-    <button className="submit" type="submit" disabled={charge}>
+    <button className="submit" type="submit" disabled={charge || bloque}>
       {charge ? <><span className="spinner" aria-hidden="true" /> {enCours}</> : <>{texte} <span className="submit__arrow">{UI.arrow}</span></>}
     </button>
   );
@@ -143,7 +143,7 @@ export function ReinitialiserMotDePasse() {
               <input id="confirmation" type={voir ? "text" : "password"} autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
             </div>
           </div>
-          <Bouton charge={charge || !jeton} texte="Enregistrer" enCours="Enregistrement…" />
+          <Bouton charge={charge} bloque={!jeton} texte="Enregistrer" enCours="Enregistrement…" />
         </form>
       )}
     </Cadre>

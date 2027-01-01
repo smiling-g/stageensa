@@ -7,8 +7,8 @@ import "../home/Home.css";
 import "../login/Login.css"; // styles communs : champs, onglets, visuel
 import "./Register.css";
 
-import imgEtudiant from "../login/images/etudiant.jpg";
-import imgEntreprise from "../login/images/entreprise.jpg";
+import imgEtudiant from "../login/images/etudiant.webp";
+import imgEntreprise from "../login/images/entreprise.webp";
 import { anneeCycle } from "../espace/libelles";
 
 const ROLES = [

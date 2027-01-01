@@ -121,17 +121,22 @@ public class SuiviService implements ApplicationRunner {
     public List<StageEncadrement> encadrement(Long annee) {
         Coordinateur coord = utilisateurCourant.coordinateur();
         Long anneeId = anneeChoisie(annee);
-        return conventionRepository.findAll().stream()
+        var conventions = conventionRepository.findAll();
+        java.util.Map<Long, Affectation> affectations = new java.util.HashMap<>();
+        affectationRepository.findByConventionIdIn(conventions.stream().map(Convention::getId).toList())
+                .forEach(a -> affectations.putIfAbsent(a.getConvention().getId(), a));
+        java.util.Set<Long> avecRapport = rapportFinalRepository.conventionsAvecRapport();
+        return conventions.stream()
                 .filter(c -> c.getAnneeUniversitaire().getId().equals(anneeId))
                 .filter(c -> c.getStatut() == StatutConvention.VALIDEE || c.getStatut() == StatutConvention.SIGNEE)
                 .filter(c -> coord.getFiliere() == null
                         || coord.getFiliere().getId().equals(c.getCandidature().getEtudiant().getFiliere().getId()))
                 .map(c -> {
                     var et = c.getCandidature().getEtudiant();
-                    var aff = affectationRepository.findFirstByConventionId(c.getId()).orElse(null);
+                    var aff = affectations.get(c.getId());
                     return new StageEncadrement(c.getId(), c.getNumero(), c.getStatut().name(), c.getCandidature().getOffre().getType().name(),
                             et.getNomComplet(), et.getFiliere().getCode(), c.getCandidature().getOffre().getEntreprise().getRaisonSociale(),
-                            c.getSujet(), c.getDateDebut(), c.getDateFin(), rapportFinalRepository.findByConventionId(c.getId()).isPresent(),
+                            c.getSujet(), c.getDateDebut(), c.getDateFin(), avecRapport.contains(c.getId()),
                             aff == null ? null : aff.getEnseignant().getId(),
                             aff == null ? null : aff.getEnseignant().getNomComplet());
                 })

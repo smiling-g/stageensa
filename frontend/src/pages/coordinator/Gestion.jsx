@@ -102,7 +102,7 @@ function FormCompte({ role, onFermer, onValider }) {
 
 /* ---------------- Liste de l'école ---------------- */
 export function ListeEcole() {
-  const { moi, anneeId } = useOutletContext();
+  const { moi, anneeId, lectureSeule } = useOutletContext();
   const etat = useApi(`/api/comptes/liste-ecole${anneeId ? `?anneeId=${anneeId}` : ""}`);
   const [rapport, setRapport] = useState(null);
   const [edition, setEdition] = useState(null); // {} = ajout, ligne = correction
@@ -140,10 +140,10 @@ export function ListeEcole() {
   return (
     <>
       <EnTete titre="Liste de l'école" sous={`Seuls ces étudiants peuvent créer leur compte. Fichier CSV (${LIMITE_MO} Mo maximum) : numero;nom;prenom;email;filiere;annee (1, 2 ou 3, cycle ingénieur)`}>
-        <div className="es-inline">
+        {!lectureSeule && <div className="es-inline">
           <Bouton icone="student" onClick={() => setEdition({})}>Ajouter un étudiant</Bouton>
           <label className="co-btn co-btn--primary" style={{ cursor: "pointer" }}>Importer un CSV<input type="file" accept=".csv,text/csv" hidden onChange={importer} /></label>
-        </div>
+        </div>}
       </EnTete>
       {rapport && (
         <p className={`es-alert ${rapport.erreurs.length ? "" : "es-alert--ok"}`}>
@@ -161,7 +161,7 @@ export function ListeEcole() {
                 { label: "Numéro", cell: (r) => r.numeroEtudiant },
                 { label: "Filière", cell: (r) => `${r.filiere} · ${anneeCycle(r.anneeEtude)}` },
                 { label: "Compte", cell: (r) => <Statut s={r.compteCree ? "ACTIF" : "BROUILLON"} label={r.compteCree ? "Créé" : "Pas encore inscrit"} /> },
-                {
+                !lectureSeule && {
                   label: "",
                   cell: (r) => (
                     <div className="es-inline">
@@ -170,7 +170,7 @@ export function ListeEcole() {
                     </div>
                   ),
                 },
-              ]}
+              ].filter(Boolean)}
               lignes={f.lignes}
               vide="Aucun étudiant dans cette vue."
             />
@@ -264,12 +264,13 @@ export function Annees() {
     <>
       <EnTete titre="Années universitaires" sous="À la clôture, les données de l'année sont archivées et restent consultables en lecture seule." />
       <div className={general ? "es-grid2" : ""}>
-        <Carte titre="Années" className="co-tablecard">
+        <Carte titre="Années">
           <Chargement etat={etat}>
             {(liste) => (
               <Tableau
+                compact
                 colonnes={[
-                  { label: "Année", cell: (a) => <strong>{a.libelle}</strong> },
+                  { label: "Année", cell: (a) => <strong className="es-insecable">{a.libelle}</strong> },
                   { label: "Période", cell: (a) => `${fmtDate(a.dateDebut)} → ${fmtDate(a.dateFin)}` },
                   { label: "État", cell: (a) => <Statut s={a.cloturee ? "CLOTUREE" : "PUBLIEE"} label={a.cloturee ? "Clôturée" : "Ouverte"} /> },
                   { label: "", cell: (a) => !a.cloturee && general && <Bouton variante="danger" onClick={() => confirmer(`Clôturer ${a.libelle} ? Ses données passeront en lecture seule.`, { titre: "Clôturer l'année ?", libelle: "Clôturer", danger: true }).then((oui) => oui && action(() => api.post(`/api/annees/${a.id}/cloturer`), "Année clôturée et archivée.").then((ok) => ok && window.location.reload()))}>Clôturer</Bouton> },

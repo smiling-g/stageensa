@@ -6,10 +6,10 @@ import { login } from "../../services/auth";
 import "../home/Home.css"; // jetons de couleur, navbar et boutons communs
 import "./Login.css";
 
-import imgEtudiant from "./images/etudiant.jpg";
-import imgEntreprise from "./images/entreprise.jpg";
-import imgEnseignant from "./images/enseignant.jpg";
-import imgCoordinateur from "./images/coordinateur.jpg";
+import imgEtudiant from "./images/etudiant.webp";
+import imgEntreprise from "./images/entreprise.webp";
+import imgEnseignant from "./images/enseignant.webp";
+import imgCoordinateur from "./images/coordinateur.webp";
 import { direNis } from "../../components/nis";
 
 const ROLES = [
