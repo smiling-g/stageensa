@@ -35,9 +35,10 @@ export const TypeOffre = ({ t }) => <span className={`co-type co-type--${t}`}>{T
 const ETAPES_CONVENTION = [["BROUILLON", "Brouillon"], ["A_VALIDER", "À valider"], ["VALIDEE", "Validée"], ["SIGNEE", "Signée"]];
 /** Avancement d'une convention, du brouillon à la signature. */
 export function EtapesConvention({ statut }) {
-  const pos = ETAPES_CONVENTION.findIndex(([s]) => s === statut);
-  // la dernière étape est un aboutissement : elle s'affiche comme terminée
-  const faite = (i) => i < pos || (i === pos && i === ETAPES_CONVENTION.length - 1);
+  const atteinte = ETAPES_CONVENTION.findIndex(([s]) => s === statut);
+  // « Validée » et « Signée » sont des étapes obtenues (en vert) : une convention validée attend la signature (en rouge)
+  const pos = statut === "VALIDEE" || statut === "SIGNEE" ? atteinte + 1 : atteinte;
+  const faite = (i) => i < pos;
   return (
     <ol className="es-steps" aria-label="Avancement de la convention">
       {ETAPES_CONVENTION.map(([s, nom], i) => (
