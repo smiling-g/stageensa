@@ -1021,6 +1021,13 @@
   }
 }
 
+/* L'anneau qui tourne ne doit pas élargir la page sur téléphone */
+@media (max-width: 480px) {
+  .home .ecosystem {
+    overflow-x: clip;
+  }
+}
+
 /* Très petits téléphones */
 @media (max-width: 360px) {
   .home .nav__inner {
