@@ -478,12 +478,13 @@ export function Bouton({ variante = "ghost", icone, children, onClick, disabled,
 
 /** Bouton qui ouvre un PDF protégé par le jeton. */
 /** Les deux versions d'un document officiel : signée et cachetée en ligne, ou vierge à imprimer. */
-export function VersionsPdf({ titre, chemin, onErreur }) {
+export function VersionsPdf({ titre, chemin, onErreur, children }) {
   return (
     <div className="es-versions">
       {titre && <strong>{titre}</strong>}
       <BoutonPdf chemin={chemin} onErreur={onErreur}>Version électronique</BoutonPdf>
       <BoutonPdf chemin={`${chemin}?vierge=true`} onErreur={onErreur}>À imprimer, sans cachet</BoutonPdf>
+      {children}
     </div>
   );
 }

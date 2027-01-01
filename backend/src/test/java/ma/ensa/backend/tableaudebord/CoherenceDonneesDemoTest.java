@@ -202,6 +202,47 @@ class CoherenceDonneesDemoTest {
         return ma.ensa.backend.commun.PdfMiseEnPage.dateEnLettres(d);
     }
 
+    /** Une convention « Signée » porte toujours la signature de l'étudiant, et cette signature est aussi dans son profil. */
+    @Test
+    void uneConventionSigneePorteLaSignatureDeLEtudiant() {
+        int signees = 0;
+        for (var c : em.createQuery("select c from Convention c order by c.id", ma.ensa.backend.convention.Convention.class).getResultList()) {
+            Etudiant e = c.getCandidature().getEtudiant();
+            Entreprise en = c.getCandidature().getOffre().getEntreprise();
+            String nom = e.getNomComplet() + " " + c.getNumero();
+            if (en.getResponsable().matches(".*(Responsable|Attente).*")) ecarts.add(en.getRaisonSociale() + " : le responsable n'a pas de vrai nom");
+            if (c.getStatut() != StatutConvention.SIGNEE) {
+                if (e.getSignature() != null) ecarts.add(nom + " : signature dans le profil avant d'avoir signé");
+                continue;
+            }
+            signees++;
+            if (e.getSignature() == null) ecarts.add(nom + " : pas de signature dans le profil de l'étudiant");
+            if (c.getPdf() == null || c.getVersionSignee() == null) {
+                ecarts.add(nom + " : convention signée sans document");
+                continue;
+            }
+            Coordinateur general = tous(Coordinateur.class).stream().filter(k -> k.getFiliere() == null).findFirst().orElseThrow();
+            long attendu = 1 + (en.getSignature() != null && en.getCachet() != null ? 1 : 0) + (c.getValidateur().getSignature() != null ? 1 : 0)
+                    + (general.getSignature() != null && general.getCachet() != null ? 1 : 0);
+            String texte = simple(ma.ensa.backend.plagiat.ExtractionPdf.texte(c.getVersionSignee().getContenu()));
+            long lu = texte.split("Signé en ligne le", -1).length - 1;
+            if (lu != attendu) ecarts.add(nom + " : " + lu + " signature(s) au lieu de " + attendu);
+            if (!c.getVersionSignee().getDateDepot().toLocalDate().isBefore(c.getDateDebut())) ecarts.add(nom + " : signée après le début du stage");
+        }
+        int pvs = 0;
+        for (var pv : em.createQuery("select p from ProcesVerbal p where p.valide = true", ma.ensa.backend.soutenance.ProcesVerbal.class).getResultList()) {
+            pvs++;
+            Coordinateur general = tous(Coordinateur.class).stream().filter(k -> k.getFiliere() == null).findFirst().orElseThrow();
+            Coordinateur filiere = pv.getSoutenance().getConvention().getValidateur();
+            long attendu = 3 + (filiere.getSignature() != null ? 1 : 0) + (general.getSignature() != null && general.getCachet() != null ? 1 : 0);
+            long lu = simple(ma.ensa.backend.plagiat.ExtractionPdf.texte(pv.getPdf().getContenu())).split("Signé en ligne le", -1).length - 1;
+            if (lu != attendu) ecarts.add("PV de " + pv.getSoutenance().getConvention().getNumero() + " : " + lu + " signature(s) au lieu de " + attendu);
+        }
+        assertTrue(pvs >= 10, "procès-verbaux vérifiés : " + pvs);
+        assertTrue(signees > 15, "conventions signées vérifiées : " + signees);
+        verdict();
+    }
+
     /** Un même stage vu par l'étudiant, l'entreprise, l'encadrant et les coordinateurs, puis dans ses trois PDF. */
     @Test
     void unMemeStageEstIdentiqueDansTousLesComptesEtDansLesPdf() {

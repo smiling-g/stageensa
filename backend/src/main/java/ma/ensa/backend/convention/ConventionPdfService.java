@@ -8,6 +8,7 @@ import java.util.Locale;
 import org.springframework.stereotype.Service;
 
 import com.lowagie.text.Document;
+import com.lowagie.text.Element;
 
 import ma.ensa.backend.commun.Fichiers;
 import ma.ensa.backend.commun.PdfMiseEnPage;
@@ -65,9 +66,11 @@ public class ConventionPdfService {
                 PdfMiseEnPage.dateEnLettres(c.getDateFin()), vide(cand.getOffre().getLieu()) ? "." : ", à " + cand.getOffre().getLieu() + "."));
 
         PdfMiseEnPage.article(doc, "Article 3 : Encadrement");
-        doc.add(PdfMiseEnPage.texte("Dans l'entreprise, le stagiaire est suivi par ", tuteur == null ? "-" : tuteur.getNomComplet(),
+        var encadrement = PdfMiseEnPage.texte("Dans l'entreprise, le stagiaire est suivi par ", tuteur == null ? "-" : tuteur.getNomComplet(),
                 tuteur == null ? "" : suite(tuteur.getFonction()) + (vide(tuteur.getEmail()) ? "" : " (" + tuteur.getEmail() + ")"),
-                "", ". Son encadrant pédagogique à l'école est ", encadrant == null ? "-" : encadrant.getNomComplet(), "."));
+                "", ". Son encadrant pédagogique à l'école est ", encadrant == null ? "-" : encadrant.getNomComplet(), ".");
+        encadrement.setAlignment(Element.ALIGN_LEFT); // justifiée, la ligne avant une longue adresse e-mail serait étirée
+        doc.add(encadrement);
 
         PdfMiseEnPage.article(doc, "Article 4 : Gratification");
         doc.add(c.getGratificationMensuelle() == null ? PdfMiseEnPage.texte("Aucune gratification n'est prévue.")

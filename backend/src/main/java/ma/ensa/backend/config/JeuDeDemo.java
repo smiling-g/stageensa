@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.function.Function;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
@@ -23,9 +24,11 @@ import ma.ensa.backend.candidature.TypePiece;
 import ma.ensa.backend.commun.Dates;
 import ma.ensa.backend.commun.Fichier;
 import ma.ensa.backend.commun.Fichiers;
+import ma.ensa.backend.commun.PdfMiseEnPage.Signataire;
 import ma.ensa.backend.compte.EtudiantReference;
 import ma.ensa.backend.convention.Convention;
 import ma.ensa.backend.authenticite.AuthenticiteService;
+import ma.ensa.backend.authenticite.DocumentOfficielRepository;
 import ma.ensa.backend.authenticite.TypeDocument;
 import ma.ensa.backend.convention.ConventionPdfService;
 import ma.ensa.backend.convention.StatutConvention;
@@ -74,6 +77,7 @@ public class JeuDeDemo implements CommandLineRunner {
     private final String motDePasseDemo;
     private final AdressesDemo adresses;
     private final CachetsDemo cachets;
+    private final DocumentOfficielRepository documentRepository;
 
     private final Map<String, Filiere> filieres = new HashMap<>();
     private final Map<String, Competence> competences = new HashMap<>();
@@ -86,7 +90,7 @@ public class JeuDeDemo implements CommandLineRunner {
     public JeuDeDemo(UtilisateurRepository utilisateurRepository, FiliereRepository filiereRepository,
             CompetenceRepository competenceRepository, AnneeUniversitaireRepository anneeRepository,
             PasswordEncoder passwordEncoder, ConventionPdfService pdfService, AuthenticiteService authenticiteService, AdressesDemo adresses,
-            SignatureService signatureService, CachetsDemo cachets,
+            SignatureService signatureService, CachetsDemo cachets, DocumentOfficielRepository documentRepository,
             @Value("${stageensa.demo.mot-de-passe:}") String motDePasseDemo) {
         this.utilisateurRepository = utilisateurRepository;
         this.filiereRepository = filiereRepository;
@@ -99,6 +103,7 @@ public class JeuDeDemo implements CommandLineRunner {
         this.motDePasseDemo = motDePasseDemo;
         this.adresses = adresses;
         this.cachets = cachets;
+        this.documentRepository = documentRepository;
     }
 
     @Override
@@ -508,18 +513,30 @@ public class JeuDeDemo implements CommandLineRunner {
             Coordinateur coord = coordinateurs.get(cand.getEtudiant().getFiliere().getCode());
             c.setValidateur(coord);
             c.setDateValidation(jour);
-            byte[] pdf = pdfService.generer(c, choisi, ConventionPdfService.representant(signatureService.representantEcole()), verification, jour, null,
-                    signatureService.entreprise("Pour l'entreprise", o.getEntreprise(), jour),
+            // Signée en ligne par l'étudiant, deux jours après la validation quand le stage est déjà commencé
+            Etudiant etudiant = cand.getEtudiant();
+            boolean signee = statut == StatutConvention.SIGNEE;
+            LocalDate jourSignature = signee && jour.isBefore(AUJOURDHUI) ? jour.plusDays(2) : jour;
+            if (signee) cachets.ajouter(etudiant);
+            Function<Signataire, byte[]> generer = s -> pdfService.generer(c, choisi, ConventionPdfService.representant(signatureService.representantEcole()),
+                    verification, jour, s, signatureService.entreprise("Pour l'entreprise", o.getEntreprise(), jour),
                     signatureService.filiere(coord, jour), signatureService.ecole("Pour l'école", jour));
+            byte[] pdf = generer.apply(signee ? signatureService.etudiant("Le stagiaire", etudiant, jourSignature) : null);
             byte[] vierge = pdfService.generer(c, choisi, ConventionPdfService.representant(signatureService.representantEcole()), verification, jour, null, null,
                     signatureService.filiereALaMain(coord), null);
             c.setPdfVierge(Fichiers.vierge(c.getNumero(), vierge));
             c.setPdf(new Fichier(c.getNumero() + ".pdf", "application/pdf", pdf));
             authenticiteService.enregistrer(verification, TypeDocument.CONVENTION, c, pdf, vierge, false);
-        }
-        // Youssef Amine a déposé sa version signée : le coordinateur doit la vérifier
-        if (statut == StatutConvention.SIGNEE || cand.getEtudiant().getNom().equals("Amine")) {
-            c.setVersionSignee(new Fichier(c.getNumero() + "-signee.pdf", "application/pdf", c.getPdf().getContenu()));
+            if (jourSignature.isBefore(AUJOURDHUI)) {
+                c.getPdf().setDateDepot(jourSignature.atTime(11, 0));
+                documentRepository.findByCode(verification.code()).orElseThrow().setDateEmission(jourSignature.atTime(11, 0));
+            }
+            if (signee) c.setVersionSignee(c.getPdf()); // le même document, comme après « Signer en ligne »
+            // Youssef Amine a signé à la main et déposé son fichier : le coordinateur doit le vérifier
+            if (etudiant.getNom().equals("Amine")) {
+                c.setVersionSignee(new Fichier(c.getNumero() + "-signee.pdf", "application/pdf",
+                        generer.apply(new Signataire("Le stagiaire", etudiant.getNomComplet(), false, cachets.manuscrite(etudiant), null, null))));
+            }
         }
         if (encadrant >= 0) {
             Affectation a = new Affectation();
